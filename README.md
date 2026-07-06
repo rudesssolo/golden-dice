@@ -1,4 +1,4 @@
-# 🎲 D&D Dice
+# 🎲 Golden Dice
 
 > A dice roller for **Dungeons & Dragons**, fully **offline**, in a single HTML file.
 > English UI, mobile- and tablet-optimized, with animations, haptic feedback and roll history.

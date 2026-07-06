@@ -1,4 +1,4 @@
-# 🎲 Dadi D&D
+# 🎲 Golden Dice
 
 > 🇬🇧 [English version available here](README.md)
 
