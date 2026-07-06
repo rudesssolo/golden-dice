@@ -27,6 +27,7 @@
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati
 - **🔌 Zero dipendenze**: nessun framework, nessun CDN, nessun `npm install`. Funziona anche aprendo il file con un doppio click.
+- **🌍 Switch lingua**: inglese (predefinito) e italiano — selezionabili dal pannello ⚙️ Impostazioni. La scelta viene ricordata in `localStorage`.
 
 ---
 

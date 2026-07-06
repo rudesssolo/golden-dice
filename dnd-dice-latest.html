@@ -527,13 +527,64 @@
         .dice-display.result-lightning { animation: lightningFlicker 0.12s ease-in-out infinite alternate; color: #ffee44; filter: drop-shadow(0 0 25px rgba(255,238,68,0.7)) drop-shadow(0 0 70px rgba(255,200,0,0.4)); }
         .dice-display.result-melee-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #cbd5e1; filter: drop-shadow(0 0 20px rgba(203,213,225,0.55)) drop-shadow(0 0 55px rgba(203,213,225,0.25)); }
         .dice-display.result-ranged-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #d4a373; filter: drop-shadow(0 0 20px rgba(212,163,115,0.55)) drop-shadow(0 0 55px rgba(212,163,115,0.25)); }
+
+        /* Icona impostazioni (⚙️) nell'header */
+        .settings-icon {
+            position: fixed; top: 14px; right: 14px; z-index: 50;
+            width: 40px; height: 40px; padding: 0;
+            background: rgba(45, 27, 78, 0.85);
+            border: 1px solid rgba(240, 192, 64, 0.4);
+            border-radius: 50%;
+            color: var(--gold);
+            font-size: 1.3rem; line-height: 1;
+            cursor: pointer; user-select: none;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .settings-icon:active { transform: scale(0.92); border-color: var(--gold); background: rgba(61, 40, 96, 0.95); }
+        /* Header spostato leggermente a sinistra per non sovrapporsi all'icona ⚙️ */
+        header { padding-right: 54px; }
+
+        /* Sezioni del pannello impostazioni */
+        .settings-section { margin-top: 6px; }
+        .settings-label {
+            font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+            color: rgba(255,255,255,0.3); margin: 8px 0 8px; text-align: center;
+        }
+        .lang-options {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            padding: 0 6px;
+        }
+        .lang-option {
+            padding: 14px 8px; border-radius: 14px;
+            border: 1.5px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            cursor: pointer; text-align: center;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .lang-option:active { transform: scale(0.95); }
+        .lang-option .lang-flag { font-size: 1.8rem; line-height: 1; }
+        .lang-option .lang-code { font-size: 0.95rem; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
+        .lang-option .lang-name { font-size: 0.7rem; color: var(--text-dim); font-weight: 600; }
+        .lang-option.active {
+            border-color: var(--gold);
+            background: rgba(240, 192, 64, 0.12);
+            box-shadow: 0 0 18px rgba(240, 192, 64, 0.25);
+        }
+        .lang-option.active .lang-name { color: var(--text); }
     </style>
 </head>
 
 <body>
 
     <header>
-        <h1>🎲 Dadi D&D</h1>
+        <h1 data-i18n="appTitle">🎲 Dadi D&D</h1>
+        <button class="settings-icon" onclick="toggleSettings()" aria-label="Settings" data-i18n-aria-label="settings">⚙️</button>
     </header>
 
     <div class="result-area">
@@ -541,12 +592,12 @@
             <svg class="dice-shape-bg" id="diceShape" viewBox="0 0 32 32"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></svg>
             <span class="dice-number" id="diceNumber">?</span>
         </div>
-        <div class="dice-label" id="diceLabel">Scegli un dado</div>
+        <div class="dice-label" id="diceLabel" data-i18n="chooseDie">Scegli un dado</div>
     </div>
 
     <div class="modifier-area">
         <button id="qtyBtn" class="qty-btn" onclick="toggleQty()">×1</button>
-        <label>Mod:</label>
+        <label data-i18n="mod">Mod:</label>
         <div class="mod-btns">
             <button onclick="changeMod(-1)">−</button>
         </div>
@@ -557,8 +608,8 @@
     </div>
 
     <div class="quick-roll">
-        <button class="quick-btn advantage" onclick="rollAdvantage()">⭐ Vantaggio</button>
-        <button class="quick-btn disadvantage" onclick="rollDisadvantage()">💀 Svantaggio</button>
+        <button class="quick-btn advantage" onclick="rollAdvantage()" data-i18n="advantage">⭐ Vantaggio</button>
+        <button class="quick-btn disadvantage" onclick="rollDisadvantage()" data-i18n="disadvantage">💀 Svantaggio</button>
     </div>
 
     <div class="dice-grid">
@@ -592,51 +643,51 @@
         </button>
         <button class="dice-btn magia" onclick="togglePresets('magia')">
             <span class="icon">✨</span>
-            <span class="name">Magia</span>
+            <span class="name" data-i18n="spells">Magia</span>
         </button>
         <button class="dice-btn armi" onclick="togglePresets('armi')">
             <span class="icon">⚔️</span>
-            <span class="name">Armi</span>
+            <span class="name" data-i18n="weapons">Armi</span>
         </button>
     </div>
 
     <div class="preset-overlay" id="overlayMagia">
         <div class="preset-panel">
             <button class="preset-close" onclick="togglePresets('magia')">✕</button>
-            <h2>✨ Magia</h2>
+            <h2 data-i18n="spells">✨ Magia</h2>
             <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name">Dardo di Fuoco</span><span class="p-formula">1d10</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name">Raggio di Gelo</span><span class="p-formula">1d8</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, 0, false, 'acid')"><span class="p-icon">🧪</span><span class="p-name">Fiotto Acido</span><span class="p-formula">1d6</span></div>
-                <div class="preset-card" onclick="rollPreset(4, 3, 3, false, 'force')"><span class="p-icon">🪄</span><span class="p-name">Dardo Incantato</span><span class="p-formula">3d4+3</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'heal')"><span class="p-icon">❤️</span><span class="p-name">Cura Ferite</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 3, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name">Mani Brucianti</span><span class="p-formula">3d6</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, 'thunder')"><span class="p-icon">💥</span><span class="p-name">Frantumare</span><span class="p-formula">3d8</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'fireball')"><span class="p-icon">🔥</span><span class="p-name">Palla di Fuoco</span><span class="p-formula">8d6</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'lightning')"><span class="p-icon">⚡</span><span class="p-name">Fulmine</span><span class="p-formula">8d6</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 8, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name">Cono di Gelo</span><span class="p-formula">8d8</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireBolt">Dardo di Fuoco</span><span class="p-formula">1d10</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellRayOfFrost">Raggio di Gelo</span><span class="p-formula">1d8</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, 0, false, 'acid')"><span class="p-icon">🧪</span><span class="p-name" data-i18n="spellAcidSplash">Fiotto Acido</span><span class="p-formula">1d6</span></div>
+                <div class="preset-card" onclick="rollPreset(4, 3, 3, false, 'force')"><span class="p-icon">🪄</span><span class="p-name" data-i18n="spellMagicMissile">Dardo Incantato</span><span class="p-formula">3d4+3</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'heal')"><span class="p-icon">❤️</span><span class="p-name" data-i18n="spellCureWounds">Cura Ferite</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 3, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellBurningHands">Mani Brucianti</span><span class="p-formula">3d6</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, 'thunder')"><span class="p-icon">💥</span><span class="p-name" data-i18n="spellShatter">Frantumare</span><span class="p-formula">3d8</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'fireball')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireball">Palla di Fuoco</span><span class="p-formula">8d6</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'lightning')"><span class="p-icon">⚡</span><span class="p-name" data-i18n="spellLightningBolt">Fulmine</span><span class="p-formula">8d6</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 8, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellConeOfCold">Cono di Gelo</span><span class="p-formula">8d8</span></div>
             </div>
         </div>
     </div>
     <div class="preset-overlay" id="overlayArmi">
         <div class="preset-panel">
             <button class="preset-close" onclick="togglePresets('armi')">✕</button>
-            <h2>⚔️ Armi</h2>
-            <div class="preset-section-label">Corpo a Corpo</div>
+            <h2 data-i18n="weapons">⚔️ Armi</h2>
+            <div class="preset-section-label" data-i18n="sectionMelee">Corpo a Corpo</div>
             <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(4, 1, null, true, 'melee-hit')"><span class="p-icon">🗡️</span><span class="p-name">Pugnale</span><span class="p-formula">1d4+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name">Spada Corta</span><span class="p-formula">1d6+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🗡️</span><span class="p-name">Stocco</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon">🪵</span><span class="p-name">Randello/Bastone</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon">🔨</span><span class="p-name">Martello da Guerra</span><span class="p-formula">1d10+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">⚔️</span><span class="p-name">Spada Lunga</span><span class="p-formula">1d10+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(12, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🪓</span><span class="p-name">Ascia a Due Mani</span><span class="p-formula">1d12+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(4, 1, null, true, 'melee-hit')"><span class="p-icon">🗡️</span><span class="p-name" data-i18n="weaponDagger">Pugnale</span><span class="p-formula">1d4+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponShortsword">Spada Corta</span><span class="p-formula">1d6+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🗡️</span><span class="p-name" data-i18n="weaponRapier">Stocco</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon">🪵</span><span class="p-name" data-i18n="weaponClub">Randello/Bastone</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon">🔨</span><span class="p-name" data-i18n="weaponWarhammer">Martello da Guerra</span><span class="p-formula">1d10+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">⚔️</span><span class="p-name" data-i18n="weaponLongsword">Spada Lunga</span><span class="p-formula">1d10+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(12, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🪓</span><span class="p-name" data-i18n="weaponGreataxe">Ascia a Due Mani</span><span class="p-formula">1d12+mod</span></div>
             </div>
-            <div class="preset-section-label">A Distanza</div>
+            <div class="preset-section-label" data-i18n="sectionRanged">A Distanza</div>
             <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'ranged-hit')"><span class="p-icon">🏹</span><span class="p-name">Arco Corto</span><span class="p-formula">1d6+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon icon-lg">🏹</span><span class="p-name">Arco Lungo</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon">🎯</span><span class="p-name">Balestra Leggera</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'ranged-hit')"><span class="p-icon">🏹</span><span class="p-name" data-i18n="weaponShortbow">Arco Corto</span><span class="p-formula">1d6+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon icon-lg">🏹</span><span class="p-name" data-i18n="weaponLongbow">Arco Lungo</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon">🎯</span><span class="p-name" data-i18n="weaponLightCrossbow">Balestra Leggera</span><span class="p-formula">1d8+mod</span></div>
             </div>
         </div>
     </div>
@@ -644,7 +695,7 @@
     <div class="preset-overlay" id="overlayQty">
         <div class="preset-panel">
             <button class="preset-close" onclick="toggleQty()">✕</button>
-            <h2>🎲 Quantità Dadi</h2>
+            <h2 data-i18n="diceQuantity">🎲 Quantità Dadi</h2>
             <div class="preset-grid">
                 <div class="preset-card" onclick="setQty(1)"><span class="p-icon">🎲</span><span class="p-name">1</span></div>
                 <div class="preset-card" onclick="setQty(2)"><span class="p-icon">🎲🎲</span><span class="p-name">2</span></div>
@@ -660,19 +711,192 @@
         </div>
     </div>
 
+    <div class="preset-overlay" id="overlaySettings">
+        <div class="preset-panel">
+            <button class="preset-close" onclick="toggleSettings()">✕</button>
+            <h2 data-i18n="settings">⚙️ Impostazioni</h2>
+            <div class="settings-section">
+                <div class="settings-label" data-i18n="language">Lingua</div>
+                <div class="lang-options">
+                    <button class="lang-option" data-lang-option="en" onclick="setLanguage('en')" aria-pressed="false">
+                        <span class="lang-flag">🇬🇧</span>
+                        <span class="lang-code">EN</span>
+                        <span class="lang-name">English</span>
+                    </button>
+                    <button class="lang-option" data-lang-option="it" onclick="setLanguage('it')" aria-pressed="false">
+                        <span class="lang-flag">🇮🇹</span>
+                        <span class="lang-code">IT</span>
+                        <span class="lang-name">Italiano</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="history" id="history">
         <div class="history-header">
-            <h3>📜 Cronologia</h3>
-            <button class="clear-history-btn" onclick="clearHistory()">🗑️ Svuota</button>
+            <h3 data-i18n="history">📜 Cronologia</h3>
+            <button class="clear-history-btn" onclick="clearHistory()" data-i18n="clear">🗑️ Svuota</button>
         </div>
         <div class="history-list" id="historyList">
-            <span style="color:var(--text-dim);font-size:0.8rem;">Nessun tiro ancora</span>
+            <span style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</span>
         </div>
     </div>
 
     <div class="particles-container" id="particles"></div>
 
     <script>
+        // ============================================================
+        // I18N — Internationalization (English / Italian)
+        // ============================================================
+        const I18N = {
+            en: {
+                appTitle: "🎲 D&D Dice",
+                chooseDie: "Choose a die",
+                mod: "Mod",
+                advantage: "⭐ Advantage",
+                disadvantage: "💀 Disadvantage",
+                spells: "Spells",
+                weapons: "Weapons",
+                diceQuantity: "Dice Quantity",
+                settings: "⚙️ Settings",
+                language: "Language",
+                history: "📜 History",
+                clear: "🗑️ Clear",
+                noRolls: "No rolls yet",
+                historyCleared: "🗑️ History cleared",
+                spellFireBolt: "Fire Bolt",
+                spellRayOfFrost: "Ray of Frost",
+                spellAcidSplash: "Acid Splash",
+                spellMagicMissile: "Magic Missile",
+                spellCureWounds: "Cure Wounds",
+                spellBurningHands: "Burning Hands",
+                spellShatter: "Shatter",
+                spellFireball: "Fireball",
+                spellLightningBolt: "Lightning Bolt",
+                spellConeOfCold: "Cone of Cold",
+                sectionMelee: "Melee",
+                sectionRanged: "Ranged",
+                weaponDagger: "Dagger",
+                weaponShortsword: "Shortsword",
+                weaponRapier: "Rapier",
+                weaponClub: "Club/Quarterstaff",
+                weaponWarhammer: "Warhammer",
+                weaponLongsword: "Longsword",
+                weaponGreataxe: "Greataxe",
+                weaponShortbow: "Shortbow",
+                weaponLongbow: "Longbow",
+                weaponLightCrossbow: "Light Crossbow",
+                rolling: "🎲 Rolling…",
+                rollingMulti: "🎲 {0}D{1} rolling…",
+                rollingMode: "🎲 {0}…",
+                crit20: "🎉 CRITICAL! Natural 20!",
+                fumble1: "💀 Critical Failure!",
+                critAdv: "🎉 CRITICAL with Advantage!",
+                doubleOne: "💀 Double 1!",
+                fumbleDis: "💀 Failure with Disadvantage!",
+                advantageLabel: "Advantage",
+                disadvantageLabel: "Disadvantage"
+            },
+            it: {
+                appTitle: "🎲 Dadi D&D",
+                chooseDie: "Scegli un dado",
+                mod: "Mod",
+                advantage: "⭐ Vantaggio",
+                disadvantage: "💀 Svantaggio",
+                spells: "Magia",
+                weapons: "Armi",
+                diceQuantity: "Quantità Dadi",
+                settings: "⚙️ Impostazioni",
+                language: "Lingua",
+                history: "📜 Cronologia",
+                clear: "🗑️ Svuota",
+                noRolls: "Nessun tiro ancora",
+                historyCleared: "🗑️ Cronologia svuotata",
+                spellFireBolt: "Dardo di Fuoco",
+                spellRayOfFrost: "Raggio di Gelo",
+                spellAcidSplash: "Fiotto Acido",
+                spellMagicMissile: "Dardo Incantato",
+                spellCureWounds: "Cura Ferite",
+                spellBurningHands: "Mani Brucianti",
+                spellShatter: "Frantumare",
+                spellFireball: "Palla di Fuoco",
+                spellLightningBolt: "Fulmine",
+                spellConeOfCold: "Cono di Gelo",
+                sectionMelee: "Corpo a Corpo",
+                sectionRanged: "A Distanza",
+                weaponDagger: "Pugnale",
+                weaponShortsword: "Spada Corta",
+                weaponRapier: "Stocco",
+                weaponClub: "Randello/Bastone",
+                weaponWarhammer: "Martello da Guerra",
+                weaponLongsword: "Spada Lunga",
+                weaponGreataxe: "Ascia a Due Mani",
+                weaponShortbow: "Arco Corto",
+                weaponLongbow: "Arco Lungo",
+                weaponLightCrossbow: "Balestra Leggera",
+                rolling: "🎲 In corso…",
+                rollingMulti: "🎲 {0}D{1} in corso…",
+                rollingMode: "🎲 {0}…",
+                crit20: "🎉 CRITICO! 20 Naturale!",
+                fumble1: "💀 Fallimento Critico!",
+                critAdv: "🎉 CRITICO con Vantaggio!",
+                doubleOne: "💀 Doppio 1!",
+                fumbleDis: "💀 Fallimento con Svantaggio!",
+                advantageLabel: "Vantaggio",
+                disadvantageLabel: "Svantaggio"
+            }
+        };
+
+        const I18N_STORAGE_KEY = 'dnd-dice-lang';
+        let currentLang = (function() {
+            try {
+                const saved = localStorage.getItem(I18N_STORAGE_KEY);
+                if (saved === 'en' || saved === 'it') return saved;
+            } catch (e) { /* localStorage non disponibile */ }
+            return 'en';
+        })();
+
+        function t(key, ...args) {
+            const dict = I18N[currentLang] || I18N.en;
+            let s = (dict && dict[key]) || (I18N.en && I18N.en[key]) || key;
+            return s.replace(/\{(\d+)\}/g, function(_, i) { return args[+i] != null ? args[+i] : ''; });
+        }
+
+        function applyI18n() {
+            // Aggiorna tutti gli elementi marcati con data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(function(el) {
+                el.textContent = t(el.getAttribute('data-i18n'));
+            });
+            // Aggiorna gli attributi marcati con data-i18n-<nome> (es. data-i18n-aria-label)
+            document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
+                el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
+            });
+            // Aggiorna il titolo della pagina (tab del browser)
+            document.title = t('appTitle');
+            // Aggiorna l'attributo lang del <html>
+            document.documentElement.setAttribute('lang', currentLang);
+            // Evidenzia la lingua attiva nel pannello impostazioni
+            document.querySelectorAll('[data-lang-option]').forEach(function(btn) {
+                const isActive = btn.getAttribute('data-lang-option') === currentLang;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+        }
+
+        function setLanguage(lang) {
+            if (lang !== 'en' && lang !== 'it') return;
+            if (lang === currentLang) return;
+            currentLang = lang;
+            try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
+            applyI18n();
+        }
+
+        function toggleSettings() {
+            const overlay = document.getElementById('overlaySettings');
+            if (overlay) overlay.classList.toggle('open');
+        }
+
         const display = document.getElementById('diceDisplay');
         const diceNumber = document.getElementById('diceNumber');
         const diceShape = document.getElementById('diceShape');
@@ -750,7 +974,7 @@
                 updateDiceShape(sides);
                 display.classList.add('rolling');
                 clearResultClasses(display);
-                label.textContent = '🎲 In corso...';
+                label.textContent = t('rolling');
                 let iterations = 0;
                 const maxIterations = ROLL_TICKS;
                 const interval = setInterval(() => {
@@ -764,8 +988,8 @@
                         adjustFontSize(diceNumber, displayText);
                         display.classList.add('result');
                         if (effect) { display.classList.add(effect === 'fireball' ? 'fireball-result' : 'result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
-                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast('🎉 CRITICO! 20 Naturale!'); vibrateCrit(true); }
-                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast('💀 Fallimento Critico!'); vibrateCrit(false); }
+                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20')); vibrateCrit(true); }
+                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1')); vibrateCrit(false); }
                         let lbl = 'D' + sides;
                         if (mod > 0) lbl += ' +' + mod;
                         if (mod < 0) lbl += ' ' + mod;
@@ -800,7 +1024,7 @@
                 numEls.push(die.querySelector('.multi-num'));
             }
             display.parentNode.insertBefore(container, display.nextSibling);
-            label.textContent = `🎲 ${qty}D${sides} in corso...`;
+            label.textContent = t('rollingMulti', qty, sides);
 
             let iterations = 0;
             const results = [];
@@ -869,7 +1093,7 @@
             const r2 = Math.floor(Math.random() * 20) + 1;
             const picked = isAdvantage ? Math.max(r1, r2) : Math.min(r1, r2);
             const total = Math.max(1, picked + mod);
-            const modeLabel = isAdvantage ? 'Vantaggio' : 'Svantaggio';
+            const modeLabel = t(isAdvantage ? 'advantageLabel' : 'disadvantageLabel');
 
             // Create split dice container
             display.style.display = 'none';
@@ -881,7 +1105,7 @@
             container.appendChild(die2);
             display.parentNode.insertBefore(container, display.nextSibling);
 
-            label.textContent = `🎲 ${modeLabel}...`;
+            label.textContent = t('rollingMode', modeLabel);
 
             let i = 0;
             const iv = setInterval(() => {
@@ -904,8 +1128,8 @@
                         winnerEl.querySelector('.split-num').textContent = mod !== 0 ? total : picked;
                         adjustFontSize(winnerEl.querySelector('.split-num'), mod !== 0 ? total : picked);
 
-                        if (isAdvantage && picked === 20) { winnerEl.classList.add('crit-success'); showToast('🎉 CRITICO con Vantaggio!'); vibrateCrit(true); }
-                        if (picked === 1) { winnerEl.classList.add('crit'); showToast(isAdvantage ? '💀 Doppio 1!' : '💀 Fallimento con Svantaggio!'); vibrateCrit(false); }
+                        if (isAdvantage && picked === 20) { winnerEl.classList.add('crit-success'); showToast(t('critAdv')); vibrateCrit(true); }
+                        if (picked === 1) { winnerEl.classList.add('crit'); showToast(t(isAdvantage ? 'doubleOne' : 'fumbleDis')); vibrateCrit(false); }
 
                         let lbl = `${modeLabel} [${r1},${r2}] → ${picked}`;
                         if (mod !== 0) lbl += ` +${mod} = ${total}`;
@@ -1260,9 +1484,13 @@
         }
 
         function clearHistory() {
-            historyList.innerHTML = '<span style="color:var(--text-dim);font-size:0.8rem;">Nessun tiro ancora</span>';
-            showToast('🗑️ Cronologia svuotata');
+            historyList.innerHTML = '<span style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls"></span>';
+            applyI18n();
+            showToast(t('historyCleared'));
         }
+
+        // Inizializzazione: applica la lingua corrente a tutti gli elementi marcati data-i18n
+        applyI18n();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     </script>

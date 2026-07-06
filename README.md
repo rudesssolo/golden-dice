@@ -27,6 +27,7 @@
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
 - **💥 Haptic feedback** (vibration) on supported devices
 - **🔌 Zero dependencies**: no frameworks, no CDN, no `npm install`. Works by just double-clicking the file.
+- **🌍 Language switch**: English (default) and Italian — switchable from the ⚙️ Settings panel. Choice is persisted in `localStorage`.
 
 ---
 
