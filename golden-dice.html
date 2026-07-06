@@ -6,7 +6,7 @@
     <title>🎲 Golden Dice</title>
     <style>
         :root {
-            --bg: #1a0a2e;
+            --bg: #120720;
             --surface: #2d1b4e;
             --gold: #f0c040;
             --gold-dark: #c49a20;
@@ -19,15 +19,20 @@
             --d12: #9b59b6;
             --d20: #e74c3c;
             --d100: #1abc9c;
+            /* Metallo dorato (usato dai gradient SVG) */
+            --gold-highlight: #fffce8;
+            --gold-shine:     #fff5b8;
+            --gold-edge:      #8b6914;
+            --gold-deep:      #3d2810;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
             background-image:
-                radial-gradient(ellipse at 50% 0%, rgba(120,50,180,0.25) 0%, transparent 60%),
-                radial-gradient(ellipse at 20% 80%, rgba(50,20,100,0.3) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 70%, rgba(100,30,80,0.2) 0%, transparent 50%);
+                radial-gradient(ellipse at 50% 0%, rgba(100,40,150,0.22) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(40,15,80,0.28) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(80,20,60,0.18) 0%, transparent 50%);
             min-height: 100dvh;
             display: flex;
             flex-direction: column;
@@ -59,15 +64,41 @@
             pointer-events: none;
         }
         .dice-shape-bg polygon, .dice-shape-bg rect, .dice-shape-bg circle {
-            fill: var(--surface);
-            stroke: currentColor;
-            stroke-width: 1.5;
+            fill: url(#goldGrad-default);
+            stroke: var(--gold-edge);
+            stroke-width: 2;
             stroke-linejoin: round;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
         }
+        /* Varianti per tipo: il JS aggiunge dinamicamente la classe dX-shape */
+        .dice-shape-bg.d4-shape  polygon,
+        .dice-shape-bg.d4-shape  rect,
+        .dice-shape-bg.d4-shape  circle  { fill: url(#goldGrad-d4); }
+        .dice-shape-bg.d6-shape  polygon,
+        .dice-shape-bg.d6-shape  rect,
+        .dice-shape-bg.d6-shape  circle  { fill: url(#goldGrad-d6); }
+        .dice-shape-bg.d8-shape  polygon,
+        .dice-shape-bg.d8-shape  rect,
+        .dice-shape-bg.d8-shape  circle  { fill: url(#goldGrad-d8); }
+        .dice-shape-bg.d10-shape polygon,
+        .dice-shape-bg.d10-shape rect,
+        .dice-shape-bg.d10-shape circle  { fill: url(#goldGrad-d10); }
+        .dice-shape-bg.d12-shape polygon,
+        .dice-shape-bg.d12-shape rect,
+        .dice-shape-bg.d12-shape circle  { fill: url(#goldGrad-d12); }
+        .dice-shape-bg.d20-shape polygon,
+        .dice-shape-bg.d20-shape rect,
+        .dice-shape-bg.d20-shape circle  { fill: url(#goldGrad-d20); }
+        .dice-shape-bg.d100-shape polygon,
+        .dice-shape-bg.d100-shape rect,
+        .dice-shape-bg.d100-shape circle { fill: url(#goldGrad-d100); }
         .dice-number {
             position: relative; z-index: 1;
-            font-size: 4rem; font-weight: 900; color: inherit;
-            text-shadow: 0 0 8px rgba(0,0,0,0.6);
+            font-size: 4rem; font-weight: 900; color: var(--gold-deep);
+            text-shadow:
+                0 1px 0 rgba(255,255,255,0.55),
+                0 -1px 0 rgba(0,0,0,0.35),
+                0 2px 6px rgba(0,0,0,0.55);
         }
         .dice-display.rolling { animation: shake 0.15s infinite; }
         .dice-display.result {
@@ -106,12 +137,18 @@
             pointer-events: none;
         }
         .dice-split-half svg polygon, .dice-split-half svg circle {
-            fill: var(--surface); stroke: currentColor;
-            stroke-width: 1.5; stroke-linejoin: round;
+            fill: url(#goldGrad-d20);
+            stroke: var(--gold-edge);
+            stroke-width: 2; stroke-linejoin: round;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
         }
         .dice-split-half .split-num {
-            position: relative; z-index: 1; color: inherit;
-            font-size: 1.4rem; font-weight: 900; text-shadow: 0 0 6px rgba(0,0,0,0.6);
+            position: relative; z-index: 1; color: var(--gold-deep);
+            font-size: 1.4rem; font-weight: 900;
+            text-shadow:
+                0 1px 0 rgba(255,255,255,0.5),
+                0 -1px 0 rgba(0,0,0,0.3),
+                0 1px 4px rgba(0,0,0,0.5);
         }
         .dice-split-half.rolling { animation: shake 0.15s infinite; }
         .dice-split-half.rolling svg polygon,
@@ -143,6 +180,20 @@
         @keyframes critGlow {
             0% { transform: scale(1); }
             100% { transform: scale(1.06); }
+        }
+        @keyframes goldShine {
+            0%, 100% { filter: drop-shadow(0 0 6px rgba(255,215,0,0.25)) brightness(1); }
+            50%      { filter: drop-shadow(0 0 18px rgba(255,215,0,0.85)) brightness(1.3); }
+        }
+        .dice-display.rolling polygon,
+        .dice-display.rolling rect,
+        .dice-display.rolling circle,
+        .dice-split-half.rolling svg polygon,
+        .dice-split-half.rolling svg circle,
+        .dice-multi-die.rolling svg polygon,
+        .dice-multi-die.rolling svg rect,
+        .dice-multi-die.rolling svg circle {
+            animation: goldShine 0.4s ease-in-out infinite;
         }
 
         .particles-container { position: fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:100; }
@@ -409,13 +460,18 @@
             pointer-events: none;
         }
         .dice-multi-die svg polygon, .dice-multi-die svg rect, .dice-multi-die svg circle {
-            fill: var(--surface); stroke: currentColor;
+            fill: url(#goldGrad-default);
+            stroke: var(--gold-edge);
             stroke-width: 1.5; stroke-linejoin: round;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
         }
         .dice-multi-die .multi-num {
             position: relative; z-index: 1;
-            font-size: 1.1rem; font-weight: 900; color: inherit;
-            text-shadow: 0 0 6px rgba(0,0,0,0.6);
+            font-size: 1.1rem; font-weight: 900; color: var(--gold-deep);
+            text-shadow:
+                0 1px 0 rgba(255,255,255,0.45),
+                0 -1px 0 rgba(0,0,0,0.3),
+                0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
         .mod-btns { display: flex; gap: 4px; }
@@ -581,6 +637,70 @@
 </head>
 
 <body>
+
+    <!-- SVG defs: gradient dorati metallici per i dadi (7 tipi + default).
+         Questi <radialGradient> simulano luce/ombra per dare ai dadi un look
+         "moneta d'oro" con riflessi. Vengono referenziati dal CSS con url(#id). -->
+    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+        <defs>
+            <!-- D4: oro chiaro (più giallo) -->
+            <radialGradient id="goldGrad-d4" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#fffce8"/>
+                <stop offset="30%"  stop-color="#ffe066"/>
+                <stop offset="65%"  stop-color="#e8b820"/>
+                <stop offset="100%" stop-color="#6b4a0d"/>
+            </radialGradient>
+            <!-- D6: oro puro (pieno) -->
+            <radialGradient id="goldGrad-d6" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#fff8d0"/>
+                <stop offset="30%"  stop-color="#ffd700"/>
+                <stop offset="65%"  stop-color="#d4a017"/>
+                <stop offset="100%" stop-color="#5a3a0a"/>
+            </radialGradient>
+            <!-- D8: oro ambrato (tendente all'arancio) -->
+            <radialGradient id="goldGrad-d8" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#fff5c0"/>
+                <stop offset="30%"  stop-color="#ffb833"/>
+                <stop offset="65%"  stop-color="#c8851a"/>
+                <stop offset="100%" stop-color="#5e3208"/>
+            </radialGradient>
+            <!-- D10: oro rame (più rossastro) -->
+            <radialGradient id="goldGrad-d10" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#fff0b8"/>
+                <stop offset="30%"  stop-color="#ff9933"/>
+                <stop offset="65%"  stop-color="#b86b1f"/>
+                <stop offset="100%" stop-color="#522608"/>
+            </radialGradient>
+            <!-- D12: bronzo (più scuro, "antico") -->
+            <radialGradient id="goldGrad-d12" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#f5e0a0"/>
+                <stop offset="30%"  stop-color="#c08a3c"/>
+                <stop offset="65%"  stop-color="#8a5a1f"/>
+                <stop offset="100%" stop-color="#3a2008"/>
+            </radialGradient>
+            <!-- D20: oro antico (brunito) -->
+            <radialGradient id="goldGrad-d20" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#ffe8b0"/>
+                <stop offset="30%"  stop-color="#e8b340"/>
+                <stop offset="65%"  stop-color="#a87820"/>
+                <stop offset="100%" stop-color="#4a3008"/>
+            </radialGradient>
+            <!-- D100: oro rosa (più chiaro e brillante) -->
+            <radialGradient id="goldGrad-d100" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#fff0e0"/>
+                <stop offset="30%"  stop-color="#ffcc88"/>
+                <stop offset="65%"  stop-color="#d49555"/>
+                <stop offset="100%" stop-color="#6a3a1a"/>
+            </radialGradient>
+            <!-- Default: equivalente a D20 (per split-half e multi-die) -->
+            <radialGradient id="goldGrad-default" cx="40%" cy="35%" r="65%">
+                <stop offset="0%"   stop-color="#ffe8b0"/>
+                <stop offset="30%"  stop-color="#e8b340"/>
+                <stop offset="65%"  stop-color="#a87820"/>
+                <stop offset="100%" stop-color="#4a3008"/>
+            </radialGradient>
+        </defs>
+    </svg>
 
     <header>
         <h1 data-i18n="appTitle">🎲 Golden Dice</h1>
@@ -959,6 +1079,9 @@
         }
 
         function updateDiceShape(sides) {
+            // Aggiunge la classe dX-shape per attivare il gradient dorato
+            // specifico del tipo di dado (es. d6-shape, d20-shape).
+            diceShape.setAttribute('class', 'dice-shape-bg d' + sides + '-shape');
             diceShape.innerHTML = getDiceShape(sides);
         }
 
