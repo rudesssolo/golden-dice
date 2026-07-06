@@ -1,132 +1,135 @@
-# 🎲 Dadi D&D
+# 🎲 D&D Dice
 
-> Lanciatore di dadi per Dungeons & Dragons, **completamente offline**, in un singolo file HTML.
-> Interfaccia in italiano, ottimizzata per mobile e tablet, con animazioni, effetti sonori tattili e cronologia dei tiri.
+> A dice roller for **Dungeons & Dragons**, fully **offline**, in a single HTML file.
+> English UI, mobile- and tablet-optimized, with animations, haptic feedback and roll history.
 
-![Stato](https://img.shields.io/badge/stato-attivo-success)
-![Licenza](https://img.shields.io/badge/licenza-non%20specificata-lightgrey)
-![Tecnologia](https://img.shields.io/badge/HTML5-%23E34F26?logo=html5&logoColor=white)
+> 🇮🇹 [Versione italiana disponibile qui](README.it.md)
+
+![Status](https://img.shields.io/badge/status-active-success)
+![License](https://img.shields.io/badge/license-unspecified-lightgrey)
+![Tech](https://img.shields.io/badge/HTML5-%23E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-%231572B6?logo=css3&logoColor=white)
 ![JS](https://img.shields.io/badge/JavaScript-vanilla-yellow?logo=javascript&logoColor=black)
-![Nessuna dipendenza](https://img.shields.io/badge/zero%20dipendenze-%F0%9F%94%A7-blue)
+![No dependencies](https://img.shields.io/badge/zero%20dependencies-%F0%9F%94%A7-blue)
 
 ---
 
-## ✨ Caratteristiche
+## ✨ Features
 
-- **🎲 Tutti i dadi standard D&D**: D4, D6, D8, D10, D12, D20, D100
-- **🔢 Tiri multipli**: da 1 a 10 dadi contemporaneamente
-- **➕ Modificatore**: bonus/malus globale applicato automaticamente
-- **⭐ Vantaggio / 💀 Svantaggio**: due D20, viene preso il migliore o il peggiore
-- **📜 Cronologia**: gli ultimi 30 tiri restano visibili (in ordine di tempo)
-- **✨ Preset Magia**: Dardo di Fuoco, Raggio di Gelo, Fiotto Acido, Dardo Incantato, Palla di Fuoco, Fulmine…
-- **⚔️ Preset Armi**: melee (Pugnale, Randello, Martello, Spada Lunga, Ascia a Due Mani) e a distanza (Arco Corto/Lungo, Balestra)
-- **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
-- **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
-- **💥 Feedback aptico** (vibrazione) su dispositivi supportati
-- **🔌 Zero dipendenze**: nessun framework, nessun CDN, nessun `npm install`. Funziona anche aprendo il file con un doppio click.
+- **🎲 All standard D&D dice**: D4, D6, D8, D10, D12, D20, D100
+- **🔢 Multi-die rolls**: roll 1 to 10 dice at once
+- **➕ Modifier**: global bonus/penalty automatically applied
+- **⭐ Advantage / 💀 Disadvantage**: two D20s, keep the higher or the lower
+- **📜 History**: the last 30 rolls stay visible (most recent first)
+- **✨ Spell presets**: Fire Bolt, Ray of Frost, Acid Splash, Magic Missile, Fireball, Lightning Bolt…
+- **⚔️ Weapon presets**: melee (Dagger, Club, Warhammer, Longsword, Greataxe) and ranged (Shortbow, Longbow, Light Crossbow)
+- **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
+- **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
+- **💥 Haptic feedback** (vibration) on supported devices
+- **🔌 Zero dependencies**: no frameworks, no CDN, no `npm install`. Works by just double-clicking the file.
 
 ---
 
-## 🚀 Come si usa
+## 🚀 How to use
 
-### Sul PC
-Basta aprire il file `dnd-dice-latest.html` con un browser moderno (Chrome, Firefox, Edge, Safari).
+### On a PC
+Just open the `dnd-dice-latest.html` file with any modern browser (Chrome, Firefox, Edge, Safari).
 
 ```bash
-# Opzionale: servilo con un semplice web server locale
+# Optional: serve it via a simple local web server
 python3 -m http.server 8000
-# poi apri http://localhost:8000/dnd-dice-latest.html
+# then open http://localhost:8000/dnd-dice-latest.html
 ```
 
-### Su smartphone / tablet
-1. Trasferisci il file `.html` sul dispositivo (es. via cavo USB, cloud, o e-mail a se stessi)
-2. Aprilo con il browser (Chrome / Safari)
-3. (Opzionale) Aggiungilo alla schermata Home per averlo come "app"
+### On a smartphone / tablet
+1. Transfer the `.html` file to your device (USB cable, cloud, or email it to yourself)
+2. Open it with your browser (Chrome / Safari)
+3. (Optional) Add it to the Home Screen to use it like an "app"
 
-> 💡 Nessuna connessione internet richiesta dopo l'apertura.
+> 💡 No internet connection required after opening.
 
 ---
 
-## 🛠️ Stack tecnico
+## 🛠️ Tech stack
 
-| Layer | Tecnologia |
+| Layer | Technology |
 |---|---|
-| Markup | HTML5 semantico |
-| Stile | CSS3 puro (variabili CSS, animazioni, gradient, flexbox) |
-| Logica | JavaScript vanilla (ES6+), nessuna libreria |
-| Build | ❌ Non necessario |
-| Asset | SVG inline, emoji, niente file esterni |
+| Markup | Semantic HTML5 |
+| Styling | Pure CSS3 (CSS variables, animations, gradients, flexbox) |
+| Logic | Vanilla JavaScript (ES6+), no libraries |
+| Build | ❌ Not required |
+| Assets | Inline SVG, emoji, no external files |
 
-**Nessuna dipendenza, nessun bundler, nessun `node_modules`.** Tutto il codice sta in un unico file.
+**No dependencies, no bundler, no `node_modules`.** All the code lives in a single file.
 
 ---
 
-## 📂 Struttura del repository
+## 📂 Repository structure
 
 ```
 dnd-dice/
-├── dnd-dice-latest.html   ← versione corrente (usa questa)
-├── README.md              ← questo file
+├── dnd-dice-latest.html   ← current version (use this one)
+├── README.md              ← this file (English)
+├── README.it.md           ← Italian version
 ├── .gitignore
-└── .old-versions/         ← storico delle iterazioni precedenti
+└── .old-versions/         ← history of previous iterations
     ├── dnd-dice-v0.1.html
     ├── dnd-dice-v0.2.html
     └── dnd-dice-v0.3.html
 ```
 
-La cartella `.old-versions/` è **conservata intenzionalmente**: permette di vedere l'evoluzione del progetto e di recuperare versioni precedenti se serve.
+The `.old-versions/` folder is **kept on purpose**: it lets you see the project's evolution and recover earlier versions if needed.
 
 ---
 
-## 🕒 Cronologia versioni
+## 🕒 Version history
 
-| Versione | Data approssimativa | Note |
+| Version | Approx. date | Notes |
 |---|---|---|
-| **v0.1** | Lug 2025 | Prima release: dadi base, vantaggio/svantaggio, cronologia |
-| **v0.2** | Lug 2025 | Aggiunti preset Magia e Armi, effetti visivi |
-| **v0.3** | Lug 2025 | Refactor del roll D20 (vantaggio/svantaggio) |
-| **latest** | Lug 2025 | Versione corrente con UI rifinita e bugfix |
+| **v0.1** | Jul 2025 | First release: basic dice, advantage/disadvantage, history |
+| **v0.2** | Jul 2025 | Added Spell and Weapon presets, visual effects |
+| **v0.3** | Jul 2025 | Refactor of the D20 roll (advantage/disadvantage) |
+| **latest** | Jul 2025 | Current version with refined UI and bugfixes |
 
 ---
 
-## 🎮 Guida rapida ai tiri
+## 🎮 Quick-start guide
 
-| Azione | Cosa fare |
+| Action | What to do |
 |---|---|
-| Tiro singolo D20 | Tocca il pulsante **D20** |
-| 3D6 con +2 | Imposta **×3** e **mod +2**, poi tocca **D6** |
-| Tiro con vantaggio | Tocca **⭐ Vantaggio** (tira 2d20, tiene il migliore) |
-| Tiro con svantaggio | Tocca **💀 Svantaggio** (tira 2d20, tiene il peggiore) |
-| Palla di Fuoco (8d6) | Tocca **✨ Magia** → **Palla di Fuoco** |
-| Spada Lunga con mod | Tocca **⚔️ Armi** → **Spada Lunga** (usa il mod globale) |
-| Svuotare cronologia | Tocca **🗑️ Svuota** in basso |
+| Single D20 roll | Tap the **D20** button |
+| 3D6 with +2 | Set **×3** and **mod +2**, then tap **D6** |
+| Roll with advantage | Tap **⭐ Advantage** (rolls 2d20, keeps the higher) |
+| Roll with disadvantage | Tap **💀 Disadvantage** (rolls 2d20, keeps the lower) |
+| Fireball (8d6) | Tap **✨ Spells** → **Fireball** |
+| Longsword with mod | Tap **⚔️ Weapons** → **Longsword** (uses the global mod) |
+| Clear history | Tap **🗑️ Clear** at the bottom |
 
 ---
 
-## 🤝 Contribuire
+## 🤝 Contributing
 
-Suggerimenti e miglioramenti sono benvenuti! Apri una **issue** o una **pull request** direttamente su GitHub.
+Suggestions and improvements are welcome! Open an **issue** or a **pull request** right here on GitHub.
 
-Idee per contributi futuri:
-- [ ] Suoni di tiro (opzionali, disattivabili)
-- [ ] Tiri composti salvabili (es. "Attacco con Spada Lunga +5")
-- [ ] Tema chiaro / dark mode toggle
-- [ ] Esportazione cronologia in JSON / markdown
-- [ ] Internazionalizzazione (i18n) in altre lingue
+Ideas for future contributions:
+- [ ] Roll sounds (optional, toggleable)
+- [ ] Saveable composite rolls (e.g. "Longsword Attack +5")
+- [ ] Light / dark mode toggle
+- [ ] Export history as JSON / markdown
+- [ ] Internationalization (i18n) in other languages
 
 ---
 
-## 📝 Note
+## 📝 Notes
 
-- Questo è un progetto personale nato per uso al tavolo da gioco, non una webapp di produzione.
-- Il file è volutamente **monolitico**: niente build, niente setup, niente sorprese.
-- Le animazioni sono puramente cosmetiche e si appoggiano a `prefers-reduced-motion` quando il sistema lo richiede.
+- This is a personal project born for use at the gaming table, not a production webapp.
+- The file is intentionally **monolithic**: no build, no setup, no surprises.
+- Animations are purely cosmetic and honor `prefers-reduced-motion` when the system requests it.
 
 ---
 
 <div align="center">
 
-**Buon tiro, e che il critico sia con te!** 🎲✨
+**Good rolls, and may the crit be with you!** 🎲✨
 
 </div>
