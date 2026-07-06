@@ -34,12 +34,12 @@
 ## 🚀 Come si usa
 
 ### Sul PC
-Basta aprire il file `dnd-dice-latest.html` con un browser moderno (Chrome, Firefox, Edge, Safari).
+Basta aprire il file `golden-dice.html` con un browser moderno (Chrome, Firefox, Edge, Safari).
 
 ```bash
 # Opzionale: servilo con un semplice web server locale
 python3 -m http.server 8000
-# poi apri http://localhost:8000/dnd-dice-latest.html
+# poi apri http://localhost:8000/golden-dice.html
 ```
 
 ### Su smartphone / tablet
@@ -68,28 +68,12 @@ python3 -m http.server 8000
 ## 📂 Struttura del repository
 
 ```
-dnd-dice/
-├── dnd-dice-latest.html   ← versione corrente (usa questa)
-├── README.md              ← questo file
-├── .gitignore
-└── .old-versions/         ← storico delle iterazioni precedenti
-    ├── dnd-dice-v0.1.html
-    ├── dnd-dice-v0.2.html
-    └── dnd-dice-v0.3.html
+golden-dice/
+├── golden-dice.html       ← l'app (apri questo file in un browser)
+├── README.md              ← versione inglese di questo file
+├── README.it.md           ← questo file
+└── .gitignore
 ```
-
-La cartella `.old-versions/` è **conservata intenzionalmente**: permette di vedere l'evoluzione del progetto e di recuperare versioni precedenti se serve.
-
----
-
-## 🕒 Cronologia versioni
-
-| Versione | Data approssimativa | Note |
-|---|---|---|
-| **v0.1** | Lug 2025 | Prima release: dadi base, vantaggio/svantaggio, cronologia |
-| **v0.2** | Lug 2025 | Aggiunti preset Magia e Armi, effetti visivi |
-| **v0.3** | Lug 2025 | Refactor del roll D20 (vantaggio/svantaggio) |
-| **latest** | Lug 2025 | Versione corrente con UI rifinita e bugfix |
 
 ---
 

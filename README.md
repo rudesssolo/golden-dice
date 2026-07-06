@@ -34,12 +34,12 @@
 ## 🚀 How to use
 
 ### On a PC
-Just open the `dnd-dice-latest.html` file with any modern browser (Chrome, Firefox, Edge, Safari).
+Just open the `golden-dice.html` file with any modern browser (Chrome, Firefox, Edge, Safari).
 
 ```bash
 # Optional: serve it via a simple local web server
 python3 -m http.server 8000
-# then open http://localhost:8000/dnd-dice-latest.html
+# then open http://localhost:8000/golden-dice.html
 ```
 
 ### On a smartphone / tablet
@@ -68,29 +68,12 @@ python3 -m http.server 8000
 ## 📂 Repository structure
 
 ```
-dnd-dice/
-├── dnd-dice-latest.html   ← current version (use this one)
+golden-dice/
+├── golden-dice.html       ← the app (open this in a browser)
 ├── README.md              ← this file (English)
 ├── README.it.md           ← Italian version
-├── .gitignore
-└── .old-versions/         ← history of previous iterations
-    ├── dnd-dice-v0.1.html
-    ├── dnd-dice-v0.2.html
-    └── dnd-dice-v0.3.html
+└── .gitignore
 ```
-
-The `.old-versions/` folder is **kept on purpose**: it lets you see the project's evolution and recover earlier versions if needed.
-
----
-
-## 🕒 Version history
-
-| Version | Approx. date | Notes |
-|---|---|---|
-| **v0.1** | Jul 2025 | First release: basic dice, advantage/disadvantage, history |
-| **v0.2** | Jul 2025 | Added Spell and Weapon presets, visual effects |
-| **v0.3** | Jul 2025 | Refactor of the D20 roll (advantage/disadvantage) |
-| **latest** | Jul 2025 | Current version with refined UI and bugfixes |
 
 ---
 
