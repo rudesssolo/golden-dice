@@ -1,0 +1,83 @@
+# ============== Sistema operativo ==============
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+
+# Windows
+Thumbs.db
+ehthumbs.db
+ehthumbsvista.db
+$RECYCLE.BIN/
+Desktop.ini
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============== Editor / IDE ==============
+# VSCode
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# IntelliJ / JetBrains
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Vim
+*.swp
+*.swo
+*.swn
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# ============== File temporanei / log ==============
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+.tmp/
+.cache/
+.temp/
+
+# ============== OS / ambiente ==============
+# Environment / secrets (non ne abbiamo, ma meglio prevenire)
+.env
+.env.local
+.env.*.local
+
+# Node (non usato, ma harmless se mai aggiunto)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# ============== Note ==============
+# La cartella .old-versions/ è INCLUSA intenzionalmente nel repo
+# per preservare la cronologia dello sviluppo del progetto.

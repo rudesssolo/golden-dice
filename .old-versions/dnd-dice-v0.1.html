@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎲 Dadi D&D</title>
+    <style>
+        :root {
+            --bg: #1a0a2e;
+            --surface: #2d1b4e;
+            --gold: #f0c040;
+            --gold-dark: #c49a20;
+            --text: #e8d5f5;
+            --text-dim: #a090b8;
+            --d4: #e74c3c;
+            --d6: #3498db;
+            --d8: #2ecc71;
+            --d10: #f39c12;
+            --d12: #9b59b6;
+            --d20: #e74c3c;
+            --d100: #1abc9c;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(120,50,180,0.25) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(50,20,100,0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(100,30,80,0.2) 0%, transparent 50%);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        header { text-align: center; padding: 24px 16px 8px; }
+        header h1 {
+            font-size: 2rem; font-weight: 800; letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--gold), #ffd700, var(--gold-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 2px;
+        }
+        header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
+        .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
+        .dice-display {
+            width: 160px; height: 160px; margin: 0 auto 10px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; transition: transform 0.1s;
+        }
+        .dice-shape-bg {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        .dice-shape-bg polygon, .dice-shape-bg rect, .dice-shape-bg circle {
+            fill: var(--surface);
+            stroke: currentColor;
+            stroke-width: 1.5;
+            stroke-linejoin: round;
+        }
+        .dice-display.rolling .dice-shape-bg polygon,
+        .dice-display.rolling .dice-shape-bg rect,
+        .dice-display.rolling .dice-shape-bg circle {
+            stroke-width: 1.5;
+        }
+        .dice-number {
+            position: relative; z-index: 1;
+            font-size: 4rem; font-weight: 900; color: inherit;
+            text-shadow: 0 0 8px rgba(0,0,0,0.6);
+        }
+        .dice-display.rolling { animation: shake 0.15s infinite; }
+        .dice-display.result {
+            animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275), critGlow 0.6s ease-in-out 0.5s infinite alternate;
+            color: var(--gold);
+            filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
+        }
+        .dice-display.adv-result {
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+            color: var(--gold);
+            filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
+        }
+        .dice-display.crit {
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+            color: #ff6666;
+            filter: drop-shadow(0 0 40px rgba(255,60,60,0.7)) drop-shadow(0 0 100px rgba(255,60,60,0.3));
+        }
+        .dice-display.crit-success {
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+            color: #66ff66;
+            filter: drop-shadow(0 0 40px rgba(60,255,60,0.7)) drop-shadow(0 0 100px rgba(60,255,60,0.3));
+        }
+        .dice-split-container {
+            display: flex; gap: 12px; justify-content: center; align-items: center;
+            width: 160px; height: 160px; margin: 0 auto 10px;
+            position: relative;
+        }
+        .dice-split-half {
+            width: 56px; height: 56px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; transition: all 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        .dice-split-half svg {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        .dice-split-half svg polygon, .dice-split-half svg circle {
+            fill: var(--surface); stroke: currentColor;
+            stroke-width: 1.5; stroke-linejoin: round;
+        }
+        .dice-split-half .split-num {
+            position: relative; z-index: 1; color: inherit;
+            font-size: 1.4rem; font-weight: 900; text-shadow: 0 0 6px rgba(0,0,0,0.6);
+        }
+        .dice-split-half.rolling { animation: shake 0.15s infinite; }
+        .dice-split-half.rolling svg polygon,
+        .dice-split-half.rolling svg circle {
+            stroke-width: 1.5;
+        }
+        .dice-split-half.winner {
+            width: 160px; height: 160px; z-index: 2;
+            color: var(--gold);
+            filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+        }
+        .dice-split-half.winner .split-num { font-size: 4rem; }
+        .dice-split-half.loser {
+            position: absolute; width: 0; height: 0; margin: 0; padding: 0; overflow: hidden;
+            opacity: 0; pointer-events: none;
+        }
+        .dice-split-half.crit {
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+            color: #ff6666;
+            filter: drop-shadow(0 0 40px rgba(255,60,60,0.7)) drop-shadow(0 0 100px rgba(255,60,60,0.3));
+        }
+        .dice-split-half.crit-success {
+            animation: critGlow 0.6s ease-in-out infinite alternate;
+            color: #66ff66;
+            filter: drop-shadow(0 0 40px rgba(60,255,60,0.7)) drop-shadow(0 0 100px rgba(60,255,60,0.3));
+        }
+        @keyframes shake {
+            0%,100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-12deg) scale(1.05); }
+            50% { transform: rotate(8deg) scale(0.95); }
+            75% { transform: rotate(-5deg) scale(1.03); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+            60% { transform: scale(1.15) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes critGlow {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.06); }
+        }
+
+        .particles-container { position: fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:100; }
+        .particle {
+            position: absolute; font-size: 1.5rem;
+            animation: particleFly 1s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes particleFly {
+            0% { transform: translate(0,0) scale(1); opacity:1; }
+            100% { transform: translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+        }
+        .dice-grid {
+            display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
+            width: min(360px, 90vw); margin: 8px auto; padding: 0 8px;
+        }
+        .dice-btn {
+            aspect-ratio:1; border-radius:20px;
+            border:2px solid rgba(255,255,255,0.08); background:var(--surface);
+            cursor:pointer; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; gap:4px;
+            transition: all 0.2s; position:relative; overflow:hidden;
+            -webkit-tap-highlight-color:transparent;
+        }
+        .dice-btn::after {
+            content:''; position:absolute; inset:0;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.05) 0%, transparent 70%);
+            opacity:0; transition: opacity 0.2s;
+        }
+        .dice-btn:active { transform: scale(0.92); border-color: var(--gold); }
+        .dice-btn:active::after { opacity:1; }
+        .dice-btn .icon { width: 36px; height: 36px; transition: transform 0.2s; }
+        .dice-btn:active .icon { transform: rotate(20deg) scale(1.2); }
+        .dice-btn .name { font-size:0.8rem; font-weight:700; color:var(--text-dim); letter-spacing:1px; }
+        .dice-btn.d4  .icon { color: var(--d4); }
+        .dice-btn.d6  .icon { color: var(--d6); }
+        .dice-btn.d8  .icon { color: var(--d8); }
+        .dice-btn.d10 .icon { color: var(--d10); }
+        .dice-btn.d12 .icon { color: var(--d12); }
+        .dice-btn.d20 .icon { color: var(--d20); }
+        .dice-btn.d100 .icon { color: var(--d100); }
+        .dice-btn.fireball .icon { color: #ff6600; font-size: 2rem; line-height: 1; filter: drop-shadow(0 0 8px rgba(255,102,0,0.8)) drop-shadow(0 0 16px rgba(255,80,0,0.5)); }
+        .dice-btn.fireball { border-color: rgba(255, 102, 0, 0.35); position: relative; overflow: visible; }
+        .dice-btn.fireball:active { border-color: #ff6600; box-shadow: 0 0 18px rgba(255, 102, 0, 0.5); }
+        @keyframes sparkFly {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--sx), var(--sy)) scale(0.2); opacity: 0; }
+        }
+        .spark {
+            position: absolute; width: 6px; height: 6px;
+            border-radius: 50%; pointer-events: none;
+            animation: sparkFly 0.85s ease-out forwards;
+            z-index: 50;
+        }
+        .fx-container {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 10;
+        }
+        .fx-fire { --flame-c1: #fff7a0; --flame-c2: #ffaa00; --flame-c3: #ff3300; --smoke-c: rgba(120,120,120,0.55); --fx-g: #ff6600; }
+        .fx-fireball { --flame-c1: #fff7a0; --flame-c2: #ffaa00; --flame-c3: #ff3300; --smoke-c: rgba(120,120,120,0.55); --fx-g: #ff6600; }
+        .fx-cold { --flame-c1: #ffffff; --flame-c2: #88ddff; --flame-c3: #3388ff; --smoke-c: rgba(180,220,255,0.45); --fx-g: #66ccff; }
+        .fx-acid { --flame-c1: #ccff99; --flame-c2: #66ff33; --flame-c3: #33aa00; --smoke-c: rgba(100,200,80,0.4); --fx-g: #66ff33; }
+        .fx-force { --flame-c1: #eeccff; --flame-c2: #b388ff; --flame-c3: #7733ff; --smoke-c: rgba(200,170,255,0.4); --fx-g: #b388ff; }
+        .fx-heal { --flame-c1: #ffffff; --flame-c2: #88ff88; --flame-c3: #22cc22; --smoke-c: rgba(150,255,150,0.35); --fx-g: #66ff66; }
+        .fx-thunder { --flame-c1: #ffee88; --flame-c2: #ffcc00; --flame-c3: #cc8800; --smoke-c: rgba(200,180,100,0.35); --fx-g: #ffcc00; }
+        .fx-lightning { --flame-c1: #ffffff; --flame-c2: #ffee44; --flame-c3: #ffaa00; --smoke-c: rgba(200,200,150,0.35); --fx-g: #ffee44; }
+        .fx-flame {
+            position: absolute;
+            width: 16px; height: 22px;
+            background: radial-gradient(ellipse at center bottom, var(--flame-c1) 0%, var(--flame-c2) 30%, var(--flame-c3) 70%, transparent 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            filter: drop-shadow(0 0 8px var(--fx-g)) drop-shadow(0 0 18px var(--fx-g));
+            animation: fxRise 2s ease-out forwards;
+            bottom: 0;
+        }
+        .fx-smoke {
+            position: absolute;
+            width: 22px; height: 22px;
+            background: radial-gradient(circle, var(--smoke-c) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(3px);
+            animation: fxSmokeRise 2s ease-out forwards;
+            bottom: 30%;
+        }
+        @keyframes fxRise {
+            0% { transform: translate(0, 0) scale(0.6); opacity: 1; }
+            50% { opacity: 0.9; }
+            100% { transform: translate(var(--dx), -90px) scale(1.6); opacity: 0; }
+        }
+        @keyframes fxSmokeRise {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 0.6; }
+            100% { transform: translate(var(--dx), -130px) scale(3); opacity: 0; }
+        }
+        .dice-display.fireball-result {
+            animation: fireballGlow 0.6s ease-in-out infinite alternate;
+            color: #ff6600;
+            filter: drop-shadow(0 0 30px rgba(255,102,0,0.7)) drop-shadow(0 0 80px rgba(255,60,0,0.4));
+        }
+        @keyframes fireballGlow {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.06); }
+        }
+        .quick-roll { width:min(340px,90vw); margin:4px auto; display:flex; gap:8px; padding:0 8px; }
+        .quick-btn {
+            flex:1; padding:12px 8px; border-radius:14px;
+            border:2px solid rgba(255,255,255,0.1); background:var(--surface);
+            color:var(--text); font-size:0.85rem; font-weight:700;
+            cursor:pointer; transition:all 0.2s; letter-spacing:1px;
+        }
+        .quick-btn:active { transform:scale(0.94); border-color:var(--gold); background:#3d2860; }
+        .quick-btn.advantage { border-left:3px solid #44ff44; }
+        .quick-btn.disadvantage { border-left:3px solid #ff4444; }
+        .history {
+            width:min(340px,90vw); margin:10px auto 20px; padding:8px 12px;
+            background:var(--surface); border-radius:16px;
+            border:1px solid rgba(255,255,255,0.06); max-height:200px; overflow-y:auto;
+        }
+        .history h3 { font-size:0.75rem; text-transform:uppercase; letter-spacing:2px; color:var(--text-dim); margin-bottom:6px; text-align:center; }
+        .history-list { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+        .history-item {
+            background: rgba(255,255,255,0.05); padding: 4px 10px;
+            border-radius: 20px; font-size: 0.8rem; font-weight: 700;
+            display: flex; align-items: center; gap: 4px;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modifier-area {
+            width: min(360px, 90vw); margin: 0 auto;
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; padding: 0 8px;
+        }
+        .modifier-area label { font-size:0.8rem; color:var(--text-dim); letter-spacing:1px; }
+        .modifier-area input {
+            width: 55px; text-align: center;
+            font-size: 1.1rem; font-weight: 700; padding: 6px;
+            border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
+            background: var(--surface); color: var(--gold); outline: none;
+        }
+        .modifier-area input:focus { border-color: var(--gold); }
+        #diceQty {
+            width: 55px; text-align: center;
+            font-size: 1.1rem; font-weight: 700; padding: 6px;
+            border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
+            background: var(--surface); color: var(--gold); outline: none;
+            cursor: pointer;
+            -moz-appearance: none; -webkit-appearance: none; appearance: none;
+        }
+        #diceQty:focus { border-color: var(--gold); }
+        #diceQty option { background: var(--surface); color: var(--gold); }
+        .dice-multi-container {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+            gap: 8px; margin: 0 auto 10px;
+            max-width: 340px;
+        }
+        .dice-multi-die {
+            width: 52px; height: 52px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; font-size: 0;
+            transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        .dice-multi-die svg {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        .dice-multi-die svg polygon, .dice-multi-die svg rect, .dice-multi-die svg circle {
+            fill: var(--surface); stroke: currentColor;
+            stroke-width: 1.5; stroke-linejoin: round;
+        }
+        .dice-multi-die .multi-num {
+            position: relative; z-index: 1;
+            font-size: 1.1rem; font-weight: 900; color: inherit;
+            text-shadow: 0 0 6px rgba(0,0,0,0.6);
+        }
+        .dice-multi-die.rolling { animation: shake 0.15s infinite; }
+        .mod-btns { display: flex; gap: 4px; }
+        .mod-btns button {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: var(--surface); color: var(--text);
+            font-size: 1.2rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .mod-btns button:active { background: var(--gold-dark); color: #fff; }
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #333; color: #fff; padding: 8px 20px;
+            border-radius: 20px; font-weight: 700; font-size: 0.9rem;
+            z-index: 200; pointer-events: none;
+            animation: toastIn 0.3s ease-out, toastOut 0.3s 1.5s ease-in forwards;
+        }
+        @keyframes toastIn {
+            from { opacity:0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity:1; transform: translateX(-50%) translateY(0); }
+        }
+        @keyframes toastOut {
+            from { opacity:1; }
+            to { opacity:0; }
+        }
+        .history::-webkit-scrollbar { width: 4px; }
+        .history::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        .history-header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+        }
+        .history-header h3 { margin-bottom: 0; }
+        .clear-history-btn {
+            padding: 4px 10px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: transparent; color: var(--text-dim);
+            font-size: 0.7rem; cursor: pointer;
+            transition: all 0.2s; letter-spacing: 1px;
+        }
+        .clear-history-btn:active { transform: scale(0.92); }
+        .dice-btn.magia .icon { color: #b388ff; font-size: 1.8rem; line-height: 1; }
+        .dice-btn.magia { border-color: rgba(179, 136, 255, 0.35); }
+        .dice-btn.magia:active { border-color: #b388ff; box-shadow: 0 0 18px rgba(179, 136, 255, 0.5); }
+        .dice-btn.armi .icon { color: #ff8a65; font-size: 1.8rem; line-height: 1; }
+        .dice-btn.armi { border-color: rgba(255, 138, 101, 0.35); }
+        .dice-btn.armi:active { border-color: #ff8a65; box-shadow: 0 0 18px rgba(255, 138, 101, 0.5); }
+        .preset-overlay {
+            position: fixed; inset: 0; z-index: 300;
+            background: rgba(0,0,0,0.75);
+            display: none; align-items: center; justify-content: center;
+            padding: 16px;
+            animation: overlayFade 0.2s ease-out;
+        }
+        .preset-overlay.open { display: flex; }
+        .preset-panel {
+            width: min(400px, 95vw); max-height: 85vh;
+            background: var(--surface);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px;
+            padding: 20px 16px 16px;
+            overflow-y: auto;
+            animation: panelPop 0.25s cubic-bezier(0.175,0.885,0.32,1.275);
+            position: relative;
+        }
+        .preset-panel h2 {
+            font-size: 0.85rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+            color: var(--text-dim); text-align: center; margin-bottom: 14px;
+        }
+        .preset-close {
+            position: absolute; top: 12px; right: 14px;
+            background: none; border: none; color: var(--text-dim);
+            font-size: 1.4rem; cursor: pointer; line-height: 1;
+            padding: 4px;
+        }
+        .preset-close:hover { color: var(--text); }
+        .preset-section-label {
+            font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+            color: rgba(255,255,255,0.3); margin: 8px 0 6px; text-align: center;
+        }
+        .preset-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            margin-bottom: 8px;
+        }
+        .preset-card {
+            padding: 10px 6px; border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.04);
+            cursor: pointer; text-align: center; transition: all 0.2s;
+        }
+        .preset-card:active { transform: scale(0.92); border-color: var(--gold); background: #3d2860; }
+        .preset-card .p-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
+        .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
+        .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
+        @keyframes overlayFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes panelPop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .dice-display.result-fire { animation: critGlow 0.6s ease-in-out infinite alternate; color: #ff6600; filter: drop-shadow(0 0 25px rgba(255,102,0,0.6)) drop-shadow(0 0 70px rgba(255,60,0,0.3)); }
+        .dice-display.result-cold { animation: critGlow 0.6s ease-in-out infinite alternate; color: #66ccff; filter: drop-shadow(0 0 25px rgba(102,204,255,0.6)) drop-shadow(0 0 70px rgba(60,180,255,0.3)); }
+        .dice-display.result-acid { animation: critGlow 0.6s ease-in-out infinite alternate; color: #66ff33; filter: drop-shadow(0 0 25px rgba(102,255,51,0.6)) drop-shadow(0 0 70px rgba(50,200,0,0.3)); }
+        .dice-display.result-force { animation: critGlow 0.6s ease-in-out infinite alternate; color: #b388ff; filter: drop-shadow(0 0 25px rgba(179,136,255,0.6)) drop-shadow(0 0 70px rgba(140,80,255,0.3)); }
+        .dice-display.result-heal { animation: critGlow 0.6s ease-in-out infinite alternate; color: #66ff66; filter: drop-shadow(0 0 25px rgba(102,255,102,0.6)) drop-shadow(0 0 70px rgba(0,255,0,0.3)); }
+        .dice-display.result-thunder { animation: critGlow 0.6s ease-in-out infinite alternate; color: #ffcc00; filter: drop-shadow(0 0 25px rgba(255,204,0,0.6)) drop-shadow(0 0 70px rgba(200,170,0,0.3)); }
+        .dice-display.result-lightning { animation: critGlow 0.6s ease-in-out infinite alternate; color: #ffee44; filter: drop-shadow(0 0 25px rgba(255,238,68,0.6)) drop-shadow(0 0 70px rgba(200,180,0,0.3)); }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🎲 Dadi D&D</h1>
+    </header>
+
+    <div class="result-area">
+        <div class="dice-display" id="diceDisplay">
+            <svg class="dice-shape-bg" id="diceShape" viewBox="0 0 32 32"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></svg>
+            <span class="dice-number" id="diceNumber">?</span>
+        </div>
+        <div class="dice-label" id="diceLabel">Scegli un dado</div>
+    </div>
+
+    <div class="modifier-area">
+        <label>Q.tà:</label>
+        <select id="diceQty">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+        </select>
+        <label>Mod:</label>
+        <div class="mod-btns">
+            <button onclick="changeMod(-1)">−</button>
+        </div>
+        <input type="number" id="modifier" value="0" onchange="updateModDisplay()">
+        <div class="mod-btns">
+            <button onclick="changeMod(1)">+</button>
+        </div>
+    </div>
+
+    <div class="quick-roll">
+        <button class="quick-btn advantage" onclick="rollAdvantage()">⭐ Vantaggio</button>
+        <button class="quick-btn disadvantage" onclick="rollDisadvantage()">💀 Svantaggio</button>
+    </div>
+
+    <div class="dice-grid">
+        <button class="dice-btn d4" onclick="rollDice(4)">
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,1 31,25 1,25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D4</span>
+        </button>
+        <button class="dice-btn d6" onclick="rollDice(6)">
+            <svg class="icon" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D6</span>
+        </button>
+        <button class="dice-btn d8" onclick="rollDice(8)">
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D8</span>
+        </button>
+        <button class="dice-btn d10" onclick="rollDice(10)">
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,1 28,16 16,31 4,16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D10</span>
+        </button>
+        <button class="dice-btn d12" onclick="rollDice(12)">
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,2 29.5,11 24.5,28 7.5,28 2.5,11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D12</span>
+        </button>
+        <button class="dice-btn d20" onclick="rollDice(20)">
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="name">D20</span>
+        </button>
+        <button class="dice-btn d100" onclick="rollDice(100)">
+            <svg class="icon" viewBox="0 0 32 32"><circle cx="16" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="16" y="23" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor" font-family="system-ui,sans-serif">%</text></svg>
+            <span class="name">D100</span>
+        </button>
+        <button class="dice-btn magia" onclick="togglePresets('magia')">
+            <span class="icon">✨</span>
+            <span class="name">Magia</span>
+        </button>
+        <button class="dice-btn armi" onclick="togglePresets('armi')">
+            <span class="icon">⚔️</span>
+            <span class="name">Armi</span>
+        </button>
+    </div>
+
+    <div class="preset-overlay" id="overlayMagia">
+        <div class="preset-panel">
+            <button class="preset-close" onclick="togglePresets('magia')">✕</button>
+            <h2>✨ Magia</h2>
+            <div class="preset-grid">
+                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name">Dardo di Fuoco</span><span class="p-formula">1d10</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, 0, false, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name">Raggio di Gelo</span><span class="p-formula">1d8</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, 0, false, false, 'acid')"><span class="p-icon">🧪</span><span class="p-name">Fiotto Acido</span><span class="p-formula">1d6</span></div>
+                <div class="preset-card" onclick="rollPreset(4, 3, 3, false, false, 'force')"><span class="p-icon">🔮</span><span class="p-name">Dardo Incantato</span><span class="p-formula">3d4+3</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, false, 'heal')"><span class="p-icon">💚</span><span class="p-name">Cura Ferite</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 3, 0, false, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name">Mani Brucianti</span><span class="p-formula">3d6</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, false, 'thunder')"><span class="p-icon">💥</span><span class="p-name">Frantumare</span><span class="p-formula">3d8</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, false, 'fireball')"><span class="p-icon">🔥</span><span class="p-name">Palla di Fuoco</span><span class="p-formula">8d6</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, false, 'lightning')"><span class="p-icon">⚡</span><span class="p-name">Fulmine</span><span class="p-formula">8d6</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 8, 0, false, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name">Cono di Gelo</span><span class="p-formula">8d8</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="preset-overlay" id="overlayArmi">
+        <div class="preset-panel">
+            <button class="preset-close" onclick="togglePresets('armi')">✕</button>
+            <h2>⚔️ Armi</h2>
+            <div class="preset-section-label">Corpo a Corpo</div>
+            <div class="preset-grid">
+                <div class="preset-card" onclick="rollPreset(4, 1, null, true)"><span class="p-icon">🗡️</span><span class="p-name">Pugnale</span><span class="p-formula">1d4+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true)"><span class="p-icon">⚔️</span><span class="p-name">Spada Corta</span><span class="p-formula">1d6+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, false, 'heal')"><span class="p-icon">🗡️</span><span class="p-name">Stocco</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, false, 'heal')"><span class="p-icon">🌿</span><span class="p-name">Randello/Bastone</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, null, true)"><span class="p-icon">🔨</span><span class="p-name">Martello da Guerra</span><span class="p-formula">1d10+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, null, true)"><span class="p-icon">⚔️</span><span class="p-name">Spada Lunga</span><span class="p-formula">1d10+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(12, 1, null, true)"><span class="p-icon">🪓</span><span class="p-name">Ascia a Due Mani</span><span class="p-formula">1d12+mod</span></div>
+            </div>
+            <div class="preset-section-label">A Distanza</div>
+            <div class="preset-grid">
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true)"><span class="p-icon">🏹</span><span class="p-name">Arco Corto</span><span class="p-formula">1d6+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, false, 'heal')"><span class="p-icon">🏹</span><span class="p-name">Arco Lungo</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, false, 'heal')"><span class="p-icon">🔫</span><span class="p-name">Balestra Leggera</span><span class="p-formula">1d8+mod</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="history" id="history">
+        <div class="history-header">
+            <h3>📜 Cronologia</h3>
+            <button class="clear-history-btn" onclick="clearHistory()">🗑️ Svuota</button>
+        </div>
+        <div class="history-list" id="historyList">
+            <span style="color:var(--text-dim);font-size:0.8rem;">Nessun tiro ancora</span>
+        </div>
+    </div>
+
+    <div class="particles-container" id="particles"></div>
+
+    <script>
+        const display = document.getElementById('diceDisplay');
+        const diceNumber = document.getElementById('diceNumber');
+        const diceShape = document.getElementById('diceShape');
+        const label = document.getElementById('diceLabel');
+        const historyList = document.getElementById('historyList');
+        const particlesContainer = document.getElementById('particles');
+        const modifierInput = document.getElementById('modifier');
+        let isRolling = false;
+
+        function getModifier() { return parseInt(modifierInput.value) || 0; }
+        function updateModDisplay() { if (modifierInput.value === '' || isNaN(parseInt(modifierInput.value))) modifierInput.value = 0; }
+        function changeMod(delta) { modifierInput.value = (parseInt(modifierInput.value) || 0) + delta; }
+        function adjustFontSize(el, num) {
+            const digits = Math.abs(num).toString().length;
+            if (digits >= 3) el.style.fontSize = "2.8rem";
+            else if (digits >= 2) el.style.fontSize = "3.5rem";
+            else el.style.fontSize = "4rem";
+        }
+
+        function updateDiceShape(sides) {
+            const shapes = {
+                4: '<polygon points="16,1 31,25 1,25"/>',
+                6: '<rect x="5" y="5" width="22" height="22" rx="3"/>',
+                8: '<polygon points="16,2 30,16 16,30 2,16"/>',
+                10: '<polygon points="16,1 28,16 16,31 4,16"/>',
+                12: '<polygon points="16,2 29.5,11 24.5,28 7.5,28 2.5,11"/>',
+                20: '<polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/>',
+                100: '<circle cx="16" cy="16" r="13"/>'
+            };
+            diceShape.innerHTML = shapes[sides] || shapes[20];
+        }
+
+        function rollDice(sides, qtyOverride, modOverride, effect) {
+            if (isRolling) return;
+            isRolling = true;
+            const mod = modOverride !== undefined ? modOverride : getModifier();
+            const qty = qtyOverride !== undefined ? qtyOverride : (parseInt(document.getElementById('diceQty').value) || 1);
+
+            if (qty === 1) {
+                const roll = Math.floor(Math.random() * sides) + 1;
+                const total = Math.max(1, roll + mod);
+                updateDiceShape(sides);
+                display.classList.add('rolling');
+                display.classList.remove('result', 'crit', 'crit-success', 'adv-result', 'result-fire', 'result-cold', 'result-acid', 'result-force', 'result-heal', 'result-thunder', 'result-lightning', 'fireball-result');
+                label.textContent = '🎲 In corso...';
+                let iterations = 0;
+                const maxIterations = 14;
+                const interval = setInterval(() => {
+                    diceNumber.textContent = Math.floor(Math.random() * sides) + 1;
+                    iterations++;
+                    if (iterations >= maxIterations) {
+                        clearInterval(interval);
+                        display.classList.remove('rolling');
+                        let displayText = mod !== 0 ? total : roll;
+                        diceNumber.textContent = displayText;
+                        adjustFontSize(diceNumber, displayText);
+                        display.classList.add('result');
+                        if (effect && effect !== 'fireball') { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect === 'fire' || effect === 'cold' || effect === 'acid' || effect === 'force' || effect === 'heal' || effect === 'thunder' || effect === 'lightning') startEffectSequence(effect); }
+                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast('🎉 CRITICO! 20 Naturale!'); }
+                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast('💀 Fallimento Critico!'); }
+                        let lbl = 'D' + sides;
+                        if (mod > 0) lbl += ' +' + mod;
+                        if (mod < 0) lbl += ' ' + mod;
+                        if (mod !== 0) lbl += ' = ' + total;
+                        else lbl += ' = ' + roll;
+                        label.textContent = lbl;
+                        spawnParticles(sides, roll);
+                        addHistory(sides, roll, mod, total);
+                        setTimeout(() => { isRolling = false; }, 2000);
+                    }
+                }, 60);
+                return;
+            }
+
+            // Multi-dice rolling
+            const shapeMap = {
+                4: '<polygon points="16,1 31,25 1,25"/>',
+                6: '<rect x="5" y="5" width="22" height="22" rx="3"/>',
+                8: '<polygon points="16,2 30,16 16,30 2,16"/>',
+                10: '<polygon points="16,1 28,16 16,31 4,16"/>',
+                12: '<polygon points="16,2 29.5,11 24.5,28 7.5,28 2.5,11"/>',
+                20: '<polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/>',
+                100: '<circle cx="16" cy="16" r="13"/>'
+            };
+            const shape = shapeMap[sides] || shapeMap[20];
+
+            // Hide main display
+            display.style.display = 'none';
+            display.classList.remove('result', 'crit', 'crit-success', 'adv-result', 'result-fire', 'result-cold', 'result-acid', 'result-force', 'result-heal', 'result-thunder', 'result-lightning', 'fireball-result');
+            // Build container
+            const container = document.createElement('div');
+            container.className = 'dice-multi-container';
+            const diceEls = [];
+            const numEls = [];
+            for (let i = 0; i < qty; i++) {
+                const die = document.createElement('div');
+                die.className = 'dice-multi-die rolling';
+                die.innerHTML = `<svg viewBox="0 0 32 32">${shape}</svg><span class="multi-num">?</span>`;
+                container.appendChild(die);
+                diceEls.push(die);
+                numEls.push(die.querySelector('.multi-num'));
+            }
+            display.parentNode.insertBefore(container, display.nextSibling);
+            label.textContent = `🎲 ${qty}D${sides} in corso...`;
+
+            let iterations = 0;
+            const results = [];
+            const iv = setInterval(() => {
+                for (let i = 0; i < qty; i++) {
+                    numEls[i].textContent = Math.floor(Math.random() * sides) + 1;
+                }
+                iterations++;
+                if (iterations >= 14) {
+                    clearInterval(iv);
+                    // Final results
+                    for (let i = 0; i < qty; i++) {
+                        results[i] = Math.floor(Math.random() * sides) + 1;
+                        diceEls[i].classList.remove('rolling');
+                        numEls[i].textContent = results[i];
+                    }
+                    const sum = results.reduce((a, b) => a + b, 0);
+                    const total = Math.max(1, sum + mod);
+
+                    // Show individual results briefly, then collapse to total
+                    setTimeout(() => {
+                        container.remove();
+                        display.style.display = '';
+                        updateDiceShape(sides);
+                        diceNumber.textContent = total;
+                        void display.offsetWidth;
+                        adjustFontSize(diceNumber, total);
+                        display.classList.add('result');
+                        if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect === 'fireball' || effect === 'fire' || effect === 'cold' || effect === 'acid' || effect === 'force' || effect === 'heal' || effect === 'thunder' || effect === 'lightning') startEffectSequence(effect); }
+
+                        const rollsStr = results.join(',');
+                        let lbl = `${qty}D${sides}: [${rollsStr}]`;
+                        if (mod > 0) lbl += ` +${mod} = ${total}`;
+                        else if (mod < 0) lbl += ` ${mod} = ${total}`;
+                        else lbl += ` = ${sum}`;
+                        label.textContent = lbl;
+
+                        spawnParticles(sides, Math.round(sum / qty), display);
+                        addHistory(-sides, total, mod, total, `${qty}D${sides}: [${rollsStr}]`);
+
+                        setTimeout(() => {
+                            isRolling = false;
+                        }, 2500);
+                    }, 500);
+                }
+            }, 60);
+        }
+
+
+        function rollAdvantage() {
+            if (isRolling) return;
+            isRolling = true;
+            const mod = getModifier();
+            const r1 = Math.floor(Math.random() * 20) + 1;
+            const r2 = Math.floor(Math.random() * 20) + 1;
+            const best = Math.max(r1, r2);
+            const total = Math.max(1, best + mod);
+
+            // Create split dice container
+            display.style.display = 'none';
+            const container = document.createElement('div');
+            container.className = 'dice-split-container';
+            const die1 = document.createElement("div");
+            die1.className = "dice-split-half rolling";
+            die1.innerHTML = "<svg viewBox=\"0 0 32 32\"><polygon points=\"16,3 28,9 28,23 16,29 4,23 4,9\"/></svg><span class=\"split-num\">20</span>";
+            const die2 = document.createElement("div");
+            die2.className = "dice-split-half rolling";
+            die2.innerHTML = "<svg viewBox=\"0 0 32 32\"><polygon points=\"16,3 28,9 28,23 16,29 4,23 4,9\"/></svg><span class=\"split-num\">20</span>";
+            container.appendChild(die1);
+            container.appendChild(die2);
+            display.parentNode.insertBefore(container, display.nextSibling);
+
+            label.textContent = '🎲 Vantaggio...';
+
+            let i = 0;
+            const iv = setInterval(() => {
+                die1.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
+                die2.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
+                if (++i >= 12) {
+                    clearInterval(iv);
+                    die1.classList.remove('rolling');
+                    die2.classList.remove('rolling');
+                    die1.querySelector('.split-num').textContent = r1;
+                    die2.querySelector('.split-num').textContent = r2;
+
+                    const winnerEl = best === r1 ? die1 : die2;
+                    const loserEl = best === r1 ? die2 : die1;
+
+                    // Show both results briefly, then winner absorbs loser
+                    setTimeout(() => {
+                        loserEl.classList.add('loser');
+                        winnerEl.classList.add('winner');
+                        winnerEl.querySelector('.split-num').textContent = mod !== 0 ? total : best;
+
+                        adjustFontSize(winnerEl.querySelector('.split-num'), mod !== 0 ? total : best);
+                        if (best === 20) { winnerEl.classList.add('crit-success'); showToast('🎉 CRITICO con Vantaggio!'); }
+                        if (best === 1) { winnerEl.classList.add('crit'); showToast('💀 Doppio 1!'); }
+
+                        let lbl = 'Vantaggio [' + r1 + ',' + r2 + '] → ' + best;
+                        if (mod !== 0) lbl += ' +' + mod + ' = ' + total;
+                        label.textContent = lbl;
+                        spawnParticles(20, best, winnerEl);
+                        addHistory(-20, best, mod, total, '[' + r1 + ',' + r2 + ']');
+
+                        // Restore normal display
+                        setTimeout(() => {
+                            updateDiceShape(20);
+                            diceNumber.textContent = mod !== 0 ? total : best;
+                            display.classList.remove('result', 'crit', 'crit-success', 'adv-result', 'result-fire', 'result-cold', 'result-acid', 'result-force', 'result-heal', 'result-thunder', 'result-lightning', 'fireball-result');
+                            adjustFontSize(diceNumber, mod !== 0 ? total : best);
+                            display.style.display = '';
+                            void display.offsetWidth;
+                            display.classList.add('adv-result');
+                            if (best === 20) display.classList.add('crit-success');
+                            if (best === 1) display.classList.add('crit');
+                            container.remove();
+                            setTimeout(() => {
+                                isRolling = false;
+                            }, 2000);
+                        }, 500);
+                    }, 400);
+                }
+            }, 60);
+        }
+
+        function rollDisadvantage() {
+            if (isRolling) return;
+            isRolling = true;
+            const mod = getModifier();
+            const r1 = Math.floor(Math.random() * 20) + 1;
+            const r2 = Math.floor(Math.random() * 20) + 1;
+            const worst = Math.min(r1, r2);
+            const total = Math.max(1, worst + mod);
+
+            // Create split dice container
+            display.style.display = 'none';
+            const container = document.createElement('div');
+            container.className = 'dice-split-container';
+            const die1 = document.createElement("div");
+            die1.className = "dice-split-half rolling";
+            die1.innerHTML = "<svg viewBox=\"0 0 32 32\"><polygon points=\"16,3 28,9 28,23 16,29 4,23 4,9\"/></svg><span class=\"split-num\">20</span>";
+            const die2 = document.createElement("div");
+            die2.className = "dice-split-half rolling";
+            die2.innerHTML = "<svg viewBox=\"0 0 32 32\"><polygon points=\"16,3 28,9 28,23 16,29 4,23 4,9\"/></svg><span class=\"split-num\">20</span>";
+            container.appendChild(die1);
+            container.appendChild(die2);
+            display.parentNode.insertBefore(container, display.nextSibling);
+
+            label.textContent = '🎲 Svantaggio...';
+
+            let i = 0;
+            const iv = setInterval(() => {
+                die1.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
+                die2.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
+                if (++i >= 12) {
+                    clearInterval(iv);
+                    die1.classList.remove('rolling');
+                    die2.classList.remove('rolling');
+                    die1.querySelector('.split-num').textContent = r1;
+                    die2.querySelector('.split-num').textContent = r2;
+
+                    const winnerEl = worst === r1 ? die1 : die2;
+                    const loserEl = worst === r1 ? die2 : die1;
+
+                    // Show both results briefly, then winner absorbs loser
+                    setTimeout(() => {
+                        loserEl.classList.add('loser');
+                        winnerEl.classList.add('winner');
+                        adjustFontSize(winnerEl.querySelector('.split-num'), mod !== 0 ? total : worst);
+                        winnerEl.querySelector('.split-num').textContent = mod !== 0 ? total : worst;
+
+                        if (worst === 1) { winnerEl.classList.add('crit'); showToast('💀 Fallimento con Svantaggio!'); }
+
+                        let lbl = 'Svantaggio [' + r1 + ',' + r2 + '] → ' + worst;
+                        if (mod !== 0) lbl += ' +' + mod + ' = ' + total;
+                        label.textContent = lbl;
+                        spawnParticles(20, worst, winnerEl);
+                        addHistory(-20, worst, mod, total, '[' + r1 + ',' + r2 + ']');
+
+                        // Restore normal display
+                        setTimeout(() => {
+                            updateDiceShape(20);
+                            diceNumber.textContent = mod !== 0 ? total : worst;
+                            display.classList.remove('result', 'crit', 'crit-success', 'adv-result', 'result-fire', 'result-cold', 'result-acid', 'result-force', 'result-heal', 'result-thunder', 'result-lightning', 'fireball-result');
+                            display.style.display = '';
+                            void display.offsetWidth;
+                            display.classList.add('adv-result');
+                            if (worst === 1) display.classList.add('crit');
+                            container.remove();
+                            setTimeout(() => {
+                                isRolling = false;
+                            }, 2000);
+                        }, 500);
+                    }, 400);
+                }
+            }, 60);
+        }
+
+        function addHistory(sides, roll, mod, total, extra) {
+            const item = document.createElement('span');
+            item.className = 'history-item';
+            let text;
+            if (sides < 0) { text = (extra || '') + ' → ' + roll; }
+            else { text = 'D' + sides + ': ' + roll; }
+            if (mod > 0) text += '+' + mod;
+            if (mod < 0) text += mod;
+            if (mod !== 0) text += '=' + total;
+            item.textContent = text;
+            const placeholder = historyList.querySelector('span[style]');
+            if (placeholder) placeholder.remove();
+            historyList.insertBefore(item, historyList.firstChild);
+            while (historyList.children.length > 30) historyList.removeChild(historyList.lastChild);
+        }
+
+        function spawnParticles(sides, roll, targetEl) {
+            const el = targetEl || display;
+            const rect = el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let symbols, count, baseDist, distJitter;
+            if (sides === 20 && roll === 20) {
+                symbols = ['✨','⭐','🌟'];
+                count = 50;
+                baseDist = 100;
+                distJitter = 120;
+            } else if (sides === 20 && roll === 1) {
+                symbols = ['💀'];
+                count = 20;
+                baseDist = 60;
+                distJitter = 80;
+            } else {
+                symbols = ['✨','⭐','🌟'];
+                count = Math.max(3, Math.ceil(roll / sides * 20));
+                baseDist = 60;
+                distJitter = 80;
+            }
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('span');
+                p.className = 'particle';
+                p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                p.style.left = cx + 'px';
+                p.style.top = cy + 'px';
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const dist = baseDist + Math.random() * distJitter;
+                p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                particlesContainer.appendChild(p);
+                setTimeout(() => p.remove(), 1000);
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+
+        function spawnFireballSparks(btn) {
+            const rect = btn.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const colors = ['#ff6600', '#ff3300', '#ffaa00', '#ff8800', '#ff4400'];
+            const count = 14;
+            for (let i = 0; i < count; i++) {
+                const s = document.createElement('span');
+                s.className = 'spark';
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                s.style.background = color;
+                s.style.boxShadow = `0 0 8px ${color}, 0 0 14px ${color}`;
+                s.style.left = cx + 'px';
+                s.style.top = cy + 'px';
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+                const dist = 50 + Math.random() * 70;
+                s.style.setProperty('--sx', Math.cos(angle) * dist + 'px');
+                s.style.setProperty('--sy', Math.sin(angle) * dist + 'px');
+                document.body.appendChild(s);
+                setTimeout(() => s.remove(), 850);
+            }
+        }
+
+        function spawnFxFlame(container, dx) {
+            const f = document.createElement('span');
+            f.className = 'fx-flame';
+            f.style.left = (10 + Math.random() * 80) + '%';
+            f.style.setProperty('--dx', dx + 'px');
+            container.appendChild(f);
+            setTimeout(() => f.remove(), 2000);
+        }
+        function spawnFxSmoke(container, dx) {
+            const s = document.createElement('span');
+            s.className = 'fx-smoke';
+            s.style.left = (15 + Math.random() * 70) + '%';
+            s.style.setProperty('--dx', dx + 'px');
+            container.appendChild(s);
+            setTimeout(() => s.remove(), 2000);
+        }
+        function startEffectSequence(effect) {
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container';
+                displayEl.appendChild(fx);
+            }
+            // Imposta la classe elementale (es. fx-fire, fx-cold...)
+            const elClass = 'fx-' + effect;
+            fx.className = 'fx-container ' + elClass;
+            // Fase 1: 12 elementi distribuiti su 2s
+            for (let i = 0; i < 12; i++) {
+                const delay = (i / 12) * 2000;
+                const dx = Math.random() * 40 - 20;
+                setTimeout(() => spawnFxFlame(fx, dx), delay);
+            }
+            // Fase 2: 8 fumi/nuvole distribuiti su 2s, dopo 2s
+            for (let i = 0; i < 8; i++) {
+                const delay = 2000 + (i / 8) * 2000;
+                const dx = Math.random() * 50 - 25;
+                setTimeout(() => spawnFxSmoke(fx, dx), delay);
+            }
+        }
+
+        function togglePresets(type) {
+            const overlayId = type === 'magia' ? 'overlayMagia' : 'overlayArmi';
+            const overlay = document.getElementById(overlayId);
+            overlay.classList.toggle('open');
+        }
+        function rollPreset(sides, qty, mod, useGlobal, isFire, effect) {
+            // Chiudi entrambi gli overlay
+            document.getElementById('overlayMagia').classList.remove('open');
+            document.getElementById('overlayArmi').classList.remove('open');
+            // Determina il modificatore
+            let finalMod = mod;
+            if (useGlobal) finalMod = getModifier();
+            // Lancia il tiro
+            rollDice(sides, qty, finalMod, effect || '');
+        }
+
+        // Click fuori dall'overlay per chiudere
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('preset-overlay')) {
+                e.target.classList.remove('open');
+            }
+        });
+
+        function spawnEffectParticles(effect) {
+            const effects = {
+                fire:     { symbols: ['🔥','✦','🔥','🔥'], color: '#ff6600', count: 14, dist: [60, 100] },
+                cold:     { symbols: ['❄️','✦','❄️'], color: '#66ccff', count: 14, dist: [60, 90] },
+                acid:     { symbols: ['🟢','💚','✨'], color: '#66ff33', count: 12, dist: [50, 80] },
+                force:    { symbols: ['✨','💜','🔮'], color: '#b388ff', count: 14, dist: [60, 100] },
+                heal:     { symbols: ['✦','💚','✨'], color: '#66ff66', count: 14, dist: [50, 90] },
+                thunder:  { symbols: ['〰️','💥','⚡'], color: '#ffcc00', count: 16, dist: [70, 110] },
+                lightning: { symbols: ['⚡','✨','⚡'], color: '#ffee44', count: 16, dist: [80, 130] },
+                fireball: { symbols: ['🔥','✨','🔥','🔥'], color: '#ff6600', count: 20, dist: [80, 130] },
+            };
+            const cfg = effects[effect];
+            if (!cfg) return;
+            const rect = display.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            for (let i = 0; i < cfg.count; i++) {
+                const p = document.createElement('span');
+                p.className = 'particle';
+                p.textContent = cfg.symbols[Math.floor(Math.random() * cfg.symbols.length)];
+                p.style.left = cx + 'px';
+                p.style.top = cy + 'px';
+                const angle = (Math.PI * 2 * i) / cfg.count + (Math.random() - 0.5) * 0.5;
+                const dist = cfg.dist[0] + Math.random() * (cfg.dist[1] - cfg.dist[0]);
+                p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                particlesContainer.appendChild(p);
+                setTimeout(() => p.remove(), 1000);
+            }
+        }
+
+        function clearHistory() {
+            historyList.innerHTML = '<span style="color:var(--text-dim);font-size:0.8rem;">Nessun tiro ancora</span>';
+            showToast('🗑️ Cronologia svuotata');
+        }
+
+        document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+    </script>
+</body>
+</html>
