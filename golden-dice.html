@@ -651,6 +651,27 @@
             fill: currentColor;
         }
 
+        /* Dadi split (vantaggio/svantaggio) durante effetti incantesimo/arma:
+           stesso pattern dei multi-die. rollD20Pair() ha un parametro 'effect'
+           opzionale (default undefined) pronto per futuri preset con effetto. */
+        .dice-split-container.result-fire .dice-split-half { color: #ff6600; }
+        .dice-split-container.result-cold .dice-split-half { color: #66ccff; }
+        .dice-split-container.result-acid .dice-split-half { color: #66ff33; }
+        .dice-split-container.result-force .dice-split-half { color: #b388ff; }
+        .dice-split-container.result-heal .dice-split-half { color: #ff4466; }
+        .dice-split-container.result-thunder .dice-split-half { color: #ffcc00; }
+        .dice-split-container.result-lightning .dice-split-half { color: #ffee44; }
+        .dice-split-container.result-melee-hit .dice-split-half { color: #cbd5e1; }
+        .dice-split-container.result-ranged-hit .dice-split-half { color: #d4a373; }
+        .dice-split-container.fireball-result .dice-split-half { color: #ff6600; }
+
+        .dice-split-container[class*="result-"] .dice-split-half svg polygon,
+        .dice-split-container[class*="result-"] .dice-split-half svg circle,
+        .dice-split-container.fireball-result .dice-split-half svg polygon,
+        .dice-split-container.fireball-result .dice-split-half svg circle {
+            fill: currentColor;
+        }
+
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
             position: fixed; top: 14px; right: 14px; z-index: 50;
@@ -1281,7 +1302,7 @@
             return die;
         }
 
-        function rollD20Pair(mode) {
+        function rollD20Pair(mode, effect) {
             if (isRolling) return;
             isRolling = true;
             const isAdvantage = mode === 'advantage';
@@ -1295,7 +1316,11 @@
             // Create split dice container
             display.style.display = 'none';
             const container = document.createElement('div');
-            container.className = 'dice-split-container';
+            // Aggiunge result-* al container (se c'è un effect) così i singoli
+            // .dice-split-half figli ereditano il colore dell'incantesimo/arma
+            // fin da subito, non solo quando appare il display finale.
+            container.className = 'dice-split-container'
+                + (effect ? ' ' + (effect === 'fireball' ? 'fireball-result' : 'result-' + effect) : '');
             const die1 = createD20SplitDie();
             const die2 = createD20SplitDie();
             container.appendChild(die1);
