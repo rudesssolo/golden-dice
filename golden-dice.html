@@ -95,10 +95,7 @@
         .dice-number {
             position: relative; z-index: 1;
             font-size: 4rem; font-weight: 900; color: var(--gold-deep);
-            text-shadow:
-                0 1px 0 rgba(255,255,255,0.55),
-                0 -1px 0 rgba(0,0,0,0.35),
-                0 2px 6px rgba(0,0,0,0.55);
+            text-shadow: 0 1px 4px rgba(0,0,0,0.55);
         }
         .dice-display.rolling { animation: shake 0.15s infinite; }
         .dice-display.result {
@@ -145,10 +142,7 @@
         .dice-split-half .split-num {
             position: relative; z-index: 1; color: var(--gold-deep);
             font-size: 1.4rem; font-weight: 900;
-            text-shadow:
-                0 1px 0 rgba(255,255,255,0.5),
-                0 -1px 0 rgba(0,0,0,0.3),
-                0 1px 4px rgba(0,0,0,0.5);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-split-half.rolling { animation: shake 0.15s infinite; }
         .dice-split-half.rolling svg polygon,
@@ -468,10 +462,7 @@
         .dice-multi-die .multi-num {
             position: relative; z-index: 1;
             font-size: 1.1rem; font-weight: 900; color: var(--gold-deep);
-            text-shadow:
-                0 1px 0 rgba(255,255,255,0.45),
-                0 -1px 0 rgba(0,0,0,0.3),
-                0 1px 3px rgba(0,0,0,0.5);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
         .mod-btns { display: flex; gap: 4px; }
@@ -583,6 +574,40 @@
         .dice-display.result-lightning { animation: lightningFlicker 0.12s ease-in-out infinite alternate; color: #ffee44; filter: drop-shadow(0 0 25px rgba(255,238,68,0.7)) drop-shadow(0 0 70px rgba(255,200,0,0.4)); }
         .dice-display.result-melee-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #cbd5e1; filter: drop-shadow(0 0 20px rgba(203,213,225,0.55)) drop-shadow(0 0 55px rgba(203,213,225,0.25)); }
         .dice-display.result-ranged-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #d4a373; filter: drop-shadow(0 0 20px rgba(212,163,115,0.55)) drop-shadow(0 0 55px rgba(212,163,115,0.25)); }
+
+        /* Durante un incantesimo il poligono del dado prende il colore dell'effetto.
+           Specificity (0,3,1) > (0,2,1) di .dice-shape-bg.dX-shape polygon,
+           quindi queste regole vincono sul gradient dorato di default. */
+        .dice-display.result-fire .dice-shape-bg polygon,
+        .dice-display.result-fire .dice-shape-bg rect,
+        .dice-display.result-fire .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-cold .dice-shape-bg polygon,
+        .dice-display.result-cold .dice-shape-bg rect,
+        .dice-display.result-cold .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-acid .dice-shape-bg polygon,
+        .dice-display.result-acid .dice-shape-bg rect,
+        .dice-display.result-acid .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-force .dice-shape-bg polygon,
+        .dice-display.result-force .dice-shape-bg rect,
+        .dice-display.result-force .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-heal .dice-shape-bg polygon,
+        .dice-display.result-heal .dice-shape-bg rect,
+        .dice-display.result-heal .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-thunder .dice-shape-bg polygon,
+        .dice-display.result-thunder .dice-shape-bg rect,
+        .dice-display.result-thunder .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-lightning .dice-shape-bg polygon,
+        .dice-display.result-lightning .dice-shape-bg rect,
+        .dice-display.result-lightning .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-melee-hit .dice-shape-bg polygon,
+        .dice-display.result-melee-hit .dice-shape-bg rect,
+        .dice-display.result-melee-hit .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.result-ranged-hit .dice-shape-bg polygon,
+        .dice-display.result-ranged-hit .dice-shape-bg rect,
+        .dice-display.result-ranged-hit .dice-shape-bg circle { fill: currentColor; }
+        .dice-display.fireball-result .dice-shape-bg polygon,
+        .dice-display.fireball-result .dice-shape-bg rect,
+        .dice-display.fireball-result .dice-shape-bg circle { fill: currentColor; }
 
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
