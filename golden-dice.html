@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>🎲 Golden Dice</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #120720;
@@ -42,13 +45,39 @@
             -webkit-user-select: none;
         }
         header { text-align: center; padding: 24px 16px 8px; }
+        /* Titolo "Golden Dice" in stile DnD medievale.
+           - Font: MedievalSharp (Google Fonts) con fallback Cinzel + Georgia/serif
+           - Oro massiccio: gradient a 5 stop (highlight → oro pieno → ombra)
+             che simula le facce di un lingotto riflettente
+           - Drop-shadow dorato per alone di luce
+           - Shimmer: una banda più chiara attraversa il titolo ogni 4s
+           - Rispetta prefers-reduced-motion disattivando lo shimmer */
         header h1 {
-            font-size: 2rem; font-weight: 800; letter-spacing: 2px;
-            background: linear-gradient(135deg, var(--gold), #ffd700, var(--gold-dark));
+            font-family: 'MedievalSharp', 'Cinzel', Georgia, serif;
+            font-size: 2.4rem; font-weight: 400; letter-spacing: 3px;
+            background: linear-gradient(
+                180deg,
+                #fff4b8  0%,
+                #ffd700 22%,
+                #f0c040 45%,
+                #c49a20 65%,
+                #8b6914 100%
+            );
             -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
             background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            filter: drop-shadow(0 0 12px rgba(240, 192, 64, 0.5));
+            background-size: 200% auto;
+            animation: goldShimmer 4s linear infinite;
             margin-bottom: 2px;
+        }
+        @keyframes goldShimmer {
+            0%   { background-position:   0% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            header h1 { animation: none; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
