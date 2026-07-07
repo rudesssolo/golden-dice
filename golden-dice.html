@@ -19,9 +19,7 @@
             --d12: #9b59b6;
             --d20: #e74c3c;
             --d100: #1abc9c;
-            /* Metallo dorato (usato dai gradient SVG) */
-            --gold-highlight: #fffce8;
-            --gold-shine:     #fff5b8;
+            /* Metallo dorato: bordo e tono profondo (colore dei numeri) */
             --gold-edge:      #8b6914;
             --gold-deep:      #3d2810;
         }
@@ -59,52 +57,62 @@
             display: flex; align-items: center; justify-content: center;
             position: relative; transition: transform 0.1s;
         }
-        .dice-shape-bg {
+        /* --- SVG del dado: struttura condivisa (display singolo, multi, split) ---
+           Ogni dado è composto da tre layer, emessi da dieSVGInner() nel JS:
+           .die-base  = forma metallica (gradient oro, o metallo tinto per effetto)
+           .die-rim   = bordo interno chiaro (bevel: fa leggere il dado come solido)
+           .die-sweep = stessa forma con la banda di luce speculare animata */
+        .die-svg {
             position: absolute; inset: 0; width: 100%; height: 100%;
             pointer-events: none;
         }
-        .dice-shape-bg polygon, .dice-shape-bg rect, .dice-shape-bg circle {
+        .die-svg .die-base :is(polygon, rect, circle) {
             fill: url(#goldGrad-default);
-            stroke: var(--gold-edge);
+            stroke: var(--effect-edge, var(--gold-edge));
             stroke-width: 2;
             stroke-linejoin: round;
             filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
         }
-        /* Varianti per tipo: il JS aggiunge dinamicamente la classe dX-shape */
-        .dice-shape-bg.d4-shape  polygon,
-        .dice-shape-bg.d4-shape  rect,
-        .dice-shape-bg.d4-shape  circle  { fill: url(#goldGrad-d4); }
-        .dice-shape-bg.d6-shape  polygon,
-        .dice-shape-bg.d6-shape  rect,
-        .dice-shape-bg.d6-shape  circle  { fill: url(#goldGrad-d6); }
-        .dice-shape-bg.d8-shape  polygon,
-        .dice-shape-bg.d8-shape  rect,
-        .dice-shape-bg.d8-shape  circle  { fill: url(#goldGrad-d8); }
-        .dice-shape-bg.d10-shape polygon,
-        .dice-shape-bg.d10-shape rect,
-        .dice-shape-bg.d10-shape circle  { fill: url(#goldGrad-d10); }
-        .dice-shape-bg.d12-shape polygon,
-        .dice-shape-bg.d12-shape rect,
-        .dice-shape-bg.d12-shape circle  { fill: url(#goldGrad-d12); }
-        .dice-shape-bg.d20-shape polygon,
-        .dice-shape-bg.d20-shape rect,
-        .dice-shape-bg.d20-shape circle  { fill: url(#goldGrad-d20); }
-        .dice-shape-bg.d100-shape polygon,
-        .dice-shape-bg.d100-shape rect,
-        .dice-shape-bg.d100-shape circle { fill: url(#goldGrad-d100); }
+        .die-rim :is(polygon, rect, circle) {
+            fill: none;
+            stroke: rgba(255,250,230,0.4);
+            stroke-width: 1.2;
+            stroke-linejoin: round;
+        }
+        .die-sweep :is(polygon, rect, circle) { fill: url(#sweepGrad); stroke: none; }
+        /* Sweep nascosto durante lo shake (c'è già il goldShine) e per chi
+           preferisce ridurre le animazioni */
+        .dice-display.rolling .die-sweep,
+        .dice-multi-die.rolling .die-sweep,
+        .dice-split-half.rolling .die-sweep { visibility: hidden; }
+        @media (prefers-reduced-motion: reduce) { .die-sweep { display: none; } }
+        /* Dadi piccoli (multi e split): stroke più sottile, ombra ridotta */
+        .dice-multi-die .die-svg .die-base :is(polygon, rect, circle),
+        .dice-split-half .die-svg .die-base :is(polygon, rect, circle) {
+            stroke-width: 1.5;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+        }
+        /* Varianti oro per tipo: dieSVG()/updateDiceShape() impostano dX-shape */
+        .die-svg.d4-shape   .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d4); }
+        .die-svg.d6-shape   .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d6); }
+        .die-svg.d8-shape   .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d8); }
+        .die-svg.d10-shape  .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d10); }
+        .die-svg.d12-shape  .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d12); }
+        .die-svg.d20-shape  .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d20); }
+        .die-svg.d100-shape .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d100); }
         .dice-number {
             position: relative; z-index: 1;
-            font-size: 4rem; font-weight: 900; color: var(--gold-deep);
+            font-size: 4rem; font-weight: 900;
+            color: var(--effect-deep, var(--gold-deep));
             text-shadow: 0 1px 4px rgba(0,0,0,0.55);
         }
         .dice-display.rolling { animation: shake 0.15s infinite; }
         .dice-display.result {
             animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275), critGlow 0.6s ease-in-out 0.5s infinite alternate;
-            color: var(--gold);
-            filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
         }
-        .dice-display.adv-result {
-            animation: critGlow 0.6s ease-in-out infinite alternate;
+        .dice-display.adv-result { animation: critGlow 0.6s ease-in-out infinite alternate; }
+        /* Glow dorato condiviso: risultato singolo, adv/dis e metà vincitrice */
+        .dice-display.result, .dice-display.adv-result, .dice-split-half.winner {
             color: var(--gold);
             filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
         }
@@ -129,30 +137,15 @@
             display: flex; align-items: center; justify-content: center;
             position: relative; transition: all 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
         }
-        .dice-split-half svg {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            pointer-events: none;
-        }
-        .dice-split-half svg polygon, .dice-split-half svg circle {
-            fill: url(#goldGrad-d20);
-            stroke: var(--gold-edge);
-            stroke-width: 2; stroke-linejoin: round;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
-        }
         .dice-split-half .split-num {
-            position: relative; z-index: 1; color: var(--gold-deep);
+            position: relative; z-index: 1;
+            color: var(--effect-deep, var(--gold-deep));
             font-size: 1.4rem; font-weight: 900;
             text-shadow: 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-split-half.rolling { animation: shake 0.15s infinite; }
-        .dice-split-half.rolling svg polygon,
-        .dice-split-half.rolling svg circle {
-            stroke-width: 1.5;
-        }
         .dice-split-half.winner {
             width: 160px; height: 160px; z-index: 2;
-            color: var(--gold);
-            filter: drop-shadow(0 0 30px rgba(240,192,64,0.4)) drop-shadow(0 0 80px rgba(240,192,64,0.2));
             animation: critGlow 0.6s ease-in-out infinite alternate;
         }
         .dice-split-half.winner .split-num { font-size: 4rem; }
@@ -175,18 +168,30 @@
             0% { transform: scale(1); }
             100% { transform: scale(1.06); }
         }
+        /* Lampo speculare one-shot nel momento in cui appare il risultato.
+           Le classi result/adv-result/winner vengono rimosse a inizio tiro e
+           riaggiunte al reveal, quindi l'animazione riparte da sola. */
+        .dice-display.result::after,
+        .dice-display.adv-result::after,
+        .dice-split-half.winner::after {
+            content: '✦';
+            position: absolute; top: 18%; left: 26%;
+            font-size: 2.2rem; color: #fff; z-index: 2; pointer-events: none;
+            text-shadow: 0 0 8px #fff, 0 0 20px rgba(255,255,255,0.8);
+            animation: glintFlash 0.7s ease-out forwards;
+        }
+        @keyframes glintFlash {
+            0%   { opacity: 0; transform: scale(0.2) rotate(-45deg); }
+            25%  { opacity: 1; transform: scale(1.25) rotate(0deg); }
+            100% { opacity: 0; transform: scale(0.5) rotate(35deg); }
+        }
         @keyframes goldShine {
             0%, 100% { filter: drop-shadow(0 0 6px rgba(255,215,0,0.25)) brightness(1); }
             50%      { filter: drop-shadow(0 0 18px rgba(255,215,0,0.85)) brightness(1.3); }
         }
-        .dice-display.rolling polygon,
-        .dice-display.rolling rect,
-        .dice-display.rolling circle,
-        .dice-split-half.rolling svg polygon,
-        .dice-split-half.rolling svg circle,
-        .dice-multi-die.rolling svg polygon,
-        .dice-multi-die.rolling svg rect,
-        .dice-multi-die.rolling svg circle {
+        .dice-display.rolling .die-base :is(polygon, rect, circle),
+        .dice-split-half.rolling .die-base :is(polygon, rect, circle),
+        .dice-multi-die.rolling .die-base :is(polygon, rect, circle) {
             animation: goldShine 0.4s ease-in-out infinite;
         }
 
@@ -255,14 +260,8 @@
             overflow: visible;
             z-index: 10;
         }
-        .fx-fire { --flame-c1: #fff7a0; --flame-c2: #ffaa00; --flame-c3: #ff3300; --smoke-c: rgba(120,120,120,0.55); --fx-g: #ff6600; }
-        .fx-fireball { --flame-c1: #fff7a0; --flame-c2: #ffaa00; --flame-c3: #ff3300; --smoke-c: rgba(120,120,120,0.55); --fx-g: #ff6600; }
-        .fx-cold { --flame-c1: #ffffff; --flame-c2: #aaeeff; --flame-c3: #66bbff; --smoke-c: rgba(200,230,255,0.4); --fx-g: #88ddff; }
-        .fx-acid { --flame-c1: #ccff99; --flame-c2: #66ff33; --flame-c3: #33aa00; --smoke-c: rgba(100,200,80,0.4); --fx-g: #66ff33; }
-        .fx-force { --flame-c1: #eeccff; --flame-c2: #b388ff; --flame-c3: #7733ff; --smoke-c: rgba(200,170,255,0.4); --fx-g: #b388ff; }
-        .fx-heal { --flame-c1: #ffffff; --flame-c2: #ffb3c1; --flame-c3: #ff4466; --smoke-c: rgba(255,180,200,0.4); --fx-g: #ff4466; }
-        .fx-thunder { --flame-c1: #fff7a0; --flame-c2: #ffcc00; --flame-c3: #ff8800; --smoke-c: rgba(255,200,100,0.4); --fx-g: #ffcc00; }
-        .fx-lightning { --flame-c1: #ffffff; --flame-c2: #ffee44; --flame-c3: #ffdd00; --smoke-c: rgba(255,238,68,0.4); --fx-g: #ffee44; }
+        /* Le palette .fx-<effetto> (--flame-c*, --smoke-c, --fx-g) sono generate
+           a runtime da initEffectStyles() a partire dalla config EFFECTS. */
         .fx-flame {
             position: absolute;
             width: 16px; height: 22px;
@@ -381,11 +380,6 @@
             50%      { transform: translate(-2px, 0) rotate(0); }
             60%      { transform: translate(2px, 0) rotate(0); }
         }
-        .dice-display.fireball-result {
-            animation: fireballGlow 0.6s ease-in-out infinite alternate;
-            color: #ff6600;
-            filter: drop-shadow(0 0 30px rgba(255,102,0,0.7)) drop-shadow(0 0 80px rgba(255,60,0,0.4));
-        }
         @keyframes fireballGlow {
             0% { transform: scale(1); }
             100% { transform: scale(1.06); }
@@ -449,19 +443,10 @@
             position: relative; font-size: 0;
             transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
         }
-        .dice-multi-die svg {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            pointer-events: none;
-        }
-        .dice-multi-die svg polygon, .dice-multi-die svg rect, .dice-multi-die svg circle {
-            fill: url(#goldGrad-default);
-            stroke: var(--gold-edge);
-            stroke-width: 1.5; stroke-linejoin: round;
-            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
-        }
         .dice-multi-die .multi-num {
             position: relative; z-index: 1;
-            font-size: 1.1rem; font-weight: 900; color: var(--gold-deep);
+            font-size: 1.1rem; font-weight: 900;
+            color: var(--effect-deep, var(--gold-deep));
             text-shadow: 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
@@ -565,112 +550,31 @@
             0% { transform: scale(0.85); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
-        .dice-display.result-fire { animation: critGlow 0.6s ease-in-out infinite alternate; color: #ff6600; filter: drop-shadow(0 0 25px rgba(255,102,0,0.6)) drop-shadow(0 0 70px rgba(255,60,0,0.3)); }
-        .dice-display.result-cold { animation: coldShiver 0.4s ease-in-out infinite; color: #66ccff; filter: drop-shadow(0 0 25px rgba(102,204,255,0.7)) drop-shadow(0 0 70px rgba(60,150,220,0.4)); }
-        .dice-display.result-acid { animation: critGlow 0.6s ease-in-out infinite alternate; color: #66ff33; filter: drop-shadow(0 0 25px rgba(102,255,51,0.6)) drop-shadow(0 0 70px rgba(50,200,0,0.3)); }
-        .dice-display.result-force { animation: critGlow 0.6s ease-in-out infinite alternate; color: #b388ff; filter: drop-shadow(0 0 25px rgba(179,136,255,0.6)) drop-shadow(0 0 70px rgba(140,80,255,0.3)); }
-        .dice-display.result-heal { animation: healPulse 1.2s ease-in-out infinite; color: #ff4466; filter: drop-shadow(0 0 25px rgba(255,68,102,0.7)) drop-shadow(0 0 70px rgba(255,30,80,0.35)); }
-        .dice-display.result-thunder { animation: thunderShake 0.5s ease-in-out infinite; color: #ffcc00; filter: drop-shadow(0 0 25px rgba(255,204,0,0.7)) drop-shadow(0 0 70px rgba(255,140,0,0.4)); }
-        .dice-display.result-lightning { animation: lightningFlicker 0.12s ease-in-out infinite alternate; color: #ffee44; filter: drop-shadow(0 0 25px rgba(255,238,68,0.7)) drop-shadow(0 0 70px rgba(255,200,0,0.4)); }
-        .dice-display.result-melee-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #cbd5e1; filter: drop-shadow(0 0 20px rgba(203,213,225,0.55)) drop-shadow(0 0 55px rgba(203,213,225,0.25)); }
-        .dice-display.result-ranged-hit { animation: critGlow 0.6s ease-in-out infinite alternate; color: #d4a373; filter: drop-shadow(0 0 20px rgba(212,163,115,0.55)) drop-shadow(0 0 55px rgba(212,163,115,0.25)); }
-
-        /* Durante un incantesimo il poligono del dado prende il colore dell'effetto.
-           Specificity (0,3,1) > (0,2,1) di .dice-shape-bg.dX-shape polygon,
-           quindi queste regole vincono sul gradient dorato di default. */
-        .dice-display.result-fire .dice-shape-bg polygon,
-        .dice-display.result-fire .dice-shape-bg rect,
-        .dice-display.result-fire .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-cold .dice-shape-bg polygon,
-        .dice-display.result-cold .dice-shape-bg rect,
-        .dice-display.result-cold .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-acid .dice-shape-bg polygon,
-        .dice-display.result-acid .dice-shape-bg rect,
-        .dice-display.result-acid .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-force .dice-shape-bg polygon,
-        .dice-display.result-force .dice-shape-bg rect,
-        .dice-display.result-force .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-heal .dice-shape-bg polygon,
-        .dice-display.result-heal .dice-shape-bg rect,
-        .dice-display.result-heal .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-thunder .dice-shape-bg polygon,
-        .dice-display.result-thunder .dice-shape-bg rect,
-        .dice-display.result-thunder .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-lightning .dice-shape-bg polygon,
-        .dice-display.result-lightning .dice-shape-bg rect,
-        .dice-display.result-lightning .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-melee-hit .dice-shape-bg polygon,
-        .dice-display.result-melee-hit .dice-shape-bg rect,
-        .dice-display.result-melee-hit .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.result-ranged-hit .dice-shape-bg polygon,
-        .dice-display.result-ranged-hit .dice-shape-bg rect,
-        .dice-display.result-ranged-hit .dice-shape-bg circle { fill: currentColor; }
-        .dice-display.fireball-result .dice-shape-bg polygon,
-        .dice-display.fireball-result .dice-shape-bg rect,
-        .dice-display.fireball-result .dice-shape-bg circle { fill: currentColor; }
-
-        /* Quando un incantesimo è attivo durante il roll, l'animation "shake"
-           vince su critGlow/coldShiver/... (specificity 0,2,0 > 0,1,0).
-           Così il dado trema di colore per tutto il roll, e quando finisce
-           (rimozione di .rolling) subentra l'animation dell'incantesimo. */
-        .dice-display.rolling.result-fire,
-        .dice-display.rolling.result-cold,
-        .dice-display.rolling.result-acid,
-        .dice-display.rolling.result-force,
-        .dice-display.rolling.result-heal,
-        .dice-display.rolling.result-thunder,
-        .dice-display.rolling.result-lightning,
-        .dice-display.rolling.result-melee-hit,
-        .dice-display.rolling.result-ranged-hit,
-        .dice-display.rolling.fireball-result {
-            animation: shake 0.15s infinite;
+        /* --- Effetti incantesimo/arma: metallo tinto ---
+           I colori NON sono definiti qui: ogni classe result-<effetto> generata
+           da initEffectStyles() imposta le custom property --effect-color,
+           --effect-deep, --effect-edge, --effect-glow1/2 e il fill con il
+           gradient metallico tinto (metalGrad-*). Qui restano solo le regole
+           generiche che le consumano; senza effetto attivo valgono i fallback
+           dorati (--gold-*). Il selettore [class*="result-"] matcha solo le
+           classi effetto: 'result' e 'adv-result' non contengono "result-". */
+        .dice-display[class*="result-"] {
+            color: var(--effect-color);
+            filter: drop-shadow(0 0 25px var(--effect-glow1)) drop-shadow(0 0 70px var(--effect-glow2));
         }
-
-        /* Dadi multipli durante effetti incantesimo/arma: il container
-           .dice-multi-container riceve la classe result-* via JS, e i singoli
-           .dice-multi-die figli ereditano il colore dell'effetto. */
-        .dice-multi-container.result-fire .dice-multi-die { color: #ff6600; }
-        .dice-multi-container.result-cold .dice-multi-die { color: #66ccff; }
-        .dice-multi-container.result-acid .dice-multi-die { color: #66ff33; }
-        .dice-multi-container.result-force .dice-multi-die { color: #b388ff; }
-        .dice-multi-container.result-heal .dice-multi-die { color: #ff4466; }
-        .dice-multi-container.result-thunder .dice-multi-die { color: #ffcc00; }
-        .dice-multi-container.result-lightning .dice-multi-die { color: #ffee44; }
-        .dice-multi-container.result-melee-hit .dice-multi-die { color: #cbd5e1; }
-        .dice-multi-container.result-ranged-hit .dice-multi-die { color: #d4a373; }
-        .dice-multi-container.fireball-result .dice-multi-die { color: #ff6600; }
-
-        /* Tutti i poligoni/cerchi/rect dei dadi multipli prendono il currentColor
-           del loro parent (.dice-multi-die), che eredita dal container. */
-        .dice-multi-container[class*="result-"] .dice-multi-die svg polygon,
-        .dice-multi-container[class*="result-"] .dice-multi-die svg rect,
-        .dice-multi-container[class*="result-"] .dice-multi-die svg circle,
-        .dice-multi-container.fireball-result .dice-multi-die svg polygon,
-        .dice-multi-container.fireball-result .dice-multi-die svg rect,
-        .dice-multi-container.fireball-result .dice-multi-die svg circle {
-            fill: currentColor;
+        /* Multi e split: il container riceve la classe result-* via JS e i
+           singoli dadi figli ereditano colore e custom property dell'effetto.
+           rollD20Pair() ha un parametro 'effect' opzionale (default undefined)
+           pronto per futuri preset con effetto. */
+        .dice-multi-container[class*="result-"] .dice-multi-die,
+        .dice-split-container[class*="result-"] .dice-split-half {
+            color: var(--effect-color);
         }
-
-        /* Dadi split (vantaggio/svantaggio) durante effetti incantesimo/arma:
-           stesso pattern dei multi-die. rollD20Pair() ha un parametro 'effect'
-           opzionale (default undefined) pronto per futuri preset con effetto. */
-        .dice-split-container.result-fire .dice-split-half { color: #ff6600; }
-        .dice-split-container.result-cold .dice-split-half { color: #66ccff; }
-        .dice-split-container.result-acid .dice-split-half { color: #66ff33; }
-        .dice-split-container.result-force .dice-split-half { color: #b388ff; }
-        .dice-split-container.result-heal .dice-split-half { color: #ff4466; }
-        .dice-split-container.result-thunder .dice-split-half { color: #ffcc00; }
-        .dice-split-container.result-lightning .dice-split-half { color: #ffee44; }
-        .dice-split-container.result-melee-hit .dice-split-half { color: #cbd5e1; }
-        .dice-split-container.result-ranged-hit .dice-split-half { color: #d4a373; }
-        .dice-split-container.fireball-result .dice-split-half { color: #ff6600; }
-
-        .dice-split-container[class*="result-"] .dice-split-half svg polygon,
-        .dice-split-container[class*="result-"] .dice-split-half svg circle,
-        .dice-split-container.fireball-result .dice-split-half svg polygon,
-        .dice-split-container.fireball-result .dice-split-half svg circle {
-            fill: currentColor;
-        }
+        /* Durante il roll lo shake vince sull'animazione dell'effetto
+           (specificity 0,3,0 > 0,2,0 delle regole generate): il dado trema
+           già tinto, e alla rimozione di .rolling subentra l'animazione
+           dell'effetto. */
+        .dice-display.rolling[class*="result-"] { animation: shake 0.15s infinite; }
 
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
@@ -726,9 +630,11 @@
 
 <body>
 
-    <!-- SVG defs: gradient dorati metallici per i dadi (7 tipi + default).
-         Questi <radialGradient> simulano luce/ombra per dare ai dadi un look
-         "moneta d'oro" con riflessi. Vengono referenziati dal CSS con url(#id). -->
+    <!-- SVG defs: gradient dorati metallici per i dadi (7 tipi + default) e
+         banda di luce speculare (sweep). I gradient simulano luce/ombra per un
+         look "moneta d'oro" con riflessi; vengono referenziati dal CSS con
+         url(#id). I gradient tinti per gli effetti (metalGrad-<effetto>) sono
+         generati a runtime da initEffectStyles() e appesi a questi <defs>. -->
     <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
         <defs>
             <!-- D4: oro chiaro (più giallo) -->
@@ -787,6 +693,19 @@
                 <stop offset="65%"  stop-color="#a87820"/>
                 <stop offset="100%" stop-color="#4a3008"/>
             </radialGradient>
+            <!-- Sweep speculare: banda di luce che attraversa periodicamente i
+                 dadi (layer .die-sweep). Un'unica animazione SMIL condivisa da
+                 tutti i dadi: la banda passa in ~1.2s poi resta ferma ~2.2s. -->
+            <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0.25">
+                <stop offset="0"    stop-color="#fff" stop-opacity="0"/>
+                <stop offset="0.42" stop-color="#fff" stop-opacity="0"/>
+                <stop offset="0.5"  stop-color="#fff" stop-opacity="0.4"/>
+                <stop offset="0.58" stop-color="#fff" stop-opacity="0"/>
+                <stop offset="1"    stop-color="#fff" stop-opacity="0"/>
+                <animateTransform attributeName="gradientTransform" type="translate"
+                    values="-1.2 0; 1.6 0; 1.6 0" keyTimes="0; 0.35; 1"
+                    dur="3.4s" repeatCount="indefinite"/>
+            </linearGradient>
         </defs>
     </svg>
 
@@ -797,7 +716,8 @@
 
     <div class="result-area">
         <div class="dice-display" id="diceDisplay">
-            <svg class="dice-shape-bg" id="diceShape" viewBox="0 0 32 32"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></svg>
+            <!-- Struttura a 3 layer identica a quella emessa da dieSVGInner() -->
+            <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim" transform="translate(16 16) scale(0.86) translate(-16 -16)"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
             <span class="dice-number" id="diceNumber">?</span>
         </div>
         <div class="dice-label" id="diceLabel" data-i18n="chooseDie">Scegli un dado</div>
@@ -1130,13 +1050,146 @@
         };
         function getDiceShape(sides) { return DICE_SHAPES[sides] || DICE_SHAPES[20]; }
 
+        // Markup interno condiviso di un dado (display singolo, multi, split):
+        // base metallica + bordo interno chiaro (bevel) + overlay con lo sweep
+        // di luce speculare. Il rim è la stessa forma scalata verso il centro.
+        function dieSVGInner(sides) {
+            const shape = getDiceShape(sides);
+            return `<g class="die-base">${shape}</g>`
+                 + `<g class="die-rim" transform="translate(16 16) scale(0.86) translate(-16 -16)">${shape}</g>`
+                 + `<g class="die-sweep">${shape}</g>`;
+        }
+        // SVG completo (usato da multi-die e split-half): la classe dX-shape
+        // attiva il gradient dorato specifico del tipo di dado.
+        function dieSVG(sides) {
+            return `<svg class="die-svg d${sides}-shape" viewBox="0 0 32 32">${dieSVGInner(sides)}</svg>`;
+        }
+
+        // ============================================================
+        // EFFETTI — Fonte unica di verità per incantesimi e armi.
+        // Ogni entry definisce: colore del glow (color), bordo del dado (edge),
+        // gradient metallico tinto (stops: highlight→shine→mid→deep; il tono
+        // deep è anche il colore del numero), intensità del glow (glows),
+        // animazione del display (anim), particelle emoji (particles) e
+        // palette della sequenza elementale fiamme/fumo (fx, dove prevista).
+        // initEffectStyles() genera da qui i gradient SVG e le regole CSS.
+        // ============================================================
+        const EFFECTS = {
+            fire: {
+                color: '#ff6600', edge: '#7a2a00', glows: [0.6, 0.3],
+                stops: ['#fff4c8', '#ffb347', '#e0561a', '#4a1200'],           // metallo fuso
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['🔥','✦','🔥','🔥'], count: 14, dist: [60, 100], spread: 'up' },
+                fx: { c1: '#fff7a0', c2: '#ffaa00', c3: '#ff3300', smoke: 'rgba(120,120,120,0.55)' }
+            },
+            cold: {
+                color: '#66ccff', edge: '#2a5a80', glows: [0.7, 0.4],
+                stops: ['#f4feff', '#bfeaff', '#59a8d8', '#123a5c'],           // metallo ghiacciato
+                anim: 'coldShiver 0.4s ease-in-out infinite',
+                particles: { symbols: ['❄️','✦','❄️'], count: 14, dist: [60, 90], spread: 'down' },
+                fx: { c1: '#ffffff', c2: '#aaeeff', c3: '#66bbff', smoke: 'rgba(200,230,255,0.4)' }
+            },
+            acid: {
+                color: '#66ff33', edge: '#3a7a14', glows: [0.6, 0.3],
+                stops: ['#f2ffd8', '#a8f05a', '#4fae1f', '#14400a'],           // metallo corroso
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['🟢','💚','✨'], count: 12, dist: [50, 80], spread: 'down' },
+                fx: { c1: '#ccff99', c2: '#66ff33', c3: '#33aa00', smoke: 'rgba(100,200,80,0.4)' }
+            },
+            force: {
+                color: '#b388ff', edge: '#5a3aa0', glows: [0.6, 0.3],
+                stops: ['#f4eaff', '#cdaaff', '#8458d8', '#2a1454'],           // metallo arcano
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['✨','💜','🔮'], count: 14, dist: [60, 100], spread: 'full' },
+                fx: { c1: '#eeccff', c2: '#b388ff', c3: '#7733ff', smoke: 'rgba(200,170,255,0.4)' }
+            },
+            heal: {
+                color: '#ff4466', edge: '#a02a44', glows: [0.7, 0.35],
+                stops: ['#fff0f4', '#ff9fb4', '#d84868', '#58101f'],           // metallo rosato
+                anim: 'healPulse 1.2s ease-in-out infinite',
+                particles: { symbols: ['❤️','💗','✨'], count: 16, dist: [50, 90], spread: 'converge' },
+                fx: { c1: '#ffffff', c2: '#ffb3c1', c3: '#ff4466', smoke: 'rgba(255,180,200,0.4)' }
+            },
+            thunder: {
+                color: '#ffcc00', edge: '#8a6a10', glows: [0.7, 0.4],
+                stops: ['#fffbe0', '#ffd84d', '#cf9a10', '#4d3300'],           // metallo tonante
+                anim: 'thunderShake 0.5s ease-in-out infinite',
+                particles: { symbols: ['〰️','💥','⚡'], count: 16, dist: [70, 110], spread: 'full' },
+                fx: { c1: '#fff7a0', c2: '#ffcc00', c3: '#ff8800', smoke: 'rgba(255,200,100,0.4)' }
+            },
+            lightning: {
+                color: '#ffee44', edge: '#8a8014', glows: [0.7, 0.4],
+                stops: ['#ffffff', '#fff27a', '#d8c024', '#4a4200'],           // metallo elettrico
+                anim: 'lightningFlicker 0.12s ease-in-out infinite alternate',
+                particles: { symbols: ['⚡','✨','⚡'], count: 16, dist: [80, 130], spread: 'full' },
+                fx: { c1: '#ffffff', c2: '#ffee44', c3: '#ffdd00', smoke: 'rgba(255,238,68,0.4)' }
+            },
+            fireball: {
+                color: '#ff6600', edge: '#7a2400', glows: [0.7, 0.4],
+                stops: ['#ffffff', '#ffc86a', '#e85d0d', '#501000'],           // metallo incandescente
+                anim: 'fireballGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['🔥','✨','🔥','🔥'], count: 20, dist: [80, 130], spread: 'up' },
+                fx: { c1: '#fff7a0', c2: '#ffaa00', c3: '#ff3300', smoke: 'rgba(120,120,120,0.55)' }
+            },
+            'melee-hit': {
+                color: '#cbd5e1', edge: '#4a5666', glows: [0.55, 0.25],
+                stops: ['#ffffff', '#dbe4ee', '#8593a6', '#232c38'],           // acciaio
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['💥','✨','⚔️'], count: 10, dist: [30, 55], spread: 'full' }
+            },
+            'ranged-hit': {
+                color: '#d4a373', edge: '#6e4a26', glows: [0.55, 0.25],
+                stops: ['#fff4e0', '#e0b184', '#a06a3c', '#3c2410'],           // bronzo/cuoio
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['💨','✨','🎯'], count: 10, dist: [40, 70], spread: 'full' }
+            }
+        };
+
+        function hexToRgba(hex, a) {
+            const n = parseInt(hex.slice(1), 16);
+            return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+        }
+
+        // Genera da EFFECTS i gradient metallici tinti (appesi ai <defs> SVG)
+        // e le regole CSS per-effetto (appese come <style> dopo quello statico).
+        function initEffectStyles() {
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            const defs = document.querySelector('svg defs');
+            let css = '';
+            for (const [name, e] of Object.entries(EFFECTS)) {
+                // 1) Gradient metallico tinto (stessa geometria dei goldGrad-*)
+                const grad = document.createElementNS(SVG_NS, 'radialGradient');
+                grad.id = 'metalGrad-' + name;
+                grad.setAttribute('cx', '40%'); grad.setAttribute('cy', '35%'); grad.setAttribute('r', '65%');
+                ['0%', '30%', '65%', '100%'].forEach((off, i) => {
+                    const stop = document.createElementNS(SVG_NS, 'stop');
+                    stop.setAttribute('offset', off);
+                    stop.setAttribute('stop-color', e.stops[i]);
+                    grad.appendChild(stop);
+                });
+                defs.appendChild(grad);
+                // 2) Custom property dell'effetto, ereditate da display/container
+                //    e consumate dalle regole generiche del CSS statico
+                css += `.result-${name}{--effect-color:${e.color};--effect-deep:${e.stops[3]};--effect-edge:${e.edge};`
+                     + `--effect-glow1:${hexToRgba(e.color, e.glows[0])};--effect-glow2:${hexToRgba(e.color, e.glows[1])};}\n`;
+                // 3) Fill metallico tinto: classe doppiata per specificity
+                //    (0,4,1) > (0,3,1) del gradient oro per-tipo .die-svg.dX-shape
+                css += `.result-${name}.result-${name} .die-svg .die-base :is(polygon,rect,circle){fill:url(#metalGrad-${name});}\n`;
+                // 4) Animazione del display singolo sul risultato
+                css += `.dice-display.result-${name}{animation:${e.anim};}\n`;
+                // 5) Palette della sequenza elementale (fiamme/fumo)
+                if (e.fx) css += `.fx-${name}{--flame-c1:${e.fx.c1};--flame-c2:${e.fx.c2};--flame-c3:${e.fx.c3};--smoke-c:${e.fx.smoke};--fx-g:${e.color};}\n`;
+            }
+            const style = document.createElement('style');
+            style.textContent = css;
+            document.head.appendChild(style);
+        }
+
         // Tutte le classi di "esito" che vanno rimosse dal display prima di
         // mostrare un nuovo risultato (o un nuovo tiro in corso).
         const RESULT_CLASSES = [
             'result', 'crit', 'crit-success', 'adv-result',
-            'result-fire', 'result-cold', 'result-acid', 'result-force',
-            'result-heal', 'result-thunder', 'result-lightning',
-            'result-melee-hit', 'result-ranged-hit', 'fireball-result'
+            ...Object.keys(EFFECTS).map(e => 'result-' + e)
         ];
         function clearResultClasses(el) { el.classList.remove(...RESULT_CLASSES); }
 
@@ -1167,10 +1220,9 @@
         }
 
         function updateDiceShape(sides) {
-            // Aggiunge la classe dX-shape per attivare il gradient dorato
-            // specifico del tipo di dado (es. d6-shape, d20-shape).
-            diceShape.setAttribute('class', 'dice-shape-bg d' + sides + '-shape');
-            diceShape.innerHTML = getDiceShape(sides);
+            // Aggiorna forma e gradient (classe dX-shape) del display principale.
+            diceShape.setAttribute('class', 'die-svg d' + sides + '-shape');
+            diceShape.innerHTML = dieSVGInner(sides);
         }
 
         function rollDice(sides, qtyOverride, modOverride, effect) {
@@ -1186,8 +1238,8 @@
                 display.classList.add('rolling');
                 clearResultClasses(display);
                 // Applica subito la classe result-* (se c'è un effetto) così il
-                // poligono è già colorato durante lo "shuffle", non solo alla fine.
-                if (effect) display.classList.add(effect === 'fireball' ? 'fireball-result' : 'result-' + effect);
+                // dado è già in metallo tinto durante lo "shuffle", non solo alla fine.
+                if (effect) display.classList.add('result-' + effect);
                 label.textContent = t('rolling');
                 let iterations = 0;
                 const maxIterations = ROLL_TICKS;
@@ -1201,7 +1253,7 @@
                         diceNumber.textContent = displayText;
                         adjustFontSize(diceNumber, displayText);
                         display.classList.add('result');
-                        if (effect) { display.classList.add(effect === 'fireball' ? 'fireball-result' : 'result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
+                        if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
                         if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20')); vibrateCrit(true); }
                         if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1')); vibrateCrit(false); }
                         let lbl = 'D' + sides;
@@ -1219,7 +1271,6 @@
             }
 
             // Multi-dice rolling
-            const shape = getDiceShape(sides);
 
             // Hide main display
             display.style.display = 'none';
@@ -1227,16 +1278,15 @@
             // Build container
             const container = document.createElement('div');
             // Aggiunge result-* al container (se c'è un effetto) così i singoli
-            // .dice-multi-die figli ereditano il colore dell'incantesimo/arma
+            // .dice-multi-die figli ereditano il metallo tinto dell'incantesimo/arma
             // fin da subito, non solo quando appare il display finale.
-            container.className = 'dice-multi-container'
-                + (effect ? ' ' + (effect === 'fireball' ? 'fireball-result' : 'result-' + effect) : '');
+            container.className = 'dice-multi-container' + (effect ? ' result-' + effect : '');
             const diceEls = [];
             const numEls = [];
             for (let i = 0; i < qty; i++) {
                 const die = document.createElement('div');
                 die.className = 'dice-multi-die rolling';
-                die.innerHTML = `<svg viewBox="0 0 32 32">${shape}</svg><span class="multi-num">?</span>`;
+                die.innerHTML = dieSVG(sides) + '<span class="multi-num">?</span>';
                 container.appendChild(die);
                 diceEls.push(die);
                 numEls.push(die.querySelector('.multi-num'));
@@ -1271,7 +1321,7 @@
                         void display.offsetWidth;
                         adjustFontSize(diceNumber, total);
                         display.classList.add('result');
-                        if (effect) { display.classList.add(effect === 'fireball' ? 'fireball-result' : 'result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
+                        if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
 
                         const rollsStr = results.join(',');
                         let lbl = `${qty}D${sides}: [${rollsStr}]`;
@@ -1298,7 +1348,7 @@
         function createD20SplitDie() {
             const die = document.createElement('div');
             die.className = 'dice-split-half rolling';
-            die.innerHTML = `<svg viewBox="0 0 32 32">${getDiceShape(20)}</svg><span class="split-num">20</span>`;
+            die.innerHTML = dieSVG(20) + '<span class="split-num">20</span>';
             return die;
         }
 
@@ -1317,10 +1367,9 @@
             display.style.display = 'none';
             const container = document.createElement('div');
             // Aggiunge result-* al container (se c'è un effect) così i singoli
-            // .dice-split-half figli ereditano il colore dell'incantesimo/arma
+            // .dice-split-half figli ereditano il metallo tinto dell'incantesimo/arma
             // fin da subito, non solo quando appare il display finale.
-            container.className = 'dice-split-container'
-                + (effect ? ' ' + (effect === 'fireball' ? 'fireball-result' : 'result-' + effect) : '');
+            container.className = 'dice-split-container' + (effect ? ' result-' + effect : '');
             const die1 = createD20SplitDie();
             const die2 = createD20SplitDie();
             container.appendChild(die1);
@@ -1670,19 +1719,8 @@
         });
 
         function spawnEffectParticles(effect) {
-            const effects = {
-                fire:     { symbols: ['🔥','✦','🔥','🔥'], color: '#ff6600', count: 14, dist: [60, 100], spread: 'up' },
-                cold:     { symbols: ['❄️','✦','❄️'], color: '#66ccff', count: 14, dist: [60, 90], spread: 'down' },
-                acid:     { symbols: ['🟢','💚','✨'], color: '#66ff33', count: 12, dist: [50, 80], spread: 'down' },
-                force:    { symbols: ['✨','💜','🔮'], color: '#b388ff', count: 14, dist: [60, 100], spread: 'full' },
-                heal:     { symbols: ['❤️','💗','✨'], color: '#ff4466', count: 16, dist: [50, 90], spread: 'converge' },
-                thunder:  { symbols: ['〰️','💥','⚡'], color: '#ffcc00', count: 16, dist: [70, 110], spread: 'full' },
-                lightning: { symbols: ['⚡','✨','⚡'], color: '#ffee44', count: 16, dist: [80, 130], spread: 'full' },
-                fireball: { symbols: ['🔥','✨','🔥','🔥'], color: '#ff6600', count: 20, dist: [80, 130], spread: 'up' },
-                'melee-hit': { symbols: ['💥','✨','⚔️'], color: '#cbd5e1', count: 10, dist: [30, 55], spread: 'full' },
-                'ranged-hit': { symbols: ['💨','✨','🎯'], color: '#d4a373', count: 10, dist: [40, 70], spread: 'full' },
-            };
-            const cfg = effects[effect];
+            // La configurazione delle particelle vive in EFFECTS (fonte unica).
+            const cfg = EFFECTS[effect] && EFFECTS[effect].particles;
             if (!cfg) return;
             const rect = display.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
@@ -1711,7 +1749,9 @@
             showToast(t('historyCleared'));
         }
 
-        // Inizializzazione: applica la lingua corrente a tutti gli elementi marcati data-i18n
+        // Inizializzazione: genera gradient e CSS degli effetti da EFFECTS,
+        // poi applica la lingua corrente a tutti gli elementi marcati data-i18n
+        initEffectStyles();
         applyI18n();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
