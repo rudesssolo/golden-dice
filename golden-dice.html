@@ -58,11 +58,14 @@
            - Rispetta prefers-reduced-motion disattivando shimmer + twinkle */
         header h1 {
             position: relative;
-            overflow: hidden;
+            overflow: visible;
             isolation: isolate;
             font-family: 'MedievalSharp', 'Cinzel', Georgia, serif;
-            font-size: 2.4rem; font-weight: 600; letter-spacing: 4px;
-            -webkit-text-stroke: 0.6px #8b6914;
+            font-size: 2.7rem; font-weight: 700; letter-spacing: 5px;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.5),
+                         0 1px 0 rgba(139, 105, 20, 0.4);
+            -webkit-text-stroke: 0.8px #8b6914;
+
             background: linear-gradient(
                 180deg,
                 #fff4b8  0%,
@@ -98,9 +101,13 @@
             z-index: 2;
         }
         @keyframes twinkle {
-            0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
-            50%      { opacity: 1; transform: scale(1.3) rotate(180deg); }
+            0%   { opacity: 0.3; transform: scale(0.6) rotate(0deg); }
+            25%  { opacity: 0.9; transform: scale(1.1) rotate(90deg); }
+            50%  { opacity: 1;   transform: scale(1.4) rotate(180deg); }
+            75%  { opacity: 0.9; transform: scale(1.1) rotate(270deg); }
+            100% { opacity: 0.3; transform: scale(0.6) rotate(360deg); }
         }
+
         @media (prefers-reduced-motion: reduce) {
             header h1,
             .title-sparkle { animation: none; }
@@ -667,8 +674,10 @@
         }
         .settings-icon svg { width: 22px; height: 22px; display: block; }
         .settings-icon:active { transform: scale(0.92); border-color: var(--gold); background: rgba(61, 40, 96, 0.95); }
-        /* Header spostato leggermente a sinistra per non sovrapporsi all'icona ⚙️ */
-        header { padding-right: 54px; }
+        /* L'icona impostazioni è position:fixed (non è nel flusso del header),
+           quindi l'header non ha bisogno di padding-right dedicato: il titolo
+           resta centrato dal text-align:center del parent. */
+
 
         /* Sezioni del pannello impostazioni */
         .settings-section { margin-top: 6px; }
@@ -1259,7 +1268,7 @@
                 sp.style.left = (5 + Math.random() * 80) + '%';
                 sp.style.top  = (15 + Math.random() * 70) + '%';
                 sp.style.animationDelay = (Math.random() * 2.4) + 's';
-                sp.style.fontSize = (0.9 + Math.random() * 0.5) + 'rem';
+                sp.style.fontSize = (1.4 + Math.random() * 0.6) + 'rem';
                 h1.appendChild(sp);
             }
         }
