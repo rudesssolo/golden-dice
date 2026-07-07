@@ -609,6 +609,23 @@
         .dice-display.fireball-result .dice-shape-bg rect,
         .dice-display.fireball-result .dice-shape-bg circle { fill: currentColor; }
 
+        /* Quando un incantesimo è attivo durante il roll, l'animation "shake"
+           vince su critGlow/coldShiver/... (specificity 0,2,0 > 0,1,0).
+           Così il dado trema di colore per tutto il roll, e quando finisce
+           (rimozione di .rolling) subentra l'animation dell'incantesimo. */
+        .dice-display.rolling.result-fire,
+        .dice-display.rolling.result-cold,
+        .dice-display.rolling.result-acid,
+        .dice-display.rolling.result-force,
+        .dice-display.rolling.result-heal,
+        .dice-display.rolling.result-thunder,
+        .dice-display.rolling.result-lightning,
+        .dice-display.rolling.result-melee-hit,
+        .dice-display.rolling.result-ranged-hit,
+        .dice-display.rolling.fireball-result {
+            animation: shake 0.15s infinite;
+        }
+
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
             position: fixed; top: 14px; right: 14px; z-index: 50;
@@ -1122,6 +1139,9 @@
                 updateDiceShape(sides);
                 display.classList.add('rolling');
                 clearResultClasses(display);
+                // Applica subito la classe result-* (se c'è un effetto) così il
+                // poligono è già colorato durante lo "shuffle", non solo alla fine.
+                if (effect) display.classList.add(effect === 'fireball' ? 'fireball-result' : 'result-' + effect);
                 label.textContent = t('rolling');
                 let iterations = 0;
                 const maxIterations = ROLL_TICKS;
