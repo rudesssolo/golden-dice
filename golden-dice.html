@@ -52,11 +52,10 @@
            - Oro massiccio: gradient a 5 stop (highlight → oro pieno → ombra)
              che simula le facce di un lingotto riflettente
            - Drop-shadow dorato per alone di luce
-           - Sweep shine: pseudo-elemento ::before con una lama di luce che
-             attraversa il titolo da sx a dx ogni 3.4s, identico al pattern
-             dei dadi dorati (.die-sweep / #sweepGrad). mix-blend-mode: screen
-             la fa apparire come un riflesso sull'oro.
-           - Rispetta prefers-reduced-motion disattivando shimmer + sweep */
+           - Stelline riflesse: vedi .title-sparkle (generate via JS) e
+             l'animazione twinkle (2.4s). Sono il nuovo effetto luccichio
+             al posto della precedente lama scintillante (::before).
+           - Rispetta prefers-reduced-motion disattivando shimmer + twinkle */
         header h1 {
             position: relative;
             overflow: hidden;
@@ -85,37 +84,27 @@
             0%   { background-position:   0% 0; }
             100% { background-position: 200% 0; }
         }
-        /* Sweep shine: lama di luce bianca/gialla che scorre sul titolo,
-           stesso pattern dei dadi dorati (.die-sweep). skewX per dare il
-           tipico effetto "luce obliqua". */
-        header h1::before {
-            content: '';
+        /* Stelline riflesse: popolate via initTitleSparkles() al boot. Sono
+           posizionate in % sul bounding box del titolo e hanno animazione
+           twinkle indipendente (opacity + scale + rotate). Il drop-shadow
+           dorato dà l'effetto "riflesso" sull'oro. */
+        .title-sparkle {
             position: absolute;
-            top: 0; left: -120%;
-            width: 60%; height: 100%;
-            background: linear-gradient(
-                100deg,
-                transparent 0%,
-                transparent 30%,
-                rgba(255, 255, 255, 0.55) 48%,
-                rgba(255, 245, 210, 0.85) 50%,
-                rgba(255, 255, 255, 0.55) 52%,
-                transparent 70%,
-                transparent 100%
-            );
-            transform: skewX(-15deg);
-            animation: titleSweep 3.4s linear infinite;
             pointer-events: none;
-            mix-blend-mode: screen;
-            z-index: 1;
+            color: #fff8d0;
+            filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.9))
+                    drop-shadow(0 0 8px rgba(255, 240, 180, 0.6));
+            animation: twinkle 2.4s ease-in-out infinite;
+            z-index: 2;
         }
-        @keyframes titleSweep {
-            0%   { left: -120%; }
-            100% { left: 220%; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+            50%      { opacity: 1; transform: scale(1.3) rotate(180deg); }
         }
         @media (prefers-reduced-motion: reduce) {
             header h1,
-            header h1::before { animation: none; }
+            .title-sparkle { animation: none; }
+            .title-sparkle { opacity: 0; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
@@ -611,9 +600,17 @@
         .preset-card:active { transform: scale(0.92); border-color: var(--gold); background: #3d2860; }
         .preset-card .p-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
-        /* Per le card 11 e 12 dadi uso l'icona 🎲×N (testo) invece di 11/12
-           emoji ripetuti: più pulito e leggibile nelle card piccole. */
-        .preset-card .p-icon.heavy { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; color: var(--gold); }
+        /* Card 11/12 dadi: icone dado singole, font-size ridotto per stare
+           nella card. 11 emoji 🎲 in fila sono troppe, quindi .p-narrow
+           comprime leggermente orizzontalmente con scaleX(0.85) per farle
+           stare in una sola riga. */
+        .preset-card .p-icon.narrow {
+            font-size: 0.95rem;
+            letter-spacing: -1px;
+            transform: scaleX(0.85);
+            transform-origin: center;
+            display: inline-block;
+        }
         .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
         .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
         /* Tipo di danno (perforante / contundente / tagliente): terza riga
@@ -788,7 +785,7 @@
     </svg>
 
     <header>
-        <h1 data-i18n="appTitle">🎲 Golden Dice</h1>
+        <h1 data-i18n="appTitle">Golden Dice</h1>
         <button class="settings-icon" onclick="toggleSettings()" aria-label="Settings" data-i18n-aria-label="settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
     </header>
 
@@ -915,8 +912,8 @@
                 <div class="preset-card" onclick="setQty(8)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">8</span></div>
                 <div class="preset-card" onclick="setQty(9)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">9</span></div>
                 <div class="preset-card" onclick="setQty(10)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">10</span></div>
-                <div class="preset-card" onclick="setQty(11)"><span class="p-icon heavy">🎲×11</span><span class="p-name">11</span></div>
-                <div class="preset-card" onclick="setQty(12)"><span class="p-icon heavy">🎲×12</span><span class="p-name">12</span></div>
+                <div class="preset-card" onclick="setQty(11)"><span class="p-icon narrow">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">11</span></div>
+                <div class="preset-card" onclick="setQty(12)"><span class="p-icon narrow">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">12</span></div>
             </div>
         </div>
     </div>
@@ -961,7 +958,7 @@
         // ============================================================
         const I18N = {
             en: {
-                appTitle: "🎲 Golden Dice",
+                appTitle: "Golden Dice",
                 chooseDie: "Choose a die",
                 mod: "Mod",
                 advantage: "⭐ Advantage",
@@ -1014,7 +1011,7 @@
                 disadvantageLabel: "Disadvantage"
             },
             it: {
-                appTitle: "🎲 Golden Dice",
+                appTitle: "Golden Dice",
                 chooseDie: "Scegli un dado",
                 mod: "Mod",
                 advantage: "⭐ Vantaggio",
@@ -1244,6 +1241,29 @@
 
         // Genera da EFFECTS i gradient metallici tinti (appesi ai <defs> SVG)
         // e le regole CSS per-effetto (appese come <style> dopo quello statico).
+        // Inizializza le stelline riflesse sul titolo "Golden Dice".
+        // 6 stelline posizionate in % sul bounding box del titolo, con
+        // animazione twinkle indipendente. Simula il luccichio della luce
+        // del sole su un lingotto d'oro.
+        function initTitleSparkles() {
+            const h1 = document.querySelector('header h1');
+            if (!h1) return;
+            const SYMBOLS = ['✨', '🌟', '✦', '⭐', '✶'];
+            const N = 6;
+            for (let i = 0; i < N; i++) {
+                const sp = document.createElement('span');
+                sp.className = 'title-sparkle';
+                sp.textContent = SYMBOLS[i % SYMBOLS.length];
+                // Posizione random in %: il titolo è position:relative con
+                // overflow:hidden, quindi le stelline restano dentro il box.
+                sp.style.left = (5 + Math.random() * 80) + '%';
+                sp.style.top  = (15 + Math.random() * 70) + '%';
+                sp.style.animationDelay = (Math.random() * 2.4) + 's';
+                sp.style.fontSize = (0.9 + Math.random() * 0.5) + 'rem';
+                h1.appendChild(sp);
+            }
+        }
+
         function initEffectStyles() {
             const SVG_NS = 'http://www.w3.org/2000/svg';
             const defs = document.querySelector('svg defs');
@@ -1851,8 +1871,9 @@
         }
 
         // Inizializzazione: genera gradient e CSS degli effetti da EFFECTS,
-        // poi applica la lingua corrente a tutti gli elementi marcati data-i18n
+        // le stelline sul titolo, e applica la lingua corrente.
         initEffectStyles();
+        initTitleSparkles();
         applyI18n();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
