@@ -387,6 +387,9 @@
             0%, 100% { transform: scale(1); }
             50%      { transform: scale(1.08); }
         }
+        /* Ritinto via --effect-color/--effect-edge (ereditate da .result-<effetto>
+           sul #diceDisplay ancestor): stesso identico look per Fulmine, ma anche
+           riusabile ritinto per Deflagrazione Occulta (viola). */
         .fx-bolt {
             position: absolute;
             width: 4px;
@@ -394,13 +397,17 @@
             background: linear-gradient(180deg,
                 transparent 0%,
                 #fff 20%,
-                #ffee44 50%,
-                #ffaa00 90%,
+                var(--effect-color) 50%,
+                var(--effect-edge) 90%,
                 transparent 100%);
-            filter: drop-shadow(0 0 8px #ffee44) drop-shadow(0 0 18px #ffaa00);
+            filter: drop-shadow(0 0 8px var(--effect-color)) drop-shadow(0 0 18px var(--effect-edge));
             animation: boltStrike 0.45s ease-out forwards;
             top: -80px;
             pointer-events: none;
+        }
+        .fx-bolt-big {
+            filter: drop-shadow(0 0 14px var(--effect-color)) drop-shadow(0 0 30px var(--effect-edge));
+            animation: boltStrike 0.6s ease-out forwards;
         }
         @keyframes boltStrike {
             0%   { transform: translateY(0) scaleY(0.5); opacity: 0; }
@@ -433,14 +440,16 @@
             25%      { transform: scale(1.02) translateX(-1.5px); }
             75%      { transform: scale(1.02) translateX(1.5px); }
         }
+        /* Ritinto via --effect-color/--effect-glow1/2: stesso look per Onda
+           Tonante, ma riusabile ritinto arancio per Palla di Fuoco. */
         .fx-shockwave {
             position: absolute;
             top: 50%; left: 50%;
             width: 0; height: 0;
             border-radius: 50%;
-            border: 2px solid #ffee88;
+            border: 2px solid var(--effect-color, #ffee88);
             transform: translate(-50%, -50%);
-            filter: drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 18px #ff8800);
+            filter: drop-shadow(0 0 8px var(--effect-glow1, #ffcc00)) drop-shadow(0 0 18px var(--effect-glow2, #ff8800));
             animation: shockwaveExpand 1.2s ease-out forwards;
             pointer-events: none;
             opacity: 0;
@@ -463,6 +472,80 @@
         @keyframes fireballGlow {
             0% { transform: scale(1); }
             100% { transform: scale(1.06); }
+        }
+        /* --- Effetti bespoke della rework Magia: elementi one-shot, tutti
+           confinati dentro .fx-container (già scoped a #diceDisplay 160×160). --- */
+        .fx-flash {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, #ffffff 0%, var(--effect-color, #ffd700) 45%, transparent 75%);
+            animation: guidingFlash 0.6s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes guidingFlash {
+            0%   { opacity: 0.95; transform: scale(0.6); }
+            100% { opacity: 0; transform: scale(1.4); }
+        }
+        .fx-vignette {
+            position: absolute; inset: 0;
+            animation: vignetteClose 1.4s ease-in-out forwards;
+            pointer-events: none;
+        }
+        @keyframes vignetteClose {
+            0%   { box-shadow: inset 0 0 0 0 rgba(10,0,20,0); }
+            50%  { box-shadow: inset 0 0 30px 22px rgba(10,0,20,0.55); }
+            100% { box-shadow: inset 0 0 24px 16px rgba(10,0,20,0.35); }
+        }
+        .fx-frost {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(220,245,255,0.05) 0%, rgba(190,230,255,0.28) 100%);
+            backdrop-filter: blur(1.5px);
+            -webkit-backdrop-filter: blur(1.5px);
+            animation: frostFade 4.5s ease-in-out forwards;
+            pointer-events: none;
+        }
+        @keyframes frostFade {
+            0%   { opacity: 0; }
+            15%  { opacity: 1; }
+            80%  { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+        .fx-crack-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+        .fx-crack-line {
+            fill: none;
+            stroke: var(--effect-color, #ff2fd6);
+            stroke-width: 2;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 4px var(--effect-color, #ff2fd6)) drop-shadow(0 0 9px var(--effect-edge, #5a0a4a));
+            stroke-dasharray: 300;
+            stroke-dashoffset: 300;
+            opacity: 0;
+            animation: crackLine 1.2s ease-out forwards;
+        }
+        /* Una sola keyframe (etch → pausa → fade) invece di due animazioni
+           separate: con due animazioni, un solo valore di animation-delay
+           impostato da JS si applicherebbe a entrambe, facendo sparire la
+           crepa quasi subito invece di farla svanire dopo la pausa prevista. */
+        @keyframes crackLine {
+            0%   { stroke-dashoffset: 300; opacity: 0; }
+            20%  { stroke-dashoffset: 0;   opacity: 1; }
+            65%  { stroke-dashoffset: 0;   opacity: 1; }
+            100% { stroke-dashoffset: 0;   opacity: 0; }
+        }
+        .fx-blade {
+            position: absolute; top: 76px; left: -100px; width: 260px; height: 10px;
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.95) 45%,
+                var(--effect-color, #7ec8e3) 55%, transparent 100%);
+            filter: drop-shadow(0 0 8px var(--effect-color, #7ec8e3)) drop-shadow(0 0 16px var(--effect-edge, #1a4a5c));
+            transform: rotate(35deg);
+            animation: bladeSweep 0.55s ease-in forwards;
+            opacity: 0;
+            pointer-events: none;
+        }
+        @keyframes bladeSweep {
+            0%   { transform: rotate(35deg) translate(-90px, -40px); opacity: 0; }
+            15%  { opacity: 1; }
+            60%  { transform: rotate(35deg) translate(90px, 40px); opacity: 1; }
+            100% { transform: rotate(35deg) translate(180px, 80px); opacity: 0; }
         }
         .quick-roll { width:min(340px,90vw); margin:4px auto; display:flex; gap:8px; padding:0 8px; }
         .quick-btn {
@@ -869,16 +952,34 @@
         <div class="preset-panel">
             <button class="preset-close" onclick="togglePresets('magia')">✕</button>
             <h2 data-i18n="spells">✨ Magia</h2>
+            <div class="preset-section-label" data-i18n="sectionCantrips">Trucchetti</div>
             <div class="preset-grid">
                 <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireBolt">Dardo di Fuoco</span><span class="p-formula">1d10</span></div>
                 <div class="preset-card" onclick="rollPreset(8, 1, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellRayOfFrost">Raggio di Gelo</span><span class="p-formula">1d8</span></div>
                 <div class="preset-card" onclick="rollPreset(6, 1, 0, false, 'acid')"><span class="p-icon">🧪</span><span class="p-name" data-i18n="spellAcidSplash">Fiotto Acido</span><span class="p-formula">1d6</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'eldritch')"><span class="p-icon">🌀</span><span class="p-name" data-i18n="spellEldritchBlast">Deflagrazione Occulta</span><span class="p-formula">1d10</span></div>
+            </div>
+            <div class="preset-section-label" data-i18n="sectionLevel1">1° Livello</div>
+            <div class="preset-grid">
                 <div class="preset-card" onclick="rollPreset(4, 3, 3, false, 'force')"><span class="p-icon">🪄</span><span class="p-name" data-i18n="spellMagicMissile">Dardo Incantato</span><span class="p-formula">3d4+3</span></div>
                 <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'heal')"><span class="p-icon">❤️</span><span class="p-name" data-i18n="spellCureWounds">Cura Ferite</span><span class="p-formula">1d8+mod</span></div>
                 <div class="preset-card" onclick="rollPreset(6, 3, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellBurningHands">Mani Brucianti</span><span class="p-formula">3d6</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, 'thunder')"><span class="p-icon">💥</span><span class="p-name" data-i18n="spellShatter">Frantumare</span><span class="p-formula">3d8</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 4, 0, false, 'guiding')"><span class="p-icon">🌟</span><span class="p-name" data-i18n="spellGuidingBolt">Dardo Tracciante</span><span class="p-formula">4d6</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 3, 0, false, 'inflict')"><span class="p-icon">💀</span><span class="p-name" data-i18n="spellInflictWounds">Infliggi Ferite</span><span class="p-formula">3d10</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 2, 0, false, 'thunder')"><span class="p-icon">〰️</span><span class="p-name" data-i18n="spellThunderwave">Onda Tonante</span><span class="p-formula">2d8</span></div>
+            </div>
+            <div class="preset-section-label" data-i18n="sectionLevel2">2° Livello</div>
+            <div class="preset-grid">
+                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, 'shatter')"><span class="p-icon">💎</span><span class="p-name" data-i18n="spellShatter">Frantumare</span><span class="p-formula">3d8</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'spiritual')"><span class="p-icon">👻</span><span class="p-name" data-i18n="spellSpiritualWeapon">Arma Spirituale</span><span class="p-formula">1d8+mod</span></div>
+            </div>
+            <div class="preset-section-label" data-i18n="sectionLevel3">3° Livello</div>
+            <div class="preset-grid">
                 <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'fireball')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireball">Palla di Fuoco</span><span class="p-formula">8d6</span></div>
                 <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'lightning')"><span class="p-icon">⚡</span><span class="p-name" data-i18n="spellLightningBolt">Fulmine</span><span class="p-formula">8d6</span></div>
+            </div>
+            <div class="preset-section-label" data-i18n="sectionLevel5">5° Livello</div>
+            <div class="preset-grid">
                 <div class="preset-card" onclick="rollPreset(8, 8, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellConeOfCold">Cono di Gelo</span><span class="p-formula">8d8</span></div>
             </div>
         </div>
@@ -986,13 +1087,23 @@
                 spellFireBolt: "Fire Bolt",
                 spellRayOfFrost: "Ray of Frost",
                 spellAcidSplash: "Acid Splash",
+                spellEldritchBlast: "Eldritch Blast",
                 spellMagicMissile: "Magic Missile",
                 spellCureWounds: "Cure Wounds",
                 spellBurningHands: "Burning Hands",
+                spellGuidingBolt: "Guiding Bolt",
+                spellInflictWounds: "Inflict Wounds",
+                spellThunderwave: "Thunderwave",
                 spellShatter: "Shatter",
+                spellSpiritualWeapon: "Spiritual Weapon",
                 spellFireball: "Fireball",
                 spellLightningBolt: "Lightning Bolt",
                 spellConeOfCold: "Cone of Cold",
+                sectionCantrips: "Cantrips",
+                sectionLevel1: "1st Level",
+                sectionLevel2: "2nd Level",
+                sectionLevel3: "3rd Level",
+                sectionLevel5: "5th Level",
                 sectionMelee: "Melee",
                 sectionRanged: "Ranged",
                 weaponDagger: "Dagger",
@@ -1039,13 +1150,23 @@
                 spellFireBolt: "Dardo di Fuoco",
                 spellRayOfFrost: "Raggio di Gelo",
                 spellAcidSplash: "Fiotto Acido",
+                spellEldritchBlast: "Deflagrazione Occulta",
                 spellMagicMissile: "Dardo Incantato",
                 spellCureWounds: "Cura Ferite",
                 spellBurningHands: "Mani Brucianti",
+                spellGuidingBolt: "Dardo Tracciante",
+                spellInflictWounds: "Infliggi Ferite",
+                spellThunderwave: "Onda Tonante",
                 spellShatter: "Frantumare",
+                spellSpiritualWeapon: "Arma Spirituale",
                 spellFireball: "Palla di Fuoco",
                 spellLightningBolt: "Fulmine",
                 spellConeOfCold: "Cono di Gelo",
+                sectionCantrips: "Trucchetti",
+                sectionLevel1: "1° Livello",
+                sectionLevel2: "2° Livello",
+                sectionLevel3: "3° Livello",
+                sectionLevel5: "5° Livello",
                 sectionMelee: "Corpo a Corpo",
                 sectionRanged: "A Distanza",
                 weaponDagger: "Pugnale",
@@ -1211,11 +1332,12 @@
                 fx: { c1: '#ffffff', c2: '#ffb3c1', c3: '#ff4466', smoke: 'rgba(255,180,200,0.4)' }
             },
             thunder: {
-                color: '#ffcc00', edge: '#8a6a10', glows: [0.7, 0.4],
-                stops: ['#fffbe0', '#ffd84d', '#cf9a10', '#4d3300'],           // metallo tonante
+                color: '#40e0d0', edge: '#0d4a45', glows: [0.65, 0.35],
+                stops: ['#eafffe', '#a0f0ea', '#40c9c0', '#0d4a45'],           // metallo risonante (Onda Tonante)
                 anim: 'thunderShake 0.5s ease-in-out infinite',
-                particles: { symbols: ['〰️','💥','⚡'], count: 16, dist: [70, 110], spread: 'full' },
-                fx: { c1: '#fff7a0', c2: '#ffcc00', c3: '#ff8800', smoke: 'rgba(255,200,100,0.4)' }
+                particles: { symbols: ['〰️','🌊','✨'], count: 16, dist: [70, 110], spread: 'full' }
+                // fx omesso: la sequenza usa solo spawnThunderQuake()/.fx-shockwave
+                // (non legge --flame-c*/--smoke-c). Era già codice morto anche prima.
             },
             lightning: {
                 color: '#ffee44', edge: '#8a8014', glows: [0.7, 0.4],
@@ -1230,6 +1352,43 @@
                 anim: 'fireballGlow 0.6s ease-in-out infinite alternate',
                 particles: { symbols: ['🔥','✨','🔥','🔥'], count: 20, dist: [80, 130], spread: 'up' },
                 fx: { c1: '#fff7a0', c2: '#ffaa00', c3: '#ff3300', smoke: 'rgba(120,120,120,0.55)' }
+            },
+            // --- Incantesimi aggiunti nella rework "Spells" ---
+            eldritch: {
+                color: '#9d4edd', edge: '#3a1060', glows: [0.65, 0.35],
+                stops: ['#f0d9ff', '#c77dff', '#7b2fbf', '#2b0a4d'],           // metallo arcano occulto
+                anim: 'lightningFlicker 0.18s ease-in-out infinite alternate',
+                particles: { symbols: ['🌀','💜','✨'], count: 14, dist: [60, 100], spread: 'full' }
+                // fx omesso: sequenza bespoke spawnEldritchStorm (riusa .fx-bolt ritinto).
+            },
+            guiding: {
+                color: '#ffd700', edge: '#7a5a08', glows: [0.75, 0.45],
+                stops: ['#ffffff', '#fff8d0', '#ffd700', '#7a5a08'],           // metallo solare
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['🌟','✨','☀️'], count: 14, dist: [60, 100], spread: 'up' }
+                // fx omesso: l'aura persistente è già gratis via --effect-glow1/2 sul
+                // display; serve solo il flash one-shot (spawnGuidingFlash).
+            },
+            inflict: {
+                color: '#6a0dad', edge: '#1a0028', glows: [0.6, 0.3],
+                stops: ['#c9a0ff', '#7a3fb0', '#3a1050', '#0d0016'],           // metallo necrotico
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['💀','🖤','🌑'], count: 12, dist: [50, 90], spread: 'full' },
+                fx: { c1: '#c9a0ff', c2: '#7a3fb0', c3: '#3a1050', smoke: 'rgba(20,0,30,0.6)' }
+            },
+            shatter: {
+                color: '#ff2fd6', edge: '#5a0a4a', glows: [0.65, 0.35],
+                stops: ['#ffe6fb', '#ff8ff0', '#d61fb0', '#5a0a4a'],           // metallo frantumato
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['💎','✨','🔮'], count: 12, dist: [50, 90], spread: 'full' }
+                // fx omesso: sequenza bespoke spawnCrackOverlay (crepe SVG), niente fiamme/fumo.
+            },
+            spiritual: {
+                color: '#7ec8e3', edge: '#1a4a5c', glows: [0.55, 0.3],
+                stops: ['#ffffff', '#cdeffd', '#7ec8e3', '#1a4a5c'],           // metallo spettrale
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['👻','✨','🔷'], count: 10, dist: [50, 90], spread: 'full' }
+                // fx omesso: sequenza bespoke spawnSpectralBlade (lama diagonale).
             },
             'melee-hit': {
                 color: '#cbd5e1', edge: '#4a5666', glows: [0.55, 0.25],
@@ -1367,6 +1526,11 @@
             isRolling = true;
             const mod = modOverride !== undefined ? modOverride : getModifier();
             const qty = qtyOverride !== undefined ? qtyOverride : currentQty;
+            // Rallentamento leggero per gli incantesimi di gelo (Cono di Gelo e
+            // Raggio di Gelo condividono l'effetto 'cold'): lo shuffle numerico è
+            // più lento, per dare la sensazione di un tiro "congelato" prima
+            // dell'impatto. rollD20Pair() non passa mai 'cold', quindi non è toccata.
+            const tickMs = effect === 'cold' ? Math.round(ROLL_TICK_MS * 1.4) : ROLL_TICK_MS;
 
             if (qty === 1) {
                 const roll = Math.floor(Math.random() * sides) + 1;
@@ -1403,7 +1567,7 @@
                         addHistory(sides, roll, mod, total);
                         setTimeout(() => { isRolling = false; }, LOCK_MS);
                     }
-                }, ROLL_TICK_MS);
+                }, tickMs);
                 return;
             }
 
@@ -1475,7 +1639,7 @@
                         }, LOCK_MS_MULTI);
                     }, COLLAPSE_DELAY_MS);
                 }
-            }, ROLL_TICK_MS);
+            }, tickMs);
         }
 
 
@@ -1653,11 +1817,33 @@
             setTimeout(() => s.remove(), 2000);
         }
         let fxGeneration = 0;
+        // Fase fiamme+fumo estratta in un helper riusabile (era inline in
+        // startEffectSequence): Palla di Fuoco la richiama esplicitamente
+        // per aggiungerci anche le onde d'urto.
+        function spawnFlamesAndSmoke(fx) {
+            // Fase 1: 12 elementi distribuiti su 2s
+            for (let i = 0; i < 12; i++) {
+                const delay = (i / 12) * 2000;
+                const dx = Math.random() * 40 - 20;
+                setTimeout(() => spawnFxFlame(fx, dx), delay);
+            }
+            // Fase 2: 8 fumi/nuvole distribuiti su 2s, dopo 2s
+            for (let i = 0; i < 8; i++) {
+                const delay = 2000 + (i / 8) * 2000;
+                const dx = Math.random() * 50 - 25;
+                setTimeout(() => spawnFxSmoke(fx, dx), delay);
+            }
+        }
         function startEffectSequence(effect) {
             if (effect === 'heal') { spawnHealAura(); return; }
             if (effect === 'lightning') { spawnLightningStorm(); return; }
             if (effect === 'cold') { spawnSnowStorm(); return; }
             if (effect === 'thunder') { spawnThunderQuake(); return; }
+            if (effect === 'eldritch') { spawnEldritchStorm(); return; }
+            if (effect === 'guiding') { spawnGuidingFlash(); return; }
+            if (effect === 'inflict') { spawnInflictShadows(); return; }
+            if (effect === 'shatter') { spawnCrackOverlay(); return; }
+            if (effect === 'spiritual') { spawnSpectralBlade(); return; }
             const displayEl = document.getElementById('diceDisplay');
             let fx = displayEl.querySelector('.fx-container');
             if (!fx) {
@@ -1670,17 +1856,13 @@
             // Imposta la classe elementale (es. fx-fire, fx-cold...)
             const elClass = 'fx-' + effect;
             fx.className = 'fx-container ' + elClass;
-            // Fase 1: 12 elementi distribuiti su 2s
-            for (let i = 0; i < 12; i++) {
-                const delay = (i / 12) * 2000;
-                const dx = Math.random() * 40 - 20;
-                setTimeout(() => spawnFxFlame(fx, dx), delay);
-            }
-            // Fase 2: 8 fumi/nuvole distribuiti su 2s, dopo 2s
-            for (let i = 0; i < 8; i++) {
-                const delay = 2000 + (i / 8) * 2000;
-                const dx = Math.random() * 50 - 25;
-                setTimeout(() => spawnFxSmoke(fx, dx), delay);
+            spawnFlamesAndSmoke(fx);
+            // Palla di Fuoco: oltre a fiamme/fumo, 2 onde d'urto che si espandono
+            // dal centro — riusa .fx-shockwave (già usato da Onda Tonante), ora
+            // ritinto in arancio via --effect-color/--effect-glow1/2.
+            if (effect === 'fireball') {
+                setTimeout(() => spawnFxShockwave(fx), 0);
+                setTimeout(() => spawnFxShockwave(fx), 300);
             }
             // Rimuove il contenitore dal DOM a sequenza conclusa (evita nodi vuoti permanenti)
             setTimeout(() => {
@@ -1792,6 +1974,12 @@
             const myGen = ++fxGeneration;
             fx.dataset.gen = myGen;
             fx.className = 'fx-container fx-cold';
+            // Brina glaciale: overlay che appanna il riquadro per tutta la
+            // nevicata (Cono di Gelo). Raggio di Gelo condivide l'effetto
+            // 'cold', quindi la brina appare per entrambi (side-effect accettato).
+            const frost = document.createElement('div');
+            frost.className = 'fx-frost';
+            fx.appendChild(frost);
             // 18 fiocchi distribuiti su 3s (alta densità per atmosfera di nevicata)
             for (let i = 0; i < 18; i++) {
                 const delay = (i / 18) * 3000;
@@ -1830,6 +2018,136 @@
             setTimeout(() => {
                 if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
             }, 3000);
+        }
+
+        // --- Sequenze bespoke aggiunte nella rework "Spells" ---
+
+        function spawnEldritchStorm() {
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container fx-eldritch';
+                displayEl.appendChild(fx);
+            }
+            const myGen = ++fxGeneration;
+            fx.dataset.gen = myGen;
+            fx.className = 'fx-container fx-eldritch';
+            // Riusa .fx-bolt (ritinto viola via CSS var): scariche più diradate
+            // delle saette di Fulmine, per un ritmo più "occulto" che elettrico.
+            for (let i = 0; i < 6; i++) {
+                const delay = (i / 6) * 1800;
+                setTimeout(() => spawnFxBolt(fx), delay);
+            }
+            setTimeout(() => {
+                if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
+            }, 2800);
+        }
+
+        function spawnGuidingFlash() {
+            // L'aura persistente è già gratuita (--effect-glow1/2 sul display):
+            // qui basta il flash accecante one-shot.
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container fx-guiding';
+                displayEl.appendChild(fx);
+            }
+            const myGen = ++fxGeneration;
+            fx.dataset.gen = myGen;
+            fx.className = 'fx-container fx-guiding';
+            const flash = document.createElement('div');
+            flash.className = 'fx-flash';
+            fx.appendChild(flash);
+            setTimeout(() => {
+                if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
+            }, 700);
+        }
+
+        function spawnInflictShadows() {
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container fx-inflict';
+                displayEl.appendChild(fx);
+            }
+            const myGen = ++fxGeneration;
+            fx.dataset.gen = myGen;
+            fx.className = 'fx-container fx-inflict';
+            // Solo fumo nero (niente fiamme): 14 nuvole scure su 2s
+            for (let i = 0; i < 14; i++) {
+                const delay = (i / 14) * 2000;
+                const dx = Math.random() * 50 - 25;
+                setTimeout(() => spawnFxSmoke(fx, dx), delay);
+            }
+            // Vignetta che si stringe attorno al riquadro (one-shot)
+            const vignette = document.createElement('div');
+            vignette.className = 'fx-vignette';
+            fx.appendChild(vignette);
+            setTimeout(() => {
+                if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
+            }, 4200);
+        }
+
+        function spawnCrackOverlay() {
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container fx-shatter';
+                displayEl.appendChild(fx);
+            }
+            const myGen = ++fxGeneration;
+            fx.dataset.gen = myGen;
+            fx.className = 'fx-container fx-shatter';
+            const NS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('viewBox', '0 0 160 160');
+            svg.setAttribute('class', 'fx-crack-svg');
+            // 5 crepe: linee spezzate che partono dal centro del riquadro
+            // (160x160, come #diceDisplay) verso i bordi.
+            const cx = 80, cy = 80;
+            for (let i = 0; i < 5; i++) {
+                const angle = (Math.PI * 2 * i) / 5 + Math.random() * 0.6;
+                let x = cx, y = cy;
+                let d = `M${x},${y}`;
+                const segments = 3 + Math.floor(Math.random() * 2);
+                for (let s = 0; s < segments; s++) {
+                    x += Math.cos(angle) * (16 + Math.random() * 14) + (Math.random() * 12 - 6);
+                    y += Math.sin(angle) * (16 + Math.random() * 14) + (Math.random() * 12 - 6);
+                    d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+                }
+                const path = document.createElementNS(NS, 'path');
+                path.setAttribute('d', d);
+                path.setAttribute('class', 'fx-crack-line');
+                path.style.animationDelay = (i * 0.06) + 's';
+                svg.appendChild(path);
+            }
+            fx.appendChild(svg);
+            setTimeout(() => {
+                if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
+            }, 1650);
+        }
+
+        function spawnSpectralBlade() {
+            const displayEl = document.getElementById('diceDisplay');
+            let fx = displayEl.querySelector('.fx-container');
+            if (!fx) {
+                fx = document.createElement('div');
+                fx.className = 'fx-container fx-spiritual';
+                displayEl.appendChild(fx);
+            }
+            const myGen = ++fxGeneration;
+            fx.dataset.gen = myGen;
+            fx.className = 'fx-container fx-spiritual';
+            const blade = document.createElement('div');
+            blade.className = 'fx-blade';
+            fx.appendChild(blade);
+            setTimeout(() => {
+                if (fx.dataset.gen == myGen && fx.parentNode) fx.remove();
+            }, 700);
         }
 
         function togglePresets(type) {
