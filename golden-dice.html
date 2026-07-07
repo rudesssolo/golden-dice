@@ -71,26 +71,28 @@
         }
         .title-text {
             display: inline-block;
-            text-shadow: 0 0 6px rgba(0, 0, 0, 0.5),
-                         0 1px 0 rgba(139, 105, 20, 0.4);
-            -webkit-text-stroke: 0.8px #8b6914;
+            /* Ombra leggera per staccare dallo sfondo + alone dorato caldo
+               (niente più ombra nera pesante che spegneva le lettere). */
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.3),
+                         0 0 14px rgba(255, 215, 0, 0.45);
+            -webkit-text-stroke: 0.6px #b8860b;
+            /* Oro brillante → bianco, senza stop scuri agli estremi: il testo
+               è molto più luminoso e non appare mai più scuro delle stelline. */
             background: linear-gradient(
                 100deg,
-                #8b6914  0%,
-                #c49a20 18%,
-                #f0c040 32%,
-                #fff4b8 44%,
+                #f0c040  0%,
+                #ffe680 20%,
+                #fff8d8 38%,
                 #ffffff 50%,
-                #fff4b8 56%,
-                #f0c040 68%,
-                #c49a20 82%,
-                #8b6914 100%
+                #fff8d8 62%,
+                #ffe680 80%,
+                #f0c040 100%
             );
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
             color: transparent;
-            filter: drop-shadow(0 0 12px rgba(240, 192, 64, 0.5));
+            filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.6));
             background-size: 250% auto;
             animation: goldShimmer 4.5s linear infinite,
                        titleGlow 3s ease-in-out infinite alternate;
@@ -100,8 +102,8 @@
             100% { background-position: 250% 0; }
         }
         @keyframes titleGlow {
-            0%   { filter: drop-shadow(0 0 8px rgba(240, 192, 64, 0.35)); }
-            100% { filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.7)); }
+            0%   { filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.5)); }
+            100% { filter: drop-shadow(0 0 24px rgba(255, 230, 128, 0.9)); }
         }
         /* Stelline riflesse: popolate via initTitleSparkles() al boot,
            posizionate in % sul bounding box del titolo, ciascuna con twinkle
@@ -125,6 +127,15 @@
             50%  { opacity: 1;   transform: scale(1.45) rotate(180deg); }
             75%  { opacity: 0.9; transform: scale(1.1) rotate(270deg); }
             100% { opacity: 0;   transform: scale(0.4) rotate(360deg); }
+        }
+        /* Flare: le stelline vicine al punto toccato reagiscono al tap con un
+           lampo (scale + opacità piena + glow), aggiunto/rimosso via JS. */
+        .title-sparkle.flare { animation: sparkFlare 0.5s ease-out; }
+        @keyframes sparkFlare {
+            0%   { opacity: 1; transform: scale(1); }
+            40%  { opacity: 1; transform: scale(2.2) rotate(40deg);
+                   filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px rgba(255,215,0,0.95)); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -290,6 +301,14 @@
         @keyframes particleFly {
             0% { transform: translate(0,0) scale(1); opacity:1; }
             100% { transform: translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+        }
+        /* Scintille dorate della raffica al tap sul titolo (glifi monocromatici
+           che prendono la tinta oro, a differenza delle emoji a colori fisse). */
+        .particle.spark {
+            color: #fff8d0;
+            -webkit-text-fill-color: #fff8d0;
+            filter: drop-shadow(0 0 4px rgba(255,215,0,0.95))
+                    drop-shadow(0 0 9px rgba(255,240,180,0.7));
         }
         .particle.converge { animation: particleConverge 1s ease-in forwards; }
         @keyframes particleConverge {
@@ -1283,6 +1302,48 @@
             }
         }
 
+        // Rende il titolo "interattivo": un tap/click in un punto qualsiasi fa
+        // erompere da lì una raffica di scintille dorate (riusa .particle +
+        // #particles) e fa lampeggiare (.flare) le stelline vicine al punto.
+        function initTitleTapBurst() {
+            const h1 = document.querySelector('header h1');
+            if (!h1) return;
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const GLYPHS = ['✦', '✧', '✷', '✶', '❋'];
+            h1.addEventListener('pointerdown', function(e) {
+                const x = e.clientX, y = e.clientY;
+                // Raffica radiale dal punto toccato
+                const count = reduce ? 5 : 16;
+                for (let i = 0; i < count; i++) {
+                    const p = document.createElement('span');
+                    p.className = 'particle spark';
+                    p.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+                    p.style.left = x + 'px';
+                    p.style.top = y + 'px';
+                    p.style.fontSize = (0.8 + Math.random() * 0.9) + 'rem';
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+                    const dist = 50 + Math.random() * 70;
+                    p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                    p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+                    particlesContainer.appendChild(p);
+                    setTimeout(() => p.remove(), 1000);
+                }
+                if (reduce) return;
+                // Le stelline entro ~60px dal punto reagiscono con un lampo
+                h1.querySelectorAll('.title-sparkle').forEach(function(sp) {
+                    const r = sp.getBoundingClientRect();
+                    const dx = (r.left + r.width / 2) - x;
+                    const dy = (r.top + r.height / 2) - y;
+                    if (dx * dx + dy * dy <= 60 * 60) {
+                        sp.classList.remove('flare');
+                        void sp.offsetWidth; // forza il restart dell'animazione
+                        sp.classList.add('flare');
+                        setTimeout(() => sp.classList.remove('flare'), 500);
+                    }
+                });
+            });
+        }
+
         function initEffectStyles() {
             const SVG_NS = 'http://www.w3.org/2000/svg';
             const defs = document.querySelector('svg defs');
@@ -1893,6 +1954,7 @@
         // le stelline sul titolo, e applica la lingua corrente.
         initEffectStyles();
         initTitleSparkles();
+        initTitleTapBurst();
         applyI18n();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
