@@ -546,6 +546,10 @@
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
         .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
         .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
+        /* Tipo di danno (perforante / contundente / tagliente): terza riga
+           molto leggera sotto la formula. Stesso tono dim della formula, ma
+           font-size più piccolo per non appesantire la card. */
+        .preset-card .p-damage { font-size: 0.55rem; font-weight: 600; color: var(--text-dim); opacity: 0.7; display: block; margin-top: 1px; font-style: italic; }
         @keyframes overlayFade {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -807,19 +811,21 @@
             <h2 data-i18n="weapons">⚔️ Armi</h2>
             <div class="preset-section-label" data-i18n="sectionMelee">Corpo a Corpo</div>
             <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(4, 1, null, true, 'melee-hit')"><span class="p-icon">🗡️</span><span class="p-name" data-i18n="weaponDagger">Pugnale</span><span class="p-formula">1d4+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponShortsword">Spada Corta</span><span class="p-formula">1d6+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🗡️</span><span class="p-name" data-i18n="weaponRapier">Stocco</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon">🪵</span><span class="p-name" data-i18n="weaponClub">Randello/Bastone</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon">🔨</span><span class="p-name" data-i18n="weaponWarhammer">Martello da Guerra</span><span class="p-formula">1d10+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">⚔️</span><span class="p-name" data-i18n="weaponLongsword">Spada Lunga</span><span class="p-formula">1d10+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(12, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🪓</span><span class="p-name" data-i18n="weaponGreataxe">Ascia a Due Mani</span><span class="p-formula">1d12+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(4, 1, null, true, 'melee-hit')"><span class="p-icon">🗡️</span><span class="p-name" data-i18n="weaponDagger">Pugnale</span><span class="p-formula">1d4+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponShortsword">Spada Corta</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">🔱</span><span class="p-name" data-i18n="weaponSpear">Lancia</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">🪵</span><span class="p-name" data-i18n="weaponQuarterstaff">Bastone Ferrato</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damageBludgeoning">contundente</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🗡️</span><span class="p-name" data-i18n="weaponRapier">Stocco</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponLongsword">Spada Lunga</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
+                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon">🪓</span><span class="p-name" data-i18n="weaponHalberd">Alabarda</span><span class="p-formula">1d10+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 2, null, true, 'melee-hit')"><span class="p-icon icon-lg">⚔️</span><span class="p-name" data-i18n="weaponGreatsword">Spadone</span><span class="p-formula">2d6+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
+                <div class="preset-card" onclick="rollPreset(12, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🪓</span><span class="p-name" data-i18n="weaponGreataxe">Ascia Bipenne</span><span class="p-formula">1d12+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
             </div>
             <div class="preset-section-label" data-i18n="sectionRanged">A Distanza</div>
             <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'ranged-hit')"><span class="p-icon">🏹</span><span class="p-name" data-i18n="weaponShortbow">Arco Corto</span><span class="p-formula">1d6+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon icon-lg">🏹</span><span class="p-name" data-i18n="weaponLongbow">Arco Lungo</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon">🎯</span><span class="p-name" data-i18n="weaponLightCrossbow">Balestra Leggera</span><span class="p-formula">1d8+mod</span></div>
+                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'ranged-hit')"><span class="p-icon">🏹</span><span class="p-name" data-i18n="weaponShortbow">Arco Corto</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon icon-lg">🏹</span><span class="p-name" data-i18n="weaponLongbow">Arco Lungo</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
+                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon">🎯</span><span class="p-name" data-i18n="weaponLightCrossbow">Balestra Leggera</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
             </div>
         </div>
     </div>
@@ -911,14 +917,19 @@
                 sectionRanged: "Ranged",
                 weaponDagger: "Dagger",
                 weaponShortsword: "Shortsword",
+                weaponSpear: "Spear",
+                weaponQuarterstaff: "Quarterstaff",
                 weaponRapier: "Rapier",
-                weaponClub: "Club/Quarterstaff",
-                weaponWarhammer: "Warhammer",
                 weaponLongsword: "Longsword",
+                weaponHalberd: "Halberd",
+                weaponGreatsword: "Greatsword",
                 weaponGreataxe: "Greataxe",
                 weaponShortbow: "Shortbow",
                 weaponLongbow: "Longbow",
                 weaponLightCrossbow: "Light Crossbow",
+                damagePiercing: "piercing",
+                damageBludgeoning: "bludgeoning",
+                damageSlashing: "slashing",
                 rolling: "🎲 Rolling…",
                 rollingMulti: "🎲 {0}D{1} rolling…",
                 rollingMode: "🎲 {0}…",
@@ -959,14 +970,19 @@
                 sectionRanged: "A Distanza",
                 weaponDagger: "Pugnale",
                 weaponShortsword: "Spada Corta",
+                weaponSpear: "Lancia",
+                weaponQuarterstaff: "Bastone Ferrato",
                 weaponRapier: "Stocco",
-                weaponClub: "Randello/Bastone",
-                weaponWarhammer: "Martello da Guerra",
                 weaponLongsword: "Spada Lunga",
-                weaponGreataxe: "Ascia a Due Mani",
+                weaponHalberd: "Alabarda",
+                weaponGreatsword: "Spadone",
+                weaponGreataxe: "Ascia Bipenne",
                 weaponShortbow: "Arco Corto",
                 weaponLongbow: "Arco Lungo",
                 weaponLightCrossbow: "Balestra Leggera",
+                damagePiercing: "perforante",
+                damageBludgeoning: "contundente",
+                damageSlashing: "tagliente",
                 rolling: "🎲 In corso…",
                 rollingMulti: "🎲 {0}D{1} in corso…",
                 rollingMode: "🎲 {0}…",
