@@ -626,6 +626,31 @@
             animation: shake 0.15s infinite;
         }
 
+        /* Dadi multipli durante effetti incantesimo/arma: il container
+           .dice-multi-container riceve la classe result-* via JS, e i singoli
+           .dice-multi-die figli ereditano il colore dell'effetto. */
+        .dice-multi-container.result-fire .dice-multi-die { color: #ff6600; }
+        .dice-multi-container.result-cold .dice-multi-die { color: #66ccff; }
+        .dice-multi-container.result-acid .dice-multi-die { color: #66ff33; }
+        .dice-multi-container.result-force .dice-multi-die { color: #b388ff; }
+        .dice-multi-container.result-heal .dice-multi-die { color: #ff4466; }
+        .dice-multi-container.result-thunder .dice-multi-die { color: #ffcc00; }
+        .dice-multi-container.result-lightning .dice-multi-die { color: #ffee44; }
+        .dice-multi-container.result-melee-hit .dice-multi-die { color: #cbd5e1; }
+        .dice-multi-container.result-ranged-hit .dice-multi-die { color: #d4a373; }
+        .dice-multi-container.fireball-result .dice-multi-die { color: #ff6600; }
+
+        /* Tutti i poligoni/cerchi/rect dei dadi multipli prendono il currentColor
+           del loro parent (.dice-multi-die), che eredita dal container. */
+        .dice-multi-container[class*="result-"] .dice-multi-die svg polygon,
+        .dice-multi-container[class*="result-"] .dice-multi-die svg rect,
+        .dice-multi-container[class*="result-"] .dice-multi-die svg circle,
+        .dice-multi-container.fireball-result .dice-multi-die svg polygon,
+        .dice-multi-container.fireball-result .dice-multi-die svg rect,
+        .dice-multi-container.fireball-result .dice-multi-die svg circle {
+            fill: currentColor;
+        }
+
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
             position: fixed; top: 14px; right: 14px; z-index: 50;
@@ -1180,7 +1205,11 @@
             clearResultClasses(display);
             // Build container
             const container = document.createElement('div');
-            container.className = 'dice-multi-container';
+            // Aggiunge result-* al container (se c'è un effetto) così i singoli
+            // .dice-multi-die figli ereditano il colore dell'incantesimo/arma
+            // fin da subito, non solo quando appare il display finale.
+            container.className = 'dice-multi-container'
+                + (effect ? ' ' + (effect === 'fireball' ? 'fireball-result' : 'result-' + effect) : '');
             const diceEls = [];
             const numEls = [];
             for (let i = 0; i < qty; i++) {
