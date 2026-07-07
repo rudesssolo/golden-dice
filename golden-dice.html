@@ -45,16 +45,25 @@
             -webkit-user-select: none;
         }
         header { text-align: center; padding: 24px 16px 8px; }
-        /* Titolo "Golden Dice" in stile DnD medievale.
+        /* Titolo "Golden Dice" in stile DnD medievale, "massiccio" e luccicante.
            - Font: MedievalSharp (Google Fonts) con fallback Cinzel + Georgia/serif
+           - Sintetizzazione bold (font-weight: 600 + -webkit-text-stroke) per
+             simulare un tratto più spesso (MedievalSharp ha un solo peso)
            - Oro massiccio: gradient a 5 stop (highlight → oro pieno → ombra)
              che simula le facce di un lingotto riflettente
            - Drop-shadow dorato per alone di luce
-           - Shimmer: una banda più chiara attraversa il titolo ogni 4s
-           - Rispetta prefers-reduced-motion disattivando lo shimmer */
+           - Sweep shine: pseudo-elemento ::before con una lama di luce che
+             attraversa il titolo da sx a dx ogni 3.4s, identico al pattern
+             dei dadi dorati (.die-sweep / #sweepGrad). mix-blend-mode: screen
+             la fa apparire come un riflesso sull'oro.
+           - Rispetta prefers-reduced-motion disattivando shimmer + sweep */
         header h1 {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
             font-family: 'MedievalSharp', 'Cinzel', Georgia, serif;
-            font-size: 2.4rem; font-weight: 400; letter-spacing: 3px;
+            font-size: 2.4rem; font-weight: 600; letter-spacing: 4px;
+            -webkit-text-stroke: 0.6px #8b6914;
             background: linear-gradient(
                 180deg,
                 #fff4b8  0%,
@@ -76,8 +85,37 @@
             0%   { background-position:   0% 0; }
             100% { background-position: 200% 0; }
         }
+        /* Sweep shine: lama di luce bianca/gialla che scorre sul titolo,
+           stesso pattern dei dadi dorati (.die-sweep). skewX per dare il
+           tipico effetto "luce obliqua". */
+        header h1::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -120%;
+            width: 60%; height: 100%;
+            background: linear-gradient(
+                100deg,
+                transparent 0%,
+                transparent 30%,
+                rgba(255, 255, 255, 0.55) 48%,
+                rgba(255, 245, 210, 0.85) 50%,
+                rgba(255, 255, 255, 0.55) 52%,
+                transparent 70%,
+                transparent 100%
+            );
+            transform: skewX(-15deg);
+            animation: titleSweep 3.4s linear infinite;
+            pointer-events: none;
+            mix-blend-mode: screen;
+            z-index: 1;
+        }
+        @keyframes titleSweep {
+            0%   { left: -120%; }
+            100% { left: 220%; }
+        }
         @media (prefers-reduced-motion: reduce) {
-            header h1 { animation: none; }
+            header h1,
+            header h1::before { animation: none; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
@@ -573,6 +611,9 @@
         .preset-card:active { transform: scale(0.92); border-color: var(--gold); background: #3d2860; }
         .preset-card .p-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
+        /* Per le card 11 e 12 dadi uso l'icona 🎲×N (testo) invece di 11/12
+           emoji ripetuti: più pulito e leggibile nelle card piccole. */
+        .preset-card .p-icon.heavy { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; color: var(--gold); }
         .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
         .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
         /* Tipo di danno (perforante / contundente / tagliente): terza riga
@@ -766,7 +807,7 @@
         <div class="mod-btns">
             <button onclick="changeMod(-1)">−</button>
         </div>
-        <input type="number" id="modifier" value="0" onchange="updateModDisplay()">
+        <input type="number" id="modifier" value="0" min="-99" max="99" onchange="updateModDisplay()">
         <div class="mod-btns">
             <button onclick="changeMod(1)">+</button>
         </div>
@@ -874,6 +915,8 @@
                 <div class="preset-card" onclick="setQty(8)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">8</span></div>
                 <div class="preset-card" onclick="setQty(9)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">9</span></div>
                 <div class="preset-card" onclick="setQty(10)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">10</span></div>
+                <div class="preset-card" onclick="setQty(11)"><span class="p-icon heavy">🎲×11</span><span class="p-name">11</span></div>
+                <div class="preset-card" onclick="setQty(12)"><span class="p-icon heavy">🎲×12</span><span class="p-name">12</span></div>
             </div>
         </div>
     </div>
@@ -1252,9 +1295,18 @@
         const LOCK_MS = 2000;          // blocco tiri dopo l'animazione (caso standard)
         const LOCK_MS_MULTI = 2500;    // blocco tiri dopo l'animazione (multi-dado, più lunga)
 
+        // Limite del modificatore: range [-99, +99] simmetrico (i modificatori
+        // negativi sono comuni in D&D). Il clamp è applicato sia in input
+        // diretto (onchange) sia quando si usano i bottoni +/-.
+        const MOD_MIN = -99, MOD_MAX = 99;
+        function clampMod(v) {
+            v = parseInt(v, 10);
+            if (isNaN(v)) v = 0;
+            return Math.max(MOD_MIN, Math.min(MOD_MAX, v));
+        }
         function getModifier() { return parseInt(modifierInput.value, 10) || 0; }
-        function updateModDisplay() { if (modifierInput.value === '' || isNaN(parseInt(modifierInput.value, 10))) modifierInput.value = 0; }
-        function changeMod(delta) { modifierInput.value = (parseInt(modifierInput.value, 10) || 0) + delta; }
+        function updateModDisplay() { modifierInput.value = clampMod(modifierInput.value); }
+        function changeMod(delta) { modifierInput.value = clampMod((parseInt(modifierInput.value, 10) || 0) + delta); }
         function toggleQty() { document.getElementById('overlayQty').classList.toggle('open'); }
         function setQty(n) {
             currentQty = n;
