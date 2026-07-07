@@ -49,17 +49,15 @@
            - Font: MedievalSharp (Google Fonts) con fallback Cinzel + Georgia/serif
            - Sintetizzazione bold (font-weight: 600 + -webkit-text-stroke) per
              simulare un tratto più spesso (MedievalSharp ha un solo peso)
-           - Oro massiccio: gradient a 5 stop (highlight → oro pieno → ombra)
-             che simula le facce di un lingotto riflettente
-           - Drop-shadow dorato per alone di luce
-           - Stelline riflesse: vedi .title-sparkle (generate via JS) e
-             l'animazione twinkle (2.4s). Sono il nuovo effetto luccichio
-             al posto della precedente lama scintillante (::before).
-           - Rispetta prefers-reduced-motion disattivando shimmer + twinkle */
-        /* L'<h1> è solo il contenitore (posizione + metriche del font): le
-           stelline .title-sparkle gli vengono appese come figli assoluti. Il
-           testo dorato vive in .title-text, così applyI18n() (che riscrive il
-           textContent) tocca solo il testo e NON cancella le stelline. */
+           - Oro brillante, senza stop scuri: le lettere non sono mai più
+             scure di eventuali elementi luminosi sopra di esse
+           - Drop-shadow dorato pulsante (titleGlow) per l'alone di luce
+           - Lucentezza dinamica: vedi titleShine, un riflesso che attraversa
+             periodicamente le lettere (sweep rapido + pausa), come un raggio
+             di luce che scorre su una superficie dorata levigata
+           - Al tap/click: raffica di scintille dal punto toccato, vedi
+             initTitleTapBurst() (riusa il sistema di particelle dei dadi)
+           - Rispetta prefers-reduced-motion disattivando le animazioni */
         header h1 {
             position: relative;
             display: inline-block;
@@ -76,72 +74,49 @@
             text-shadow: 0 0 5px rgba(0, 0, 0, 0.3),
                          0 0 14px rgba(255, 215, 0, 0.45);
             -webkit-text-stroke: 0.6px #b8860b;
-            /* Oro brillante → bianco, senza stop scuri agli estremi: il testo
-               è molto più luminoso e non appare mai più scuro delle stelline. */
+            /* Base dorata più profonda + banda bianca larga: il contrasto tra
+               le due è quello che rende visibile il riflesso mentre scorre
+               (una banda stretta o troppo simile alla base risulta impercettibile). */
             background: linear-gradient(
                 100deg,
-                #f0c040  0%,
-                #ffe680 20%,
-                #fff8d8 38%,
-                #ffffff 50%,
-                #fff8d8 62%,
-                #ffe680 80%,
-                #f0c040 100%
+                #c8930f   0%,
+                #c8930f  28%,
+                #fff3c2  42%,
+                #ffffff  50%,
+                #fff3c2  58%,
+                #c8930f  72%,
+                #c8930f 100%
             );
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
             color: transparent;
             filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.6));
-            background-size: 250% auto;
-            animation: goldShimmer 4.5s linear infinite,
+            background-size: 300% auto;
+            animation: titleShine 3.6s ease-in-out infinite,
                        titleGlow 3s ease-in-out infinite alternate;
         }
-        @keyframes goldShimmer {
-            0%   { background-position:   0% 0; }
-            100% { background-position: 250% 0; }
+        /* Con background-size:300%, la finestra visibile scorre lungo l'intero
+           gradient (0%-100% degli stop) esattamente una volta mentre
+           background-position passa da 100% a 0%: il riflesso entra da un
+           lato, passa per il picco (centrato a metà corsa) ed esce dall'altro.
+           0% e 100% sono entrambi in una zona piatta dello stesso colore
+           #f0c040, quindi la pausa e il riavvio del loop sono impercettibili
+           (nessuno "scatto" di colore). Un solo passaggio netto ogni 3.6s,
+           poi pausa: legge come un lampo di luce periodico, non uno
+           scorrimento continuo. */
+        @keyframes titleShine {
+            0%   { background-position: 100% 0; }
+            38%  { background-position:   0% 0; }
+            100% { background-position:   0% 0; }
         }
         @keyframes titleGlow {
             0%   { filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.5)); }
             100% { filter: drop-shadow(0 0 24px rgba(255, 230, 128, 0.9)); }
         }
-        /* Stelline riflesse: popolate via initTitleSparkles() al boot,
-           posizionate in % sul bounding box del titolo, ciascuna con twinkle
-           indipendente (opacity + scale + rotate). L'esplicito
-           -webkit-text-fill-color evita che ereditino il fill trasparente del
-           testo-gradiente rendendole invisibili. */
-        .title-sparkle {
-            position: absolute;
-            pointer-events: none;
-            color: #fff8d0;
-            -webkit-text-fill-color: #fff8d0;
-            filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.95))
-                    drop-shadow(0 0 9px rgba(255, 240, 180, 0.7));
-            animation: twinkle 2.4s ease-in-out infinite;
-            will-change: transform, opacity;
-            z-index: 2;
-        }
-        @keyframes twinkle {
-            0%   { opacity: 0;   transform: scale(0.4) rotate(0deg); }
-            25%  { opacity: 0.9; transform: scale(1.1) rotate(90deg); }
-            50%  { opacity: 1;   transform: scale(1.45) rotate(180deg); }
-            75%  { opacity: 0.9; transform: scale(1.1) rotate(270deg); }
-            100% { opacity: 0;   transform: scale(0.4) rotate(360deg); }
-        }
-        /* Flare: le stelline vicine al punto toccato reagiscono al tap con un
-           lampo (scale + opacità piena + glow), aggiunto/rimosso via JS. */
-        .title-sparkle.flare { animation: sparkFlare 0.5s ease-out; }
-        @keyframes sparkFlare {
-            0%   { opacity: 1; transform: scale(1); }
-            40%  { opacity: 1; transform: scale(2.2) rotate(40deg);
-                   filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px rgba(255,215,0,0.95)); }
-            100% { opacity: 1; transform: scale(1) rotate(0deg); }
-        }
 
         @media (prefers-reduced-motion: reduce) {
-            .title-text,
-            .title-sparkle { animation: none; }
-            .title-sparkle { opacity: 0; }
+            .title-text { animation: none; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
@@ -1277,34 +1252,9 @@
 
         // Genera da EFFECTS i gradient metallici tinti (appesi ai <defs> SVG)
         // e le regole CSS per-effetto (appese come <style> dopo quello statico).
-        // Inizializza le stelline riflesse sul titolo "Golden Dice".
-        // 6 stelline posizionate in % sul bounding box del titolo, con
-        // animazione twinkle indipendente. Simula il luccichio della luce
-        // del sole su un lingotto d'oro.
-        function initTitleSparkles() {
-            const h1 = document.querySelector('header h1');
-            if (!h1) return;
-            // Simboli monocromatici (non emoji a colori): si tingono d'oro col
-            // colore/filtro, dando l'effetto di riflessi sull'oro del titolo.
-            const GLYPHS = ['✦', '✧', '✶', '✷', '❋', '✦', '✧'];
-            const N = 9;
-            for (let i = 0; i < N; i++) {
-                const sp = document.createElement('span');
-                sp.className = 'title-sparkle';
-                sp.textContent = GLYPHS[i % GLYPHS.length];
-                // Posizione random in % sul box del titolo; l'h1 ha
-                // overflow:visible, quindi possono sporgere leggermente.
-                sp.style.left = (2 + Math.random() * 92) + '%';
-                sp.style.top  = (-5 + Math.random() * 95) + '%';
-                sp.style.animationDelay = (Math.random() * 2.4) + 's';
-                sp.style.fontSize = (0.7 + Math.random() * 0.9) + 'rem';
-                h1.appendChild(sp);
-            }
-        }
-
         // Rende il titolo "interattivo": un tap/click in un punto qualsiasi fa
         // erompere da lì una raffica di scintille dorate (riusa .particle +
-        // #particles) e fa lampeggiare (.flare) le stelline vicine al punto.
+        // #particles, lo stesso sistema usato per i risultati dei tiri).
         function initTitleTapBurst() {
             const h1 = document.querySelector('header h1');
             if (!h1) return;
@@ -1312,7 +1262,6 @@
             const GLYPHS = ['✦', '✧', '✷', '✶', '❋'];
             h1.addEventListener('pointerdown', function(e) {
                 const x = e.clientX, y = e.clientY;
-                // Raffica radiale dal punto toccato
                 const count = reduce ? 5 : 16;
                 for (let i = 0; i < count; i++) {
                     const p = document.createElement('span');
@@ -1328,19 +1277,6 @@
                     particlesContainer.appendChild(p);
                     setTimeout(() => p.remove(), 1000);
                 }
-                if (reduce) return;
-                // Le stelline entro ~60px dal punto reagiscono con un lampo
-                h1.querySelectorAll('.title-sparkle').forEach(function(sp) {
-                    const r = sp.getBoundingClientRect();
-                    const dx = (r.left + r.width / 2) - x;
-                    const dy = (r.top + r.height / 2) - y;
-                    if (dx * dx + dy * dy <= 60 * 60) {
-                        sp.classList.remove('flare');
-                        void sp.offsetWidth; // forza il restart dell'animazione
-                        sp.classList.add('flare');
-                        setTimeout(() => sp.classList.remove('flare'), 500);
-                    }
-                });
             });
         }
 
@@ -1951,9 +1887,8 @@
         }
 
         // Inizializzazione: genera gradient e CSS degli effetti da EFFECTS,
-        // le stelline sul titolo, e applica la lingua corrente.
+        // attiva l'interazione al tap sul titolo, applica la lingua corrente.
         initEffectStyles();
-        initTitleSparkles();
         initTitleTapBurst();
         applyI18n();
 
