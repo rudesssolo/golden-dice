@@ -1632,7 +1632,7 @@
                         label.textContent = lbl;
 
                         spawnParticles(sides, Math.round(sum / qty), display);
-                        addHistory(-sides, total, mod, total, `${qty}D${sides}: [${rollsStr}]`);
+                        addHistory(-sides, sum, mod, total, `${qty}D${sides}: [${rollsStr}]`);
 
                         setTimeout(() => {
                             isRolling = false;
