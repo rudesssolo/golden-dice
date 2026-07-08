@@ -1543,7 +1543,7 @@
 
             if (qty === 1) {
                 const roll = Math.floor(Math.random() * sides) + 1;
-                const total = roll + mod;
+                const total = Math.max(0, roll + mod);
                 updateDiceShape(sides);
                 display.classList.add('rolling');
                 clearResultClasses(display);
@@ -1620,7 +1620,7 @@
                         numEls[i].textContent = results[i];
                     }
                     const sum = results.reduce((a, b) => a + b, 0);
-                    const total = sum + mod;
+                    const total = Math.max(0, sum + mod);
 
                     // Show individual results briefly, then collapse to total
                     setTimeout(() => {
@@ -1671,7 +1671,7 @@
             const r1 = Math.floor(Math.random() * 20) + 1;
             const r2 = Math.floor(Math.random() * 20) + 1;
             const picked = isAdvantage ? Math.max(r1, r2) : Math.min(r1, r2);
-            const total = picked + mod;
+            const total = Math.max(0, picked + mod);
             const modeLabel = t(isAdvantage ? 'advantageLabel' : 'disadvantageLabel');
 
             // Create split dice container
