@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🎲 Golden Dice</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -700,6 +700,11 @@
             background: rgba(255,255,255,0.04);
             cursor: pointer; text-align: center; transition: all 0.2s;
         }
+        .preset-card:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+            background: rgba(255,255,255,0.08);
+        }
         .preset-card:active { transform: scale(0.92); border-color: var(--gold); background: #3d2860; }
         .preset-card .p-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
@@ -1058,7 +1063,7 @@
             <button class="clear-history-btn" onclick="clearHistory()" data-i18n="clear">🗑️ Svuota</button>
         </div>
         <div class="history-list" id="historyList">
-            <span style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</span>
+            <span class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</span>
         </div>
     </div>
 
@@ -1307,8 +1312,7 @@
                 color: '#66ccff', edge: '#2a5a80', glows: [0.7, 0.4],
                 stops: ['#f4feff', '#bfeaff', '#59a8d8', '#123a5c'],           // metallo ghiacciato
                 anim: 'coldShiver 0.4s ease-in-out infinite',
-                particles: { symbols: ['❄️','✦','❄️'], count: 14, dist: [60, 90], spread: 'down' },
-                fx: { c1: '#ffffff', c2: '#aaeeff', c3: '#66bbff', smoke: 'rgba(200,230,255,0.4)' }
+                particles: { symbols: ['❄️','✦','❄️'], count: 14, dist: [60, 90], spread: 'down' }
             },
             acid: {
                 color: '#66ff33', edge: '#3a7a14', glows: [0.6, 0.3],
@@ -1328,8 +1332,7 @@
                 color: '#ff4466', edge: '#a02a44', glows: [0.7, 0.35],
                 stops: ['#fff0f4', '#ff9fb4', '#d84868', '#58101f'],           // metallo rosato
                 anim: 'healPulse 1.2s ease-in-out infinite',
-                particles: { symbols: ['❤️','💗','✨'], count: 16, dist: [50, 90], spread: 'converge' },
-                fx: { c1: '#ffffff', c2: '#ffb3c1', c3: '#ff4466', smoke: 'rgba(255,180,200,0.4)' }
+                particles: { symbols: ['❤️','💗','✨'], count: 16, dist: [50, 90], spread: 'converge' }
             },
             thunder: {
                 color: '#40e0d0', edge: '#0d4a45', glows: [0.65, 0.35],
@@ -1479,6 +1482,11 @@
             ...Object.keys(EFFECTS).map(e => 'result-' + e)
         ];
         function clearResultClasses(el) { el.classList.remove(...RESULT_CLASSES); }
+        function clearFxContainer() {
+            const displayEl = document.getElementById('diceDisplay');
+            const fx = displayEl.querySelector('.fx-container');
+            if (fx) fx.remove();
+        }
 
         // Timing delle animazioni di tiro (in ms), centralizzati per evitare
         // "numeri magici" sparsi e per mantenere sincronizzati i vari tiri.
@@ -1499,7 +1507,7 @@
             if (isNaN(v)) v = 0;
             return Math.max(MOD_MIN, Math.min(MOD_MAX, v));
         }
-        function getModifier() { return parseInt(modifierInput.value, 10) || 0; }
+        function getModifier() { return clampMod(modifierInput.value); }
         function updateModDisplay() { modifierInput.value = clampMod(modifierInput.value); }
         function changeMod(delta) { modifierInput.value = clampMod((parseInt(modifierInput.value, 10) || 0) + delta); }
         function toggleQty() { document.getElementById('overlayQty').classList.toggle('open'); }
@@ -1524,6 +1532,7 @@
         function rollDice(sides, qtyOverride, modOverride, effect) {
             if (isRolling) return;
             isRolling = true;
+            clearFxContainer();
             const mod = modOverride !== undefined ? modOverride : getModifier();
             const qty = qtyOverride !== undefined ? qtyOverride : currentQty;
             // Rallentamento leggero per gli incantesimi di gelo (Cono di Gelo e
@@ -1534,7 +1543,7 @@
 
             if (qty === 1) {
                 const roll = Math.floor(Math.random() * sides) + 1;
-                const total = Math.max(1, roll + mod);
+                const total = roll + mod;
                 updateDiceShape(sides);
                 display.classList.add('rolling');
                 clearResultClasses(display);
@@ -1611,7 +1620,7 @@
                         numEls[i].textContent = results[i];
                     }
                     const sum = results.reduce((a, b) => a + b, 0);
-                    const total = Math.max(1, sum + mod);
+                    const total = sum + mod;
 
                     // Show individual results briefly, then collapse to total
                     setTimeout(() => {
@@ -1656,12 +1665,13 @@
         function rollD20Pair(mode, effect) {
             if (isRolling) return;
             isRolling = true;
+            clearFxContainer();
             const isAdvantage = mode === 'advantage';
             const mod = getModifier();
             const r1 = Math.floor(Math.random() * 20) + 1;
             const r2 = Math.floor(Math.random() * 20) + 1;
             const picked = isAdvantage ? Math.max(r1, r2) : Math.min(r1, r2);
-            const total = Math.max(1, picked + mod);
+            const total = picked + mod;
             const modeLabel = t(isAdvantage ? 'advantageLabel' : 'disadvantageLabel');
 
             // Create split dice container
@@ -1743,7 +1753,7 @@
             if (mod < 0) text += mod;
             if (mod !== 0) text += '=' + total;
             item.textContent = text;
-            const placeholder = historyList.querySelector('span[style]');
+            const placeholder = historyList.querySelector('.history-empty');
             if (placeholder) placeholder.remove();
             historyList.insertBefore(item, historyList.firstChild);
             while (historyList.children.length > 30) historyList.removeChild(historyList.lastChild);
@@ -2165,6 +2175,19 @@
             // Lancia il tiro
             rollDice(sides, qty, finalMod, effect || '');
         }
+        function makePresetCardsAccessible() {
+            // Rende le .preset-card (div con onclick) navigabili da tastiera.
+            document.querySelectorAll('.preset-card').forEach(card => {
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('role', 'button');
+                card.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        card.click();
+                    }
+                });
+            });
+        }
 
         // Click fuori dall'overlay per chiudere
         document.addEventListener('click', function(e) {
@@ -2199,7 +2222,7 @@
         }
 
         function clearHistory() {
-            historyList.innerHTML = '<span style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls"></span>';
+            historyList.innerHTML = '<span class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls"></span>';
             applyI18n();
             showToast(t('historyCleared'));
         }
@@ -2209,6 +2232,7 @@
         initEffectStyles();
         initTitleTapBurst();
         applyI18n();
+        makePresetCardsAccessible();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     </script>
