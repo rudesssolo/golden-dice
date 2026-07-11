@@ -2331,7 +2331,15 @@
             if (lastRoll) {
                 const r = lastRoll;
                 if (r.kind === 'dice') {
-                    const mod = r.modIsGlobal ? getModifier() : r.mod;
+                    // Difesa in profondità: melee-hit e ranged-hit usano *sempre*
+                    // il mod globale corrente (identico a come un'arma in D&D
+                    // riprende il modificatore di attacco/danno del personaggio).
+                    // Questo check è ridondante rispetto a modIsGlobal quando
+                    // rollPreset() passa `useGlobal ? undefined : finalMod`, ma
+                    // protegge da regressioni future e da browser che servono
+                    // una versione cached del file precedente al fix.
+                    const forceGlobalMod = r.effect === 'melee-hit' || r.effect === 'ranged-hit';
+                    const mod = (r.modIsGlobal || forceGlobalMod) ? getModifier() : r.mod;
                     const qty = r.qtyIsGlobal ? currentQty : r.qty;
                     rollDice(r.sides, qty, mod, r.effect);
                 } else if (r.kind === 'd20') {
