@@ -712,6 +712,39 @@
             font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
             color: rgba(255,255,255,0.3); margin: 8px 0 6px; text-align: center;
         }
+        /* Campo di ricerca incantesimi (overlay Magia). Stile coerente con
+           il pannello (superficie scura, bordo sottile) per non saltare
+           all'occhio sopra la griglia. Padding interno per non fare
+           aderire il testo al bordo. */
+        .preset-search-wrap {
+            margin: 0 4px 10px;
+        }
+        .preset-search {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(0,0,0,0.25);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .preset-search::placeholder { color: var(--text-dim); opacity: 0.7; }
+        .preset-search:focus { border-color: var(--gold); background: rgba(0,0,0,0.4); }
+        /* Stato vuoto (nessun incantesimo corrisponde al filtro). Visibile
+           solo quando il filtro nasconde tutte le card. Stile dim come
+           le altre label di sezione, ma non uppercase per leggibilità. */
+        .preset-search-empty {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            padding: 16px 0 8px;
+            font-style: italic;
+        }
         .preset-grid {
             display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
             margin-bottom: 8px;
@@ -821,6 +854,25 @@
             box-shadow: 0 0 18px rgba(240, 192, 64, 0.25);
         }
         .lang-option.active .lang-name { color: var(--text); }
+
+        /* Sezione "Crediti / Licenza" nel pannello impostazioni.
+           Testo piccolo e dim, paragrafi con margine ridotto, link evidenti
+           ma non urlanti per non rompere l'estetica medievale/dorata. */
+        .settings-credits {
+            padding: 4px 8px 8px;
+            font-size: 0.65rem;
+            line-height: 1.45;
+            color: var(--text-dim);
+            text-align: justify;
+            font-weight: 500;
+        }
+        .settings-credits p { margin: 0 0 6px; }
+        .settings-credits a {
+            color: var(--gold);
+            text-decoration: none;
+            word-break: break-all;
+        }
+        .settings-credits a:hover { text-decoration: underline; }
     </style>
 </head>
 
@@ -979,36 +1031,22 @@
         <div class="preset-panel">
             <button class="preset-close" onclick="togglePresets('magia')">✕</button>
             <h2 data-i18n="spells">✨ Magia</h2>
-            <div class="preset-section-label" data-i18n="sectionCantrips">Trucchetti</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireBolt">Dardo di Fuoco</span><span class="p-formula">1d10</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellRayOfFrost">Raggio di Gelo</span><span class="p-formula">1d8</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, 0, false, 'acid')"><span class="p-icon">🧪</span><span class="p-name" data-i18n="spellAcidSplash">Fiotto Acido</span><span class="p-formula">1d6</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, 0, false, 'eldritch')"><span class="p-icon">🌀</span><span class="p-name" data-i18n="spellEldritchBlast">Deflagrazione Occulta</span><span class="p-formula">1d10</span></div>
+            <!-- Campo di ricerca: filtra le card per nome in tempo reale.
+                 Placeholder localizzato via data-i18n-placeholder. La
+                 pipeline di filtro (setupSpellSearch) e le card stesse
+                 (renderSpellPresets) sono alimentate da SPELLS. -->
+            <div class="preset-search-wrap">
+                <input type="search" id="spellSearch" class="preset-search"
+                       data-i18n-placeholder="searchSpells"
+                       placeholder="Search spell…"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </div>
-            <div class="preset-section-label" data-i18n="sectionLevel1">1° Livello</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(4, 3, 3, false, 'force')"><span class="p-icon">🪄</span><span class="p-name" data-i18n="spellMagicMissile">Dardo Incantato</span><span class="p-formula">3d4+3</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'heal')"><span class="p-icon">❤️</span><span class="p-name" data-i18n="spellCureWounds">Cura Ferite</span><span class="p-formula">1d8+mod</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 3, 0, false, 'fire')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellBurningHands">Mani Brucianti</span><span class="p-formula">3d6</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 4, 0, false, 'guiding')"><span class="p-icon">🌟</span><span class="p-name" data-i18n="spellGuidingBolt">Dardo Tracciante</span><span class="p-formula">4d6</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 3, 0, false, 'inflict')"><span class="p-icon">💀</span><span class="p-name" data-i18n="spellInflictWounds">Infliggi Ferite</span><span class="p-formula">3d10</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 2, 0, false, 'thunder')"><span class="p-icon">〰️</span><span class="p-name" data-i18n="spellThunderwave">Onda Tonante</span><span class="p-formula">2d8</span></div>
-            </div>
-            <div class="preset-section-label" data-i18n="sectionLevel2">2° Livello</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(8, 3, 0, false, 'shatter')"><span class="p-icon">💎</span><span class="p-name" data-i18n="spellShatter">Frantumare</span><span class="p-formula">3d8</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'spiritual')"><span class="p-icon">👻</span><span class="p-name" data-i18n="spellSpiritualWeapon">Arma Spirituale</span><span class="p-formula">1d8+mod</span></div>
-            </div>
-            <div class="preset-section-label" data-i18n="sectionLevel3">3° Livello</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'fireball')"><span class="p-icon">🔥</span><span class="p-name" data-i18n="spellFireball">Palla di Fuoco</span><span class="p-formula">8d6</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 8, 0, false, 'lightning')"><span class="p-icon">⚡</span><span class="p-name" data-i18n="spellLightningBolt">Fulmine</span><span class="p-formula">8d6</span></div>
-            </div>
-            <div class="preset-section-label" data-i18n="sectionLevel5">5° Livello</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(8, 8, 0, false, 'cold')"><span class="p-icon">❄️</span><span class="p-name" data-i18n="spellConeOfCold">Cono di Gelo</span><span class="p-formula">8d8</span></div>
-            </div>
+            <!-- Le sezioni (Trucchetti, 1°..9° Livello) e tutte le .preset-card
+                 sono generate a runtime da renderSpellPresets() leggendo
+                 l'array SPELLS. Lo span vuoto appare solo se il filtro
+                 nasconde TUTTE le card. -->
+            <div id="overlayMagiaPanel"></div>
+            <div id="spellSearchEmpty" class="preset-search-empty" data-i18n="noSpellsFound" style="display:none;">No spells found</div>
         </div>
     </div>
     <div class="preset-overlay" id="overlayArmi">
@@ -1076,6 +1114,16 @@
                     </button>
                 </div>
             </div>
+            <!-- Sezione "Crediti / Licenza" — obbligo di attribuzione CC-BY-4.0
+                 per il materiale SRD 5.1 incluso nell'app. Il testo è
+                 memorizzato in I18N (en + it) e applicato via applyI18n().
+                 Vedi I18N.srdAttribution per il wording completo. -->
+            <div class="settings-section">
+                <div class="settings-label" data-i18n="creditsTitle">Crediti / Licenza</div>
+                <div class="settings-credits">
+                    <p data-i18n="srdAttribution"></p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1130,9 +1178,18 @@
                 sectionLevel1: "1st Level",
                 sectionLevel2: "2nd Level",
                 sectionLevel3: "3rd Level",
+                sectionLevel4: "4th Level",
                 sectionLevel5: "5th Level",
+                sectionLevel6: "6th Level",
+                sectionLevel7: "7th Level",
+                sectionLevel8: "8th Level",
+                sectionLevel9: "9th Level",
                 sectionMelee: "Melee",
                 sectionRanged: "Ranged",
+                searchSpells: "Search spell…",
+                noSpellsFound: "No spells found",
+                creditsTitle: "Credits / License",
+                srdAttribution: "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weaponDagger: "Dagger",
                 weaponShortsword: "Shortsword",
                 weaponSpear: "Spear",
@@ -1193,9 +1250,18 @@
                 sectionLevel1: "1° Livello",
                 sectionLevel2: "2° Livello",
                 sectionLevel3: "3° Livello",
+                sectionLevel4: "4° Livello",
                 sectionLevel5: "5° Livello",
+                sectionLevel6: "6° Livello",
+                sectionLevel7: "7° Livello",
+                sectionLevel8: "8° Livello",
+                sectionLevel9: "9° Livello",
                 sectionMelee: "Corpo a Corpo",
                 sectionRanged: "A Distanza",
+                searchSpells: "Cerca incantesimo…",
+                noSpellsFound: "Nessun incantesimo trovato",
+                creditsTitle: "Crediti / Licenza",
+                srdAttribution: "Questa opera include materiale tratto dal System Reference Document 5.1 (\"SRD 5.1\") di Wizards of the Coast LLC, disponibile su https://www.dndbeyond.com/srd. L'SRD 5.1 è rilasciato sotto la Creative Commons Attribution 4.0 International License, disponibile su https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weaponDagger: "Pugnale",
                 weaponShortsword: "Spada Corta",
                 weaponSpear: "Lancia",
@@ -1223,6 +1289,246 @@
                 disadvantageLabel: "Svantaggio"
             }
         };
+
+        // ============================================================
+        // SPELLS — Elenco incantesimi SRD 5.1 con componente di dado tirabile
+        // ============================================================
+        // Fonte: System Reference Document 5.1 di Wizards of the Coast LLC,
+        // rilasciato sotto Creative Commons Attribution 4.0 International
+        // (https://creativecommons.org/licenses/by/4.0/legalcode). Solo
+        // incantesimi con un tiro esplicito di danno o cura, livelli 0-9.
+        //
+        // Forma dati di ogni voce:
+        //   id           : chiave stabile, anche i18n (prefisso 'spell_<id>')
+        //   level        : 0 (trucchetto) .. 9
+        //   icon         : emoji per la card
+        //   sides        : dado (4/6/8/10/12/20/100)
+        //   qty          : numero di dadi
+        //   mod          : modificatore esplicito (numero o null)
+        //   useGlobalMod : true = usa il modificatore globale del personaggio;
+        //                  false = mod congelato
+        //   effect       : chiave in EFFECTS (palette + animazione + particelle)
+        //   name         : nomi localizzati { it, en }
+        //
+        // I nomi NON sono duplicati in I18N: al boot, seedSpellI18n() li
+        // fonde in I18N.en/it con la chiave 'spell_<id>', così applyI18n()
+        // continua a funzionare senza modifiche. Minimizza la duplicazione e
+        // il rischio di dimenticare una traduzione.
+        //
+        // Limitazione nota: nessuno scaling automatico (upcast). Ogni card
+        // rappresenta il lancio "base" al livello minimo, coerentemente con
+        // le 15 card originali (vedi commento su Palla di Fuoco). Un futuro
+        // intervento potrà aggiungere uno stepper "+livello" che modifica
+        // qty e/o mod prima del tiro.
+        const SPELLS = [
+            // ---- Trucchetti (0) ----
+            // Già presenti (mantenuti per compat con i 15 originali):
+            { id: 'fireBolt',          level: 0, icon: '🔥',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Dardo di Fuoco',         en: 'Fire Bolt' } },
+            { id: 'rayOfFrost',        level: 0, icon: '❄️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Raggio di Gelo',         en: 'Ray of Frost' } },
+            { id: 'acidSplash',        level: 0, icon: '🧪',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Fiotto Acido',           en: 'Acid Splash' } },
+            { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'eldritch',  name: { it: 'Deflagrazione Occulta',  en: 'Eldritch Blast' } },
+            // Nuovi trucchetti SRD 5.1:
+            { id: 'chillTouch',        level: 0, icon: '🤚',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Raggelante',       en: 'Chill Touch' } },
+            { id: 'poisonSpray',       level: 0, icon: '🧴',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Spruzzo Velenoso',       en: 'Poison Spray' } },
+            { id: 'sacredFlame',       level: 0, icon: '🕯️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Fiamma Sacra',           en: 'Sacred Flame' } },
+            { id: 'shockingGrasp',     level: 0, icon: '⚡',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Presa Folgorante',       en: 'Shocking Grasp' } },
+            { id: 'swordBurst',        level: 0, icon: '⚔️',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'force',     name: { it: 'Esplosione di Lame',     en: 'Sword Burst' } },
+            { id: 'tollTheDead',       level: 0, icon: '🔔',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rintocco dei Morti',     en: 'Toll the Dead' } },
+            { id: 'viciousMockery',    level: 0, icon: '🗯️',  sides: 4,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Derisione Crudele',      en: 'Vicious Mockery' } },
+            // ---- 1° Livello ----
+            // Già presenti:
+            { id: 'magicMissile',      level: 1, icon: '🪄',  sides: 4,  qty: 3, mod: 3,    useGlobalMod: false, effect: 'force',     name: { it: 'Dardo Incantato',        en: 'Magic Missile' } },
+            { id: 'cureWounds',        level: 1, icon: '❤️',  sides: 8,  qty: 1, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Cura Ferite',            en: 'Cure Wounds' } },
+            { id: 'burningHands',      level: 1, icon: '🔥',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Mani Brucianti',         en: 'Burning Hands' } },
+            { id: 'guidingBolt',       level: 1, icon: '🌟',  sides: 6,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'guiding',   name: { it: 'Dardo Tracciante',       en: 'Guiding Bolt' } },
+            { id: 'inflictWounds',     level: 1, icon: '💀',  sides: 10, qty: 3, mod: 0,    useGlobalMod: false, effect: 'inflict',   name: { it: 'Infliggi Ferite',        en: 'Inflict Wounds' } },
+            { id: 'thunderwave',       level: 1, icon: '〰️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'thunder',   name: { it: 'Onda Tonante',           en: 'Thunderwave' } },
+            // Nuovi 1° livello SRD 5.1:
+            { id: 'healingWord',       level: 1, icon: '💗',  sides: 4,  qty: 1, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Parola di Guarigione',   en: 'Healing Word' } },
+            { id: 'rayOfSickness',     level: 1, icon: '🤢',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Raggio di Malattia',     en: 'Ray of Sickness' } },
+            { id: 'witchBolt',         level: 1, icon: '⚡',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Dardo della Strega',     en: 'Witch Bolt' } },
+            // ---- 2° Livello ----
+            // Già presenti:
+            { id: 'shatter',           level: 2, icon: '💎',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'shatter',   name: { it: 'Frantumare',             en: 'Shatter' } },
+            { id: 'spiritualWeapon',   level: 2, icon: '👻',  sides: 8,  qty: 1, mod: null, useGlobalMod: true,  effect: 'spiritual', name: { it: 'Arma Spirituale',        en: 'Spiritual Weapon' } },
+            // Nuovi 2° livello SRD 5.1:
+            { id: 'acidArrow',         level: 2, icon: '🟢',  sides: 4,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Freccia Acida',          en: 'Acid Arrow' } },
+            { id: 'heatMetal',         level: 2, icon: '🔥',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Metallo Rovente',        en: 'Heat Metal' } },
+            { id: 'scorchingRay',      level: 2, icon: '☀️',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Raggio Bruciante',       en: 'Scorching Ray' } },
+            // ---- 3° Livello ----
+            // Già presenti:
+            { id: 'fireball',          level: 3, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fireball',  name: { it: 'Palla di Fuoco',         en: 'Fireball' } },
+            { id: 'lightningBolt',     level: 3, icon: '⚡',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Fulmine',                en: 'Lightning Bolt' } },
+            // Nuovi 3° livello SRD 5.1:
+            { id: 'spiritGuardians',   level: 3, icon: '👼',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Spiriti Guardiani',      en: 'Spirit Guardians' } },
+            { id: 'vampiricTouch',     level: 3, icon: '🩸',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Vampirico',        en: 'Vampiric Touch' } },
+            { id: 'lightningArrow',    level: 3, icon: '🏹',  sides: 8,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Freccia Fulminante',     en: 'Lightning Arrow' } },
+            { id: 'blindingSmite',     level: 3, icon: '✨',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Castigo Accecante',      en: 'Blinding Smite' } },
+            { id: 'staggeringSmite',   level: 3, icon: '🌀',  sides: 6,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Castigo Barcollante',    en: 'Staggering Smite' } },
+            // ---- 4° Livello ----
+            { id: 'blight',            level: 4, icon: '🥀',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rovina',                 en: 'Blight' } },
+            { id: 'wallOfFire',        level: 4, icon: '🔥',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Muro di Fuoco',          en: 'Wall of Fire' } },
+            { id: 'iceStorm',          level: 4, icon: '🧊',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Tempesta di Ghiaccio',   en: 'Ice Storm' } },
+            { id: 'fireShield',        level: 4, icon: '🛡️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Scudo di Fuoco',         en: 'Fire Shield' } },
+            { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri',         en: 'Black Tentacles' } },
+            // ---- 5° Livello ----
+            // Già presenti:
+            { id: 'coneOfCold',        level: 5, icon: '❄️',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Cono di Gelo',           en: 'Cone of Cold' } },
+            // Nuovi 5° livello SRD 5.1:
+            { id: 'cloudkill',         level: 5, icon: '☁️',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Nube Mortale',           en: 'Cloudkill' } },
+            { id: 'flameStrike',       level: 5, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Colpo di Fiamma',        en: 'Flame Strike' } },
+            { id: 'massCureWounds',    level: 5, icon: '💖',  sides: 8,  qty: 3, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Massima Cura Ferite',    en: 'Mass Cure Wounds' } },
+            { id: 'holyWeapon',        level: 5, icon: '🗡️',  sides: 8,  qty: 2, mod: null, useGlobalMod: true,  effect: 'radiant',   name: { it: 'Arma Sacra',             en: 'Holy Weapon' } },
+            // ---- 6° Livello ----
+            { id: 'chainLightning',    level: 6, icon: '⚡',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'lightning', name: { it: 'Fulmine a Catena',       en: 'Chain Lightning' } },
+            { id: 'circleOfDeath',     level: 6, icon: '☠️',  sides: 6,  qty: 8,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Cerchio della Morte',    en: 'Circle of Death' } },
+            { id: 'harm',              level: 6, icon: '💔',  sides: 6,  qty: 14, mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Ferire',                 en: 'Harm' } },
+            { id: 'wallOfIce',         level: 6, icon: '🧱',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'cold',      name: { it: 'Muro di Ghiaccio',       en: 'Wall of Ice' } },
+            { id: 'disintegrate',      level: 6, icon: '🌫️',  sides: 6,  qty: 10, mod: 40,  useGlobalMod: false, effect: 'force',     name: { it: 'Disintegrazione',        en: 'Disintegrate' } },
+            { id: 'bladeBarrier',      level: 6, icon: '🗡️',  sides: 10, qty: 6,  mod: 0,   useGlobalMod: false, effect: 'melee-hit', name: { it: 'Barriera di Lame',       en: 'Blade Barrier' } },
+            { id: 'eyebite',           level: 6, icon: '👁️',  sides: 6,  qty: 6,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Sguardo Malefico',       en: 'Eyebite' } },
+            // ---- 7° Livello ----
+            { id: 'fireStorm',         level: 7, icon: '🔥',  sides: 10, qty: 14, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Tempesta di Fuoco',      en: 'Fire Storm' } },
+            { id: 'mordenkainenSword', level: 7, icon: '🗡️',  sides: 12, qty: 3,  mod: 0,   useGlobalMod: false, effect: 'force',     name: { it: 'Spada di Mordenkainen',  en: "Mordenkainen's Sword" } },
+            { id: 'crownOfStars',      level: 7, icon: '⭐',  sides: 12, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Corona di Stelle',       en: 'Crown of Stars' } },
+            { id: 'fingerOfDeath',     level: 7, icon: '💀',  sides: 8,  qty: 7,  mod: 30,  useGlobalMod: false, effect: 'necrotic',  name: { it: 'Dito della Morte',       en: 'Finger of Death' } },
+            // ---- 8° Livello ----
+            { id: 'incendiaryCloud',   level: 8, icon: '☁️',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Nube Incendiata',        en: 'Incendiary Cloud' } },
+            { id: 'sunburst',          level: 8, icon: '☀️',  sides: 6,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Esplosione Solare',      en: 'Sunburst' } },
+            { id: 'horridWilting',     level: 8, icon: '🫠',  sides: 8,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Avvizzimento Orrido',    en: 'Horrid Wilting' } },
+            { id: 'destructiveWave',   level: 8, icon: '💥',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Onda Distruttiva',       en: 'Destructive Wave' } },
+            // ---- 9° Livello ----
+            { id: 'meteorSwarm',       level: 9, icon: '☄️',  sides: 6,  qty: 20, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Sciame di Meteoriti',    en: 'Meteor Swarm' } },
+            { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } },
+            { id: 'psychicScream',     level: 9, icon: '🧠',  sides: 6,  qty: 14, mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Urlo Psichico',          en: 'Psychic Scream' } }
+        ];
+
+        // Fonde i nomi localizzati di SPELLS dentro I18N.en/it con la chiave
+        // 'spell_<id>'. Eseguito una sola volta al boot, prima di applyI18n().
+        // Vantaggio: i nomi restano insieme al dato meccanico (sides, qty, mod,
+        // effect), evitando di duplicarli manualmente in due punti. applyI18n()
+        // non subisce modifiche.
+        function seedSpellI18n() {
+            for (const s of SPELLS) {
+                const key = 'spell_' + s.id;
+                if (I18N.en) I18N.en[key] = s.name.en;
+                if (I18N.it) I18N.it[key] = s.name.it;
+            }
+        }
+
+        // Genera dinamicamente le sezioni "Trucchetti".."9° Livello" e le
+        // relative .preset-card dentro #overlayMagiaPanel, leggendo da SPELLS.
+        // Sostituisce le 15 card scritte a mano in HTML con una pipeline
+        // dati→DOM, scalabile a centinaia di voci. Le chiavi i18n delle
+        // sezioni (sectionLevelN, sectionCantrips) e dei nomi spell_<id>
+        // sono popolate in I18N (statiche) + seedSpellI18n() (dinamiche).
+        // I livelli sono ordinati 0→9; le sezioni vuote (zero incantesimi
+        // a quel livello) sono saltate silenziosamente.
+        function renderSpellPresets() {
+            const panel = document.getElementById('overlayMagiaPanel');
+            if (!panel) return;
+            const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            const SECTION_KEY = function(lvl) {
+                return lvl === 0 ? 'sectionCantrips' : 'sectionLevel' + lvl;
+            };
+            // Costruisce la formula leggibile (es. "3d4+3", "1d8+mod").
+            // Coerente con le card originali.
+            const formatFormula = function(s) {
+                let out = s.qty + 'd' + s.sides;
+                if (s.mod === null) out += '+mod';
+                else if (s.mod > 0) out += '+' + s.mod;
+                else if (s.mod < 0) out += s.mod;
+                return out;
+            };
+            for (const lvl of LEVELS) {
+                const list = SPELLS.filter(function(s) { return s.level === lvl; });
+                if (list.length === 0) continue;
+                // Header di sezione
+                const label = document.createElement('div');
+                label.className = 'preset-section-label';
+                label.setAttribute('data-i18n', SECTION_KEY(lvl));
+                panel.appendChild(label);
+                // Grid di card
+                const grid = document.createElement('div');
+                grid.className = 'preset-grid';
+                for (const s of list) {
+                    const card = document.createElement('div');
+                    card.className = 'preset-card';
+                    // onclick preserva la firma di rollPreset(sides, qty, mod, useGlobal, effect).
+                    // mod null + useGlobal true → signature corretta per cure/armi.
+                    // mod numerico (anche 0) + useGlobal false → mod congelato (es. Palla di Fuoco).
+                    const modVal = (s.mod === null) ? 'null' : s.mod;
+                    const useGlobal = s.useGlobalMod ? 'true' : 'false';
+                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, ${modVal}, ${useGlobal}, '${s.effect}')`);
+                    // Struttura interna identica alle card scritte a mano:
+                    // icona + nome + formula. Il nome passa per data-i18n +
+                    // applyI18n() (chiave 'spell_<id>' popolata da seedSpellI18n).
+                    card.innerHTML =
+                        `<span class="p-icon">${s.icon}</span>` +
+                        `<span class="p-name" data-i18n="spell_${s.id}">${s.name.en}</span>` +
+                        `<span class="p-formula">${formatFormula(s)}</span>`;
+                    grid.appendChild(card);
+                }
+                panel.appendChild(grid);
+            }
+        }
+
+        // Filtra le card in #overlayMagiaPanel per nome (lingua corrente).
+        // Listener 'input' sul campo di ricerca: hide/show delle singole card
+        // + hide dell'intera sezione (.preset-section-label + .preset-grid)
+        // se la sezione resta vuota dopo il filtro. Case-insensitive,
+        // substring match, con normalizzazione dei diacritici. Funziona anche
+        // dopo un cambio lingua, perché ricalcola il nome tradotto corrente
+        // al momento del filtro.
+        function setupSpellSearch() {
+            const input = document.getElementById('spellSearch');
+            const panel = document.getElementById('overlayMagiaPanel');
+            if (!input || !panel) return;
+            const empty = document.getElementById('spellSearchEmpty');
+            // Normalizza: lowercase + rimozione diacritici (NFD + strip
+            // combining marks). Così "fuoco" matcha anche "Fuoco" e "fùoco".
+            const norm = function(s) {
+                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+            };
+            const apply = function() {
+                const q = norm(input.value.trim());
+                const labels = panel.querySelectorAll('.preset-section-label');
+                const grids  = panel.querySelectorAll('.preset-grid');
+                // Reset visibility prima del filtro
+                labels.forEach(function(el){ el.style.display = ''; });
+                grids.forEach(function(el){ el.style.display = ''; });
+                // Filtra le singole card
+                const cards = panel.querySelectorAll('.preset-card');
+                let visibleCount = 0;
+                cards.forEach(function(card) {
+                    const nameEl = card.querySelector('.p-name');
+                    const key = nameEl && nameEl.getAttribute('data-i18n');
+                    // Legge sia la traduzione corrente sia il fallback inglese
+                    // (impostato come textContent iniziale in renderSpellPresets).
+                    const localized = key ? t(key) : '';
+                    const enFallback = nameEl ? nameEl.textContent : '';
+                    const hay = norm(localized) + ' ' + norm(enFallback);
+                    const visible = q === '' || hay.indexOf(q) !== -1;
+                    card.style.display = visible ? '' : 'none';
+                    if (visible) visibleCount++;
+                });
+                // Nascondi le sezioni la cui grid è interamente nascosta.
+                // Label e grid sono appaiati in ordine di inserimento da
+                // renderSpellPresets(), quindi accoppiamo per indice.
+                for (let i = 0; i < labels.length && i < grids.length; i++) {
+                    const cards2 = grids[i].querySelectorAll('.preset-card');
+                    let any = false;
+                    for (const c of cards2) {
+                        if (c.style.display !== 'none') { any = true; break; }
+                    }
+                    labels[i].style.display = any ? '' : 'none';
+                    grids[i].style.display  = any ? '' : 'none';
+                }
+                // Stato vuoto globale
+                if (empty) empty.style.display = (visibleCount === 0 && q !== '') ? '' : 'none';
+            };
+            input.addEventListener('input', apply);
+        }
 
         const I18N_STORAGE_KEY = 'golden-dice-lang';
         let currentLang = (function() {
@@ -1274,6 +1580,12 @@
             // Aggiorna gli attributi marcati con data-i18n-<nome> (es. data-i18n-aria-label)
             document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
                 el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label')));
+            });
+            // Aggiorna il placeholder localizzato (data-i18n-placeholder).
+            // Usato dal campo di ricerca incantesimi; stesso pattern del
+            // data-i18n-aria-label, attributo-only.
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+                el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
             });
             // Aggiorna il titolo della pagina (tab del browser)
             document.title = t('appTitle');
@@ -1466,6 +1778,45 @@
                 stops: ['#fff4e0', '#e0b184', '#a06a3c', '#3c2410'],           // bronzo/cuoio
                 anim: 'critGlow 0.6s ease-in-out infinite alternate',
                 particles: { symbols: ['💨','✨','🎯'], count: 10, dist: [40, 70], spread: 'full' }
+            },
+            // --- Estensione: tipi di danno aggiunti per coprire l'SRD 5.1 ---
+            // poison (veleno) — verde acido intenso, palette affine ad acid ma
+            // più cupa e velenosa; riusa lo stesso pattern cromatico (verdi che
+            // degradano al nero) ma con simboli più "tossici".
+            poison: {
+                color: '#7cff2a', edge: '#2a5a0a', glows: [0.6, 0.3],
+                stops: ['#eaffd0', '#a4f060', '#3e9a14', '#0a2a04'],           // metallo avvelenato
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['☠️','🐍','🟢','💚'], count: 12, dist: [50, 85], spread: 'down' },
+                fx: { c1: '#ccff99', c2: '#66dd33', c3: '#22880a', smoke: 'rgba(80,160,40,0.45)' }
+            },
+            // necrotic (necrotico) — viola cupo/nero, riusa l'estetica cupa
+            // di `inflict` ma con un sentore più "morte arcanica"; simboli
+            // legati a scheletri e teschi.
+            necrotic: {
+                color: '#8a3a8a', edge: '#2a0a2a', glows: [0.6, 0.3],
+                stops: ['#f4d8f4', '#c08ac0', '#6a2a6a', '#1a061a'],           // metallo necrotico
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['💀','☠️','🖤','✨'], count: 12, dist: [50, 90], spread: 'full' }
+            },
+            // psychic (psichico) — magenta/rosa brillante, più caldo di force
+            // e con simboli legati a mente e pensiero. Animazione reuse critGlow
+            // (le animazioni bespoke richiedono keyframes CSS aggiuntive: meglio
+            // restare sul preesistente critGlow per non dover toccare il CSS).
+            psychic: {
+                color: '#ff3aa0', edge: '#7a105a', glows: [0.7, 0.4],
+                stops: ['#ffe4f4', '#ff8acb', '#d6268a', '#4a0a32'],           // metallo psichico
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['🧠','💭','💜','✨'], count: 12, dist: [55, 90], spread: 'full' }
+            },
+            // radiant (radioso) — oro solare brillante, affine a `guiding` ma
+            // ancora più caldo e "luminoso". Riusa la palette per coerenza
+            // visiva con i tiri di luce/divini già presenti.
+            radiant: {
+                color: '#ffd040', edge: '#8a6010', glows: [0.8, 0.45],
+                stops: ['#fffbe0', '#ffe890', '#ffba30', '#6a4810'],           // metallo solare
+                anim: 'critGlow 0.6s ease-in-out infinite alternate',
+                particles: { symbols: ['☀️','✨','🌟','💛'], count: 14, dist: [60, 100], spread: 'full' }
             }
         };
 
@@ -2314,6 +2665,14 @@
         // attiva l'interazione al tap sul titolo, applica la lingua corrente.
         initEffectStyles();
         initTitleTapBurst();
+        // Genera dinamicamente le card incantesimi dentro #overlayMagiaPanel
+        // (vedi renderSpellPresets). seedSpellI18n() PRIMA di applyI18n():
+        // le chiavi 'spell_<id>' devono esistere in I18N quando applyI18n()
+        // le cerca nei data-i18n delle card. renderSpellPresets dopo
+        // seedSpellI18n e PRIMA di setupSpellSearch (che usa i node generati).
+        seedSpellI18n();
+        renderSpellPresets();
+        setupSpellSearch();
         // Rendi il #diceDisplay (il 160×160 centrale) un'azione "ripeti ultimo
         // tiro" / "tira D20" (alla prima apertura). Niente during-isRolling:
         // se l'utente clicca mentre un'animazione è in corso, il guard interno
