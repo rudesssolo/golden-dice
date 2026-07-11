@@ -114,9 +114,27 @@
             0%   { filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.5)); }
             100% { filter: drop-shadow(0 0 24px rgba(255, 230, 128, 0.9)); }
         }
+        /* Accento sulle lettere d / n / D: alone leggermente più caldo della
+           media, in fase con la pulsazione globale titleGlow (3s alternate).
+           text-shadow (non filter) per non interferire con il gradient-clip
+           del titolo. pointer-events:none per non disturbare le scintille al
+           tap gestite da initTitleTapBurst() sul <h1>. */
+        .title-text .title-accent {
+            display: inline-block;
+            position: relative;
+            pointer-events: none;
+            animation: titleAccentGlow 3s ease-in-out infinite alternate;
+        }
+        @keyframes titleAccentGlow {
+            0%   { text-shadow: 0 0 3px rgba(255, 215,   0, 0.55),
+                              0 0 6px rgba(255, 215,   0, 0.30); }
+            100% { text-shadow: 0 0 6px rgba(255, 240, 160, 0.95),
+                              0 0 14px rgba(255, 230, 128, 0.70); }
+        }
 
         @media (prefers-reduced-motion: reduce) {
             .title-text { animation: none; }
+            .title-text .title-accent { animation: none; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
@@ -884,7 +902,7 @@
     </svg>
 
     <header>
-        <h1><span class="title-text" data-i18n="appTitle">Golden Dice</span></h1>
+        <h1><span class="title-text" data-i18n="appTitle">Gol<span class="title-accent">d</span>e<span class="title-accent">n</span> <span class="title-accent">D</span>ice</span></h1>
         <button class="settings-icon" onclick="toggleSettings()" aria-label="Settings" data-i18n-aria-label="settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
     </header>
 
@@ -1217,10 +1235,37 @@
             return s.replace(/\{(\d+)\}/g, function(_, i) { return args[+i] != null ? args[+i] : ''; });
         }
 
+        // Costruisce il markup del titolo avvolgendo le lettere "d", "n", "D"
+        // (che compongono "dnd", mnemonico di Dungeons & Dragons) negli span
+        // .title-accent. Usato sia al primo render sia ad ogni cambio lingua
+        // da applyI18n() — il testo è identico in EN e IT, ma la pipeline
+        // i18n resta l'unico punto che aggiorna il titolo.
+        // Importante: i replace vanno fatti sul testo "pulito" usando
+        // placeholder (caratteri \u0001 invisibili e non-ASCII) per evitare
+        // che le sostituzioni successive mangino le lettere dentro l'HTML
+        // già iniettato (es. "class" contiene "d" e "s", "span" contiene "n").
+        function buildAppTitleHTML() {
+            const raw = t('appTitle');
+            const marked = raw
+                .replace(/D/g, '\u0001D\u0001')
+                .replace(/d/g, '\u0001d\u0001')
+                .replace(/n/g, '\u0001n\u0001');
+            return marked
+                .replace(/\u0001D\u0001/g, '<span class="title-accent">D</span>')
+                .replace(/\u0001d\u0001/g, '<span class="title-accent">d</span>')
+                .replace(/\u0001n\u0001/g, '<span class="title-accent">n</span>');
+        }
+
         function applyI18n() {
             // Aggiorna tutti gli elementi marcati con data-i18n
             document.querySelectorAll('[data-i18n]').forEach(function(el) {
-                el.textContent = t(el.getAttribute('data-i18n'));
+                // Il titolo va ricostruito con innerHTML per preservare gli
+                // span .title-accent (textContent li cancellerebbe).
+                if (el.classList.contains('title-text')) {
+                    el.innerHTML = buildAppTitleHTML();
+                } else {
+                    el.textContent = t(el.getAttribute('data-i18n'));
+                }
             });
             // Aggiorna gli attributi marcati con data-i18n-<nome> (es. data-i18n-aria-label)
             document.querySelectorAll('[data-i18n-aria-label]').forEach(function(el) {
