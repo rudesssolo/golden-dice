@@ -135,6 +135,7 @@
         @media (prefers-reduced-motion: reduce) {
             .title-text { animation: none; }
             .title-text .title-accent { animation: none; }
+            .dice-display:active { transform: none; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
         .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
@@ -142,7 +143,10 @@
             width: 160px; height: 160px; margin: 0 auto 10px;
             display: flex; align-items: center; justify-content: center;
             position: relative; transition: transform 0.1s;
+            cursor: pointer; /* ripeti ultimo tiro (o D20 all'apertura) */
         }
+        .dice-display:active { transform: scale(0.96); }
+        .dice-display:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
         /* --- SVG del dado: struttura condivisa (display singolo, multi, split) ---
            Ogni dado è composto da tre layer, emessi da dieSVGInner() nel JS:
            .die-base  = forma metallica (gradient oro, o metallo tinto per effetto)
@@ -907,7 +911,7 @@
     </header>
 
     <div class="result-area">
-        <div class="dice-display" id="diceDisplay">
+        <div class="dice-display" id="diceDisplay" role="button" tabindex="0" aria-label="Roll dice (repeat last roll, or D20 on first tap)">
             <!-- Struttura a 3 layer identica a quella emessa da dieSVGInner() -->
             <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
             <span class="dice-number" id="diceNumber">?</span>
@@ -1305,6 +1309,14 @@
         const modifierInput = document.getElementById('modifier');
         let isRolling = false;
         let currentQty = 1;
+        // Stato dell'ultimo tiro effettuato, usato per il "ripeti ultimo tiro"
+        // attivato dal click sul #diceDisplay. null = nessun tiro precedente
+        // (tipico solo all'apertura, prima del primo roll). Due forme possibili:
+        //   { kind: 'dice', sides, qty,  mod,    effect }   → rollDice()
+        //   { kind: 'd20', mode,           effect }          → rollD20Pair()
+        // mod/qty = null significa "usa il valore globale corrente" (identico al
+        // comportamento di rollDice() e dei preset con useGlobal=true).
+        let lastRoll = null;
 
         // --- Costanti condivise (prima duplicate in più punti del file) ---
 
@@ -1619,6 +1631,7 @@
                         label.textContent = lbl;
                         spawnParticles(sides, roll);
                         addHistory(sides, roll, mod, total);
+                        lastRoll = { kind: 'dice', sides, qty, mod, effect: effect || '' };
                         setTimeout(() => { isRolling = false; }, LOCK_MS);
                     }
                 }, tickMs);
@@ -1763,6 +1776,7 @@
                         label.textContent = lbl;
                         spawnParticles(20, picked, winnerEl);
                         addHistory(-20, picked, mod, total, `[${r1},${r2}]`);
+                        lastRoll = { kind: 'd20', mode, effect: effect || '' };
 
                         // Restore normal display
                         setTimeout(() => {
@@ -2276,6 +2290,25 @@
         // attiva l'interazione al tap sul titolo, applica la lingua corrente.
         initEffectStyles();
         initTitleTapBurst();
+        // Rendi il #diceDisplay (il 160×160 centrale) un'azione "ripeti ultimo
+        // tiro" / "tira D20" (alla prima apertura). Niente during-isRolling:
+        // se l'utente clicca mentre un'animazione è in corso, il guard interno
+        // di rollDice()/rollD20Pair() scarta la richiesta. Anche tastiera
+        // (Enter/Space) per non escludere gli utenti che non hanno mouse.
+        function rerollOrInitial() {
+            if (isRolling) return;
+            if (lastRoll) {
+                const r = lastRoll;
+                if (r.kind === 'dice') rollDice(r.sides, r.qty, r.mod, r.effect);
+                else if (r.kind === 'd20') rollD20Pair(r.mode, r.effect);
+            } else {
+                rollDice(20);
+            }
+        }
+        display.addEventListener('click', rerollOrInitial);
+        display.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rerollOrInitial(); }
+        });
         applyI18n();
         makePresetCardsAccessible();
 
