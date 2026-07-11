@@ -1323,18 +1323,18 @@
         const SPELLS = [
             // ---- Trucchetti (0) ----
             // Già presenti (mantenuti per compat con i 15 originali):
-            { id: 'fireBolt',          level: 0, icon: '🔥',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Dardo di Fuoco',         en: 'Fire Bolt' } },
-            { id: 'rayOfFrost',        level: 0, icon: '❄️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Raggio di Gelo',         en: 'Ray of Frost' } },
+            { id: 'fireBolt',          level: 0, icon: '🔥',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Dardo Di Fuoco',         en: 'Fire Bolt' } },
+            { id: 'rayOfFrost',        level: 0, icon: '❄️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Raggio Di Gelo',         en: 'Ray of Frost' } },
             { id: 'acidSplash',        level: 0, icon: '🧪',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Fiotto Acido',           en: 'Acid Splash' } },
             { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'eldritch',  name: { it: 'Deflagrazione Occulta',  en: 'Eldritch Blast' } },
             // Nuovi trucchetti SRD 5.1:
-            { id: 'chillTouch',        level: 0, icon: '🤚',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Raggelante',       en: 'Chill Touch' } },
+            { id: 'chillTouch',        level: 0, icon: '🤚',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Gelido',           en: 'Chill Touch' } },
             { id: 'poisonSpray',       level: 0, icon: '🧴',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Spruzzo Velenoso',       en: 'Poison Spray' } },
             { id: 'sacredFlame',       level: 0, icon: '🕯️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Fiamma Sacra',           en: 'Sacred Flame' } },
-            { id: 'shockingGrasp',     level: 0, icon: '⚡',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Presa Folgorante',       en: 'Shocking Grasp' } },
-            { id: 'swordBurst',        level: 0, icon: '⚔️',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'force',     name: { it: 'Esplosione di Lame',     en: 'Sword Burst' } },
-            { id: 'tollTheDead',       level: 0, icon: '🔔',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rintocco dei Morti',     en: 'Toll the Dead' } },
-            { id: 'viciousMockery',    level: 0, icon: '🗯️',  sides: 4,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Derisione Crudele',      en: 'Vicious Mockery' } },
+            { id: 'shockingGrasp',     level: 0, icon: '⚡',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Stretta Folgorante',     en: 'Shocking Grasp' } },
+            { id: 'swordBurst',        level: 0, icon: '⚔️',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'force',     name: { it: 'Esplosione Di Spade',    en: 'Sword Burst' } },
+            { id: 'tollTheDead',       level: 0, icon: '🔔',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rintocco Di Morte',      en: 'Toll the Dead' } },
+            { id: 'viciousMockery',    level: 0, icon: '🗯️',  sides: 4,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Beffa Crudele',          en: 'Vicious Mockery' } },
             // ---- 1° Livello ----
             // Già presenti:
             { id: 'magicMissile',      level: 1, icon: '🪄',  sides: 4,  qty: 3, mod: 3,    useGlobalMod: false, effect: 'force',     name: { it: 'Dardo Incantato',        en: 'Magic Missile' } },
@@ -1344,61 +1344,61 @@
             { id: 'inflictWounds',     level: 1, icon: '💀',  sides: 10, qty: 3, mod: 0,    useGlobalMod: false, effect: 'inflict',   name: { it: 'Infliggi Ferite',        en: 'Inflict Wounds' } },
             { id: 'thunderwave',       level: 1, icon: '〰️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'thunder',   name: { it: 'Onda Tonante',           en: 'Thunderwave' } },
             // Nuovi 1° livello SRD 5.1:
-            { id: 'healingWord',       level: 1, icon: '💗',  sides: 4,  qty: 1, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Parola di Guarigione',   en: 'Healing Word' } },
-            { id: 'rayOfSickness',     level: 1, icon: '🤢',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Raggio di Malattia',     en: 'Ray of Sickness' } },
-            { id: 'witchBolt',         level: 1, icon: '⚡',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Dardo della Strega',     en: 'Witch Bolt' } },
+            { id: 'healingWord',       level: 1, icon: '💗',  sides: 4,  qty: 1, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Parola Guaritrice',      en: 'Healing Word' } },
+            { id: 'rayOfSickness',     level: 1, icon: '🤢',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Raggio Di Malattia',     en: 'Ray of Sickness' } },
+            { id: 'witchBolt',         level: 1, icon: '⚡',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Dardo Stregato',         en: 'Witch Bolt' } },
             // ---- 2° Livello ----
             // Già presenti:
             { id: 'shatter',           level: 2, icon: '💎',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'shatter',   name: { it: 'Frantumare',             en: 'Shatter' } },
             { id: 'spiritualWeapon',   level: 2, icon: '👻',  sides: 8,  qty: 1, mod: null, useGlobalMod: true,  effect: 'spiritual', name: { it: 'Arma Spirituale',        en: 'Spiritual Weapon' } },
             // Nuovi 2° livello SRD 5.1:
-            { id: 'acidArrow',         level: 2, icon: '🟢',  sides: 4,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Freccia Acida',          en: 'Acid Arrow' } },
-            { id: 'heatMetal',         level: 2, icon: '🔥',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Metallo Rovente',        en: 'Heat Metal' } },
-            { id: 'scorchingRay',      level: 2, icon: '☀️',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Raggio Bruciante',       en: 'Scorching Ray' } },
+            { id: 'acidArrow',         level: 2, icon: '🟢',  sides: 4,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Freccia Acida Di Melf',  en: 'Acid Arrow' } },
+            { id: 'heatMetal',         level: 2, icon: '🔥',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Riscaldare Il Metallo',  en: 'Heat Metal' } },
+            { id: 'scorchingRay',      level: 2, icon: '☀️',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Raggio Rovente',         en: 'Scorching Ray' } },
             // ---- 3° Livello ----
             // Già presenti:
-            { id: 'fireball',          level: 3, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fireball',  name: { it: 'Palla di Fuoco',         en: 'Fireball' } },
+            { id: 'fireball',          level: 3, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fireball',  name: { it: 'Palla Di Fuoco',         en: 'Fireball' } },
             { id: 'lightningBolt',     level: 3, icon: '⚡',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Fulmine',                en: 'Lightning Bolt' } },
             // Nuovi 3° livello SRD 5.1:
-            { id: 'spiritGuardians',   level: 3, icon: '👼',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Spiriti Guardiani',      en: 'Spirit Guardians' } },
+            { id: 'spiritGuardians',   level: 3, icon: '👼',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Guardiani Spirituali',   en: 'Spirit Guardians' } },
             { id: 'vampiricTouch',     level: 3, icon: '🩸',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Vampirico',        en: 'Vampiric Touch' } },
             { id: 'lightningArrow',    level: 3, icon: '🏹',  sides: 8,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Freccia Fulminante',     en: 'Lightning Arrow' } },
-            { id: 'blindingSmite',     level: 3, icon: '✨',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Castigo Accecante',      en: 'Blinding Smite' } },
-            { id: 'staggeringSmite',   level: 3, icon: '🌀',  sides: 6,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Castigo Barcollante',    en: 'Staggering Smite' } },
+            { id: 'blindingSmite',     level: 3, icon: '✨',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Punizione Accecante',    en: 'Blinding Smite' } },
+            { id: 'staggeringSmite',   level: 3, icon: '🌀',  sides: 6,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Punizione Sconcertante', en: 'Staggering Smite' } },
             // ---- 4° Livello ----
-            { id: 'blight',            level: 4, icon: '🥀',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rovina',                 en: 'Blight' } },
-            { id: 'wallOfFire',        level: 4, icon: '🔥',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Muro di Fuoco',          en: 'Wall of Fire' } },
-            { id: 'iceStorm',          level: 4, icon: '🧊',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Tempesta di Ghiaccio',   en: 'Ice Storm' } },
-            { id: 'fireShield',        level: 4, icon: '🛡️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Scudo di Fuoco',         en: 'Fire Shield' } },
-            { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri',         en: 'Black Tentacles' } },
+            { id: 'blight',            level: 4, icon: '🥀',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Deperimento',            en: 'Blight' } },
+            { id: 'wallOfFire',        level: 4, icon: '🔥',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Muro Di Fuoco',          en: 'Wall of Fire' } },
+            { id: 'iceStorm',          level: 4, icon: '🧊',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Tempesta Di Ghiaccio',   en: 'Ice Storm' } },
+            { id: 'fireShield',        level: 4, icon: '🛡️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Scudo Di Fuoco',         en: 'Fire Shield' } },
+            { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri Di Evard',en: 'Black Tentacles' } },
             // ---- 5° Livello ----
             // Già presenti:
-            { id: 'coneOfCold',        level: 5, icon: '❄️',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Cono di Gelo',           en: 'Cone of Cold' } },
+            { id: 'coneOfCold',        level: 5, icon: '❄️',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Cono Di Freddo',         en: 'Cone of Cold' } },
             // Nuovi 5° livello SRD 5.1:
             { id: 'cloudkill',         level: 5, icon: '☁️',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Nube Mortale',           en: 'Cloudkill' } },
-            { id: 'flameStrike',       level: 5, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Colpo di Fiamma',        en: 'Flame Strike' } },
-            { id: 'massCureWounds',    level: 5, icon: '💖',  sides: 8,  qty: 3, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Massima Cura Ferite',    en: 'Mass Cure Wounds' } },
+            { id: 'flameStrike',       level: 5, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Colpo Infuocato',        en: 'Flame Strike' } },
+            { id: 'massCureWounds',    level: 5, icon: '💖',  sides: 8,  qty: 3, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Cura Ferite Di Massa',   en: 'Mass Cure Wounds' } },
             { id: 'holyWeapon',        level: 5, icon: '🗡️',  sides: 8,  qty: 2, mod: null, useGlobalMod: true,  effect: 'radiant',   name: { it: 'Arma Sacra',             en: 'Holy Weapon' } },
             // ---- 6° Livello ----
-            { id: 'chainLightning',    level: 6, icon: '⚡',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'lightning', name: { it: 'Fulmine a Catena',       en: 'Chain Lightning' } },
-            { id: 'circleOfDeath',     level: 6, icon: '☠️',  sides: 6,  qty: 8,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Cerchio della Morte',    en: 'Circle of Death' } },
+            { id: 'chainLightning',    level: 6, icon: '⚡',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'lightning', name: { it: 'Catena Di Fulmini',      en: 'Chain Lightning' } },
+            { id: 'circleOfDeath',     level: 6, icon: '☠️',  sides: 6,  qty: 8,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Cerchio Di Morte',       en: 'Circle of Death' } },
             { id: 'harm',              level: 6, icon: '💔',  sides: 6,  qty: 14, mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Ferire',                 en: 'Harm' } },
-            { id: 'wallOfIce',         level: 6, icon: '🧱',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'cold',      name: { it: 'Muro di Ghiaccio',       en: 'Wall of Ice' } },
+            { id: 'wallOfIce',         level: 6, icon: '🧱',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'cold',      name: { it: 'Muro Di Ghiaccio',       en: 'Wall of Ice' } },
             { id: 'disintegrate',      level: 6, icon: '🌫️',  sides: 6,  qty: 10, mod: 40,  useGlobalMod: false, effect: 'force',     name: { it: 'Disintegrazione',        en: 'Disintegrate' } },
-            { id: 'bladeBarrier',      level: 6, icon: '🗡️',  sides: 10, qty: 6,  mod: 0,   useGlobalMod: false, effect: 'melee-hit', name: { it: 'Barriera di Lame',       en: 'Blade Barrier' } },
-            { id: 'eyebite',           level: 6, icon: '👁️',  sides: 6,  qty: 6,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Sguardo Malefico',       en: 'Eyebite' } },
+            { id: 'bladeBarrier',      level: 6, icon: '🗡️',  sides: 10, qty: 6,  mod: 0,   useGlobalMod: false, effect: 'melee-hit', name: { it: 'Barriera Di Lame',       en: 'Blade Barrier' } },
+            { id: 'eyebite',           level: 6, icon: '👁️',  sides: 6,  qty: 6,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Sguardo Penetrante',     en: 'Eyebite' } },
             // ---- 7° Livello ----
-            { id: 'fireStorm',         level: 7, icon: '🔥',  sides: 10, qty: 14, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Tempesta di Fuoco',      en: 'Fire Storm' } },
-            { id: 'mordenkainenSword', level: 7, icon: '🗡️',  sides: 12, qty: 3,  mod: 0,   useGlobalMod: false, effect: 'force',     name: { it: 'Spada di Mordenkainen',  en: "Mordenkainen's Sword" } },
-            { id: 'crownOfStars',      level: 7, icon: '⭐',  sides: 12, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Corona di Stelle',       en: 'Crown of Stars' } },
-            { id: 'fingerOfDeath',     level: 7, icon: '💀',  sides: 8,  qty: 7,  mod: 30,  useGlobalMod: false, effect: 'necrotic',  name: { it: 'Dito della Morte',       en: 'Finger of Death' } },
+            { id: 'fireStorm',         level: 7, icon: '🔥',  sides: 10, qty: 14, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Tempesta Di Fuoco',      en: 'Fire Storm' } },
+            { id: 'mordenkainenSword', level: 7, icon: '🗡️',  sides: 12, qty: 3,  mod: 0,   useGlobalMod: false, effect: 'force',     name: { it: 'Spada Di Mordenkainen',  en: "Mordenkainen's Sword" } },
+            { id: 'crownOfStars',      level: 7, icon: '⭐',  sides: 12, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Corona Di Stelle',       en: 'Crown of Stars' } },
+            { id: 'fingerOfDeath',     level: 7, icon: '💀',  sides: 8,  qty: 7,  mod: 30,  useGlobalMod: false, effect: 'necrotic',  name: { it: 'Dito Della Morte',       en: 'Finger of Death' } },
             // ---- 8° Livello ----
-            { id: 'incendiaryCloud',   level: 8, icon: '☁️',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Nube Incendiata',        en: 'Incendiary Cloud' } },
+            { id: 'incendiaryCloud',   level: 8, icon: '☁️',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Nube Incendiaria',       en: 'Incendiary Cloud' } },
             { id: 'sunburst',          level: 8, icon: '☀️',  sides: 6,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Esplosione Solare',      en: 'Sunburst' } },
             { id: 'horridWilting',     level: 8, icon: '🫠',  sides: 8,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Avvizzimento Orrido',    en: 'Horrid Wilting' } },
             { id: 'destructiveWave',   level: 8, icon: '💥',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Onda Distruttiva',       en: 'Destructive Wave' } },
             // ---- 9° Livello ----
-            { id: 'meteorSwarm',       level: 9, icon: '☄️',  sides: 6,  qty: 20, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Sciame di Meteoriti',    en: 'Meteor Swarm' } },
+            { id: 'meteorSwarm',       level: 9, icon: '☄️',  sides: 6,  qty: 20, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Sciame Di Meteore',      en: 'Meteor Swarm' } },
             { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } },
             { id: 'psychicScream',     level: 9, icon: '🧠',  sides: 6,  qty: 14, mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Urlo Psichico',          en: 'Psychic Scream' } }
         ];
