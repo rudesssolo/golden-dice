@@ -1918,8 +1918,14 @@
 
         // setupFavClickHandler() — un singolo listener globale (event
         // delegation) cattura tutti i click su .p-fav da qualsiasi pannello.
-        // stopPropagation impedisce il trigger del rollPreset della card.
-        // Identifica kind (spell/weapon) dal prefisso del data-i18n di .p-name.
+        // IMPORTANTE: usa la fase di CAPTURE (terzo parametro true), non
+        // bubble. Le .preset-card hanno un attributo HTML onclick="rollPreset(...)"
+        // che viene eseguito durante il bubble. Se ascoltassimo in bubble anche
+        // noi, l'evento raggiungerebbe la card PRIMA di noi e rollPreset
+        // partirebbe nonostante stopPropagation. Con capture, il nostro
+        // listener viene chiamato PRIMA che l'evento arrivi alla card in
+        // bubble, e stopPropagation ferma l'evento sul nascere.
+        // Vedi TEST_13 in /tmp/fav-test.js per il test di regressione.
         function setupFavClickHandler() {
             document.addEventListener('click', function(e) {
                 const btn = e.target.closest('.p-fav');
@@ -1950,7 +1956,7 @@
                 if (typeof showToast === 'function') {
                     showToast(t(wasAdded ? 'favAdded' : 'favRemoved'));
                 }
-            });
+            }, true);  // CAPTURE phase: vedi commento sopra
         }
 
         // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
