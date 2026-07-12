@@ -2046,7 +2046,13 @@
                     card.innerHTML =
                         `<button class="p-fav" type="button" aria-label="Toggle favorite">★</button>` +
                         `<span class="${iconClass}">${s.icon}</span>` +
-                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${s.id}</span>` +
+                        // Fallback testuale = nome tradotto (via t()), non l'id
+                        // ASCII. applyI18n() chiamato dopo il render popola
+                        // anche i data-i18n-placeholder (tipo danno) che hanno
+                        // fallback vuoto. Senza queste due accortezze le card
+                        // del pannello Preferiti mostrerebbero "longsword"/
+                        // "glaive" invece dei nomi localizzati corretti.
+                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${t(idPrefix + s.id)}</span>` +
                         `<span class="p-formula">${formula}</span>` +
                         `<span class="p-damage" data-i18n="${dmgKey}"></span>`;
                 }
@@ -2055,6 +2061,13 @@
             panel.appendChild(grid);
             // Popola ☆/★ sulle nuove card.
             updateFavoriteUI();
+            // Popola i data-i18n delle nuove card (nome, tipo danno).
+            // applyI18n è idempotente e sicura da chiamare più volte:
+            // itera su tutti i [data-i18n] del DOM. Necessaria perché
+            // il fallback testuale del nome (ora via t() per le armi)
+            // è già localizzato, ma il tipo danno ha fallback vuoto e
+            // viene popolato solo qui. Stesso pattern di clearHistory().
+            if (typeof applyI18n === 'function') applyI18n();
         }
 
         // setupFavTabs() — listener click sui tab interni Preferiti.
