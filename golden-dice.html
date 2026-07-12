@@ -569,7 +569,14 @@
             60%  { transform: rotate(35deg) translate(90px, 40px); opacity: 1; }
             100% { transform: rotate(35deg) translate(180px, 80px); opacity: 0; }
         }
-        .quick-roll { width:min(340px,90vw); margin:4px auto; display:flex; gap:8px; padding:0 8px; }
+        /* Spazi verticali simmetrici sopra/sotto .quick-roll rispetto alle
+           righe adiacenti (.modifier-area sopra, .history sotto).
+           .history ha margin-top:10px, quindi per avere 10px di spazio
+           sotto quick-roll serve margin-bottom:0 (lo spazio totale sotto
+           è 0 + 10 di history = 10). Per avere 10px sopra, margin-top:10
+           (uguale al sotto). Risultato: vantaggio/svantaggio centrati
+           verticalmente tra la riga Mod e la history. */
+        .quick-roll { width:min(360px,90vw); margin:10px auto 0; display:flex; gap:8px; padding:0 8px; }
         .quick-btn {
             flex:1; padding:12px 8px; border-radius:14px;
             border:2px solid rgba(255,255,255,0.1); background:var(--surface);
@@ -598,9 +605,19 @@
         }
         .modifier-area {
             width: min(360px, 90vw); margin: 0 auto;
-            display: flex; align-items: center; justify-content: center;
-            gap: 10px; padding: 0 8px;
-            flex-wrap: wrap;
+            display: grid;
+            /* 3 colonne: ×1 (1fr) | gruppo mod (auto) | ⭐ (1fr).
+               Le colonne 1fr si espandono per riempire lo spazio, quella
+               centrale auto si adatta al contenuto (± input ±).
+               Risultato: ×1 parte dal bordo sinistro e ⭐ arriva al bordo
+               destro della riga Mod, allineati con Vantaggio e Svantaggio
+               (stesso width/padding di .quick-roll). Su viewport stretti
+               il grid va a capo se serve, mantenendo il gruppo mod
+               adiacente. */
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            column-gap: 8px;
+            padding: 0 8px;
         }
         .modifier-area label { font-size:0.8rem; color:var(--text-dim); letter-spacing:1px; }
         .modifier-area input {
@@ -609,9 +626,28 @@
             border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
             background: var(--surface); color: var(--gold); outline: none;
         }
+        /* L'input del modificatore è readonly e mostra il + davanti ai
+           positivi. cursor:default evita il cursore "I" che suggerirebbe
+           editabilità, e user-select:none impedisce di selezionare/copiare
+           il valore. -webkit-appearance:none azzera lo stile grigio che
+           alcuni browser applicano automaticamente agli input readonly. */
+        .modifier-area input[readonly] {
+            cursor: default;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
         .modifier-area input:focus { border-color: var(--gold); }
         .qty-btn {
-            width: 55px; text-align: center;
+            /* Nel grid .modifier-area, ×1 occupa la 1ª colonna (1fr) e si
+               espande per riempire la metà sinistra della riga. Togliamo
+               la larghezza fissa di 55px e mettiamo width:100% + box-sizing
+               per riempire la cella. text-align:center mantiene il testo
+               "×N" centrato nel bottone allargato. */
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
             font-size: 1.1rem; font-weight: 700; padding: 6px;
             border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
             background: var(--surface); color: var(--gold); cursor: pointer;
@@ -637,30 +673,58 @@
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
         .mod-btns { display: flex; gap: 4px; }
-        .mod-btns button {
+        /* Wrapper del gruppo mod: cella centrale del grid .modifier-area.
+           Internamente è un flex orizzontale compatto con gap 6 (più
+           stretto del gap esterno 8 del grid). Non ha sfondo/border:
+           è solo un raggruppamento logico per mantenere − input +
+           come blocco unico dentro la colonna auto. */
+        .mod-group {
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px;
+            /* Garantisce che il gruppo mod non venga schiacciato dal grid
+               quando lo spazio disponibile è ridotto. Su viewport stretti
+               il grid va a capo se serve (grid-template-columns può
+               comunque refloware in base al contenuto). */
+            flex-shrink: 0;
+        }
+        /* Bottoni ± per il modificatore. Storicamente annidati in .mod-btns,
+           ora diretti in .modifier-area come .mod-step. Manteniamo entrambi
+           i selettori per coprire entrambi i casi (e futuri riusi di .mod-btns). */
+        .mod-btns button, .mod-step {
             width: 32px; height: 32px; border-radius: 50%;
             border: 1px solid rgba(255,255,255,0.2);
             background: var(--surface); color: var(--text);
-            font-size: 1.2rem; cursor: pointer;
+            font-size: 1.2rem; cursor: pointer; padding: 0;
             display: flex; align-items: center; justify-content: center;
         }
-        .mod-btns button:active { background: var(--gold-dark); color: #fff; }
-        /* Bottone Preferiti inline nella riga Mod. Stessa dimensione e forma
-           dei bottoni ±/mod-btns (32x32 cerchio) per coerenza visiva, ma con
-           colore gold per segnalare l'azione "preferiti". margin-left:auto lo
-           spinge a destra della riga; flex-wrap:wrap su .modifier-area fa
-           andare a capo su viewport stretti. */
+        .mod-btns button:active, .mod-step:active { background: var(--gold-dark); color: #fff; }
+        /* Bottone Preferiti inline nella riga Mod. Nel grid .modifier-area
+           occupa la 3ª colonna (1fr) e si espande per riempire la metà
+           destra della riga (allineata con Svantaggio). Stile cornice
+           identico a .qty-btn (2px solid rgba(255,255,255,0.15),
+           border-radius 10px, sfondo surface, colore gold) per coerenza
+           con la riga Mod. width:100% + box-sizing riempiono la cella.
+           Stesse regole di dimensionamento di .qty-btn (font-size 1.1rem,
+           font-weight 700, padding 6px) SENZA height fissa: l'altezza
+           viene calcolata dal contenuto + padding + border in box-sizing
+           border-box, esattamente come ×1. */
         .mod-fav-btn {
-            margin-left: auto;
-            width: 32px; height: 32px; border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.2);
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 1.1rem; font-weight: 700; padding: 6px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.15);
             background: var(--surface); color: var(--gold);
-            font-size: 16px; line-height: 1; padding: 0;
-            display: flex; align-items: center; justify-content: center;
             cursor: pointer; transition: all 0.15s;
+            font-family: inherit;
+            display: flex; align-items: center; justify-content: center;
         }
-        .mod-fav-btn:hover { background: var(--gold-dark); color: #fff; }
-        .mod-fav-btn:active { transform: scale(0.94); }
+        /* Hover/active uniformati a .qty-btn/.mod-step per coerenza con
+           gli altri bottoni del .modifier-area (no scale, no transform,
+           solo cambio colore bordo/sfondo). */
+        .mod-fav-btn:hover { border-color: var(--gold); }
+        .mod-fav-btn:active { border-color: var(--gold); background: #3d2860; color: #fff; }
         .toast {
             position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
             background: #333; color: #fff; padding: 8px 20px;
@@ -1027,20 +1091,32 @@
     </div>
 
     <div class="modifier-area">
+        <!-- Ordine figli (sinistra → destra): qty, gruppo mod (± input ±), favorites.
+             Il parent .modifier-area è un grid 3 colonne (1fr auto 1fr), quindi
+             qty occupa la 1ª colonna (metà sinistra), il wrapper .mod-group la
+             2ª colonna (centrale, auto), favorites la 3ª colonna (metà destra).
+             I bordi esterni di qty e favorites sono allineati con i bordi di
+             Vantaggio e Svantaggio (stesso width/padding di .quick-roll). -->
         <button id="qtyBtn" class="qty-btn" onclick="toggleQty()">×1</button>
-        <label data-i18n="mod">Mod:</label>
-        <div class="mod-btns">
-            <button onclick="changeMod(-1)">−</button>
+        <!-- Wrapper del gruppo mod: contiene i bottoni −, l'input e il +.
+             Usato come singola cella del grid (colonna centrale, auto).
+             Internamente è un flex con gap 6 (più stretto del gap esterno
+             8 per stare compatto). -->
+        <div class="mod-group">
+            <!-- Bottone − per decrementare il mod. -->
+            <button class="mod-step" onclick="changeMod(-1)" aria-label="Decrease modifier">−</button>
+            <!-- Input read-only: il mod è modificabile SOLO tramite i bottoni ±.
+                 type=text (non number) permette di mostrare il + davanti ai
+                 positivi (es. "+5", "-3", "0"). parseInt in changeMod/getModifier
+                 gestisce correttamente il segno + iniziale. onchange comunque
+                 presente per coerenza e per refreshare la formattazione se
+                 qualcosa esternamente scrive dentro l'input. -->
+            <input type="text" id="modifier" value="0" readonly
+                   inputmode="none" onchange="updateModDisplay()">
+            <button class="mod-step" onclick="changeMod(1)" aria-label="Increase modifier">+</button>
         </div>
-        <input type="number" id="modifier" value="0" min="-99" max="99" onchange="updateModDisplay()">
-        <div class="mod-btns">
-            <button onclick="changeMod(1)">+</button>
-        </div>
-        <!-- Bottone Preferiti inline sulla stessa riga del Mod. margin-left:auto
-             (definito in CSS) lo spinge a destra della riga; flex-wrap:wrap su
-             .modifier-area fa andare a capo su viewport stretti senza spezzare
-             il gruppo qty/±input. Apre overlayFavorites tramite togglePresets,
-             già usato dal precedente bottone nella griglia dadi. -->
+        <!-- Bottone Preferiti inline sulla stessa riga del Mod. Apre
+             overlayFavorites tramite togglePresets. -->
         <button class="mod-fav-btn" onclick="togglePresets('favorites')"
                 aria-label="Preferiti" data-i18n-aria-label="favorites">
             <span class="icon">⭐</span>
@@ -1240,7 +1316,6 @@
             en: {
                 appTitle: "Golden Dice",
                 chooseDie: "Choose a die",
-                mod: "Mod",
                 advantage: "Advantage",
                 disadvantage: "Disadvantage",
                 spells: "Spells",
@@ -1353,7 +1428,6 @@
             it: {
                 appTitle: "Golden Dice",
                 chooseDie: "Scegli un dado",
-                mod: "Mod",
                 advantage: "Vantaggio",
                 disadvantage: "Svantaggio",
                 spells: "Magia",
@@ -2540,8 +2614,20 @@
             return Math.max(MOD_MIN, Math.min(MOD_MAX, v));
         }
         function getModifier() { return clampMod(modifierInput.value); }
-        function updateModDisplay() { modifierInput.value = clampMod(modifierInput.value); }
-        function changeMod(delta) { modifierInput.value = clampMod((parseInt(modifierInput.value, 10) || 0) + delta); }
+        // Formatta il valore numerico per la visualizzazione: i positivi
+        // hanno il "+" davanti, lo zero e i negativi no. Usato sia da
+        // updateModDisplay() (refresh manuale) sia da changeMod() dopo
+        // ogni click sui bottoni ±, così l'utente vede subito "+5"
+        // invece del nudo "5".
+        function formatMod(v) {
+            v = clampMod(v);
+            return v > 0 ? '+' + v : String(v);
+        }
+        function updateModDisplay() { modifierInput.value = formatMod(modifierInput.value); }
+        function changeMod(delta) {
+            const cur = parseInt(modifierInput.value, 10) || 0;
+            modifierInput.value = formatMod(cur + delta);
+        }
         function toggleQty() { document.getElementById('overlayQty').classList.toggle('open'); }
         function setQty(n) {
             currentQty = n;
@@ -3367,6 +3453,9 @@
         // corretto: prima i nomi, poi le stelline.
         updateFavoriteUI();
         makePresetCardsAccessible();
+        // Formatta l'input del modificatore al boot (es. "0" → "0", "-3" → "-3",
+        // "5" → "+5") così la notazione è coerente fin da subito.
+        updateModDisplay();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     </script>
