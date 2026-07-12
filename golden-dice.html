@@ -1993,12 +1993,15 @@
             const favSet = isSpells ? favorites.spells : favorites.weapons;
             const sourceList = isSpells ? SPELLS : WEAPONS;
             const idPrefix = isSpells ? 'spell_' : 'weapon_';
-            // Ordina per nome tradotto per coerenza visiva.
+            // Ordina per nome tradotto per coerenza visiva. t() funziona
+            // sia per 'spell_<id>' (seedato da seedSpellI18n) che per
+            // 'weapon_<id>' (statico in I18N). Non usiamo s.name.en/it
+            // perché WEAPONS non ha il campo name (solo SPELLS lo ha).
             const sortedIds = Array.from(favSet).sort(function(a, b) {
                 const sa = sourceList.find(function(s) { return s.id === a; });
                 const sb = sourceList.find(function(s) { return s.id === b; });
-                const na = sa ? (currentLang === 'en' ? sa.name.en : sa.name.it) : a;
-                const nb = sb ? (currentLang === 'en' ? sb.name.en : sb.name.it) : b;
+                const na = sa ? t(idPrefix + sa.id) : a;
+                const nb = sb ? t(idPrefix + sb.id) : b;
                 return na.localeCompare(nb);
             });
             if (sortedIds.length === 0) {
