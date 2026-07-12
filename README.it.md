@@ -22,7 +22,7 @@
 - **⭐ Vantaggio / 💀 Svantaggio**: due D20, viene preso il migliore o il peggiore
 - **📜 Cronologia**: gli ultimi 30 tiri restano visibili (in ordine di tempo)
 - **✨ Preset Magia**: Dardo di Fuoco, Raggio di Gelo, Fiotto Acido, Dardo Incantato, Palla di Fuoco, Fulmine…
-- **⚔️ Preset Armi**: tutte le 35 armi SRD 5.1 (semplici/da guerra × mischia/distanza)
+- **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
 - **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati

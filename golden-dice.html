@@ -750,6 +750,7 @@
             margin-bottom: 8px;
         }
         .preset-card {
+            position: relative;  /* contenitore per .p-fav (position:absolute) */
             padding: 10px 6px; border-radius: 14px;
             border: 1px solid rgba(255,255,255,0.08);
             background: rgba(255,255,255,0.04);
@@ -769,6 +770,46 @@
            molto leggera sotto la formula. Stesso tono dim della formula, ma
            font-size più piccolo per non appesantire la card. */
         .preset-card .p-damage { font-size: 0.55rem; font-weight: 600; color: var(--text-dim); opacity: 0.7; display: block; margin-top: 1px; font-style: italic; }
+        /* Stella preferiti in alto a destra sulla card. position:absolute
+           richiede position:relative sulla card (vedi .preset-card sopra).
+           z-index:2 per stare sopra .p-icon che è block-level. type="button"
+           + stopPropagation prevengono il trigger del rollPreset della card
+           parente. La card stessa acquisisce .is-fav per un bordo dorato
+           leggero, segnale visivo "è nei preferiti" anche se la stella è
+           fuori viewport. */
+        .preset-card .p-fav {
+            position: absolute; top: 4px; right: 6px;
+            width: 22px; height: 22px; padding: 0;
+            background: transparent; border: none;
+            color: var(--text-dim); cursor: pointer;
+            font-size: 16px; line-height: 1;
+            opacity: 0.55; transition: all 0.15s;
+            z-index: 2;
+        }
+        .preset-card .p-fav:hover { opacity: 1; transform: scale(1.15); }
+        .preset-card .p-fav.is-fav { color: var(--gold); opacity: 1; }
+        .preset-card.is-fav { border-color: rgba(240,192,64,0.4); }
+        /* Tab interni al pannello Preferiti (e riutilizzabili da altri
+           overlay se servirà in futuro). Stesso look dei quick-btn ma con
+           flex:1 per occupare metà pannello ciascuno. */
+        .overlay-tabs { display: flex; gap: 6px; margin: 0 4px 10px; }
+        .overlay-tab {
+            flex: 1; padding: 8px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px; color: var(--text-dim);
+            font-size: 0.75rem; font-weight: 600;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .overlay-tab.is-active {
+            background: rgba(240,192,64,0.15);
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .overlay-tab:active { transform: scale(0.96); }
+        /* Bottone Preferiti nella barra dadi rapidi. Stile gemello di magia/armi
+           ma con classe dedicata per eventuali tweak futuri. */
+        .dice-btn.favoriti { }
         @keyframes overlayFade {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -1025,6 +1066,10 @@
             <span class="icon">⚔️</span>
             <span class="name" data-i18n="weapons">Armi</span>
         </button>
+        <button class="dice-btn favoriti" onclick="togglePresets('favorites')">
+            <span class="icon">⭐</span>
+            <span class="name" data-i18n="favorites">Preferiti</span>
+        </button>
     </div>
 
     <div class="preset-overlay" id="overlayMagia">
@@ -1069,6 +1114,27 @@
             <div id="weaponSearchEmpty" class="preset-search-empty" data-i18n="noWeaponsFound" style="display:none;">No weapons found</div>
         </div>
     </div>
+    <div class="preset-overlay" id="overlayFavorites">
+        <div class="preset-panel">
+            <button class="preset-close" onclick="togglePresets('favorites')">✕</button>
+            <h2 data-i18n="favorites">⭐ Preferiti</h2>
+            <!-- Tab interni per separare spell/weapon preferiti. Default: spells
+                 se ce ne sono, altrimenti weapons, deciso da setFavTab() in
+                 renderFavoritesPanel(). -->
+            <div class="overlay-tabs" id="favTabs">
+                <button class="overlay-tab" data-fav-tab="spells" data-i18n="favTabSpells">Incantesimi</button>
+                <button class="overlay-tab" data-fav-tab="weapons" data-i18n="favTabWeapons">Armi</button>
+            </div>
+            <!-- Card preferite renderizzate da renderFavoritesPanel() leggendo
+                 dai Set favorites.spells / favorites.weapons. La struttura è
+                 identica alle card di magia/armi (incluso .p-fav) per coerenza
+                 visiva e per sfruttare lo stesso event delegation .p-fav. -->
+            <div id="overlayFavoritesPanel"></div>
+            <!-- Stato vuoto globale (nessun preferito). Appare solo se entrambi
+                 i set sono vuoti. -->
+            <div id="favoritesEmpty" class="preset-search-empty" data-i18n="favEmpty" style="display:none;">No favorites yet</div>
+        </div>
+    </div>
 
     <div class="preset-overlay" id="overlayQty">
         <div class="preset-panel">
@@ -1107,6 +1173,18 @@
                         <span class="lang-flag">🇮🇹</span>
                         <span class="lang-code">IT</span>
                         <span class="lang-name">Italiano</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Preferiti: pulsante "Svuota" con confirm() nativo. Resetta
+                 entrambi i Set (spells + weapons), salva, riaggiorna la UI
+                 delle stelle su tutte le card magia/armi e ri-renderizza il
+                 pannello Preferiti se aperto. -->
+            <div class="settings-section">
+                <div class="settings-label" data-i18n="favoritesSection">Preferiti</div>
+                <div class="lang-options">
+                    <button class="lang-option" onclick="clearFavorites()" style="grid-column: 1 / -1;">
+                        <span class="lang-name" data-i18n="favClear">🗑️ Svuota preferiti</span>
                     </button>
                 </div>
             </div>
@@ -1189,6 +1267,16 @@
                 noSpellsFound: "No spells found",
                 noWeaponsFound: "No weapons found",
                 creditsTitle: "Credits / License",
+                favorites: "Favorites",
+                favoritesSection: "Favorites",
+                favTabSpells: "Spells",
+                favTabWeapons: "Weapons",
+                favEmpty: "No favorites yet. Tap ☆ on a spell or weapon card to add it.",
+                favAdded: "⭐ Added to favorites",
+                favRemoved: "Removed from favorites",
+                favClear: "🗑️ Clear favorites",
+                favClearConfirm: "Clear all favorites?",
+                favCleared: "Favorites cleared",
                 srdAttribution: "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Dagger",
                 weapon_shortsword: "Shortsword",
@@ -1292,6 +1380,16 @@
                 noSpellsFound: "Nessun incantesimo trovato",
                 noWeaponsFound: "Nessuna arma trovata",
                 creditsTitle: "Crediti / Licenza",
+                favorites: "Preferiti",
+                favoritesSection: "Preferiti",
+                favTabSpells: "Incantesimi",
+                favTabWeapons: "Armi",
+                favEmpty: "Nessun preferito. Tocca ☆ su una card di incantesimo o arma per aggiungerlo.",
+                favAdded: "⭐ Aggiunto ai preferiti",
+                favRemoved: "Rimosso dai preferiti",
+                favClear: "🗑️ Svuota preferiti",
+                favClearConfirm: "Svuotare tutti i preferiti?",
+                favCleared: "Preferiti svuotati",
                 srdAttribution: "Questa opera include materiale tratto dal System Reference Document 5.1 (\"SRD 5.1\") di Wizards of the Coast LLC, disponibile su https://www.dndbeyond.com/srd. L'SRD 5.1 è rilasciato sotto la Creative Commons Attribution 4.0 International License, disponibile su https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Pugnale",
                 weapon_shortsword: "Spada Corta",
@@ -1518,10 +1616,14 @@
                     const modVal = (s.mod === null) ? 'null' : s.mod;
                     const useGlobal = s.useGlobalMod ? 'true' : 'false';
                     card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, ${modVal}, ${useGlobal}, '${s.effect}')`);
-                    // Struttura interna identica alle card scritte a mano:
-                    // icona + nome + formula. Il nome passa per data-i18n +
-                    // applyI18n() (chiave 'spell_<id>' popolata da seedSpellI18n).
+                    // Struttura interna: bottone preferiti (.p-fav) + icona + nome + formula.
+                    // .p-fav è un <button type="button">: il type="button" evita che
+                    // alcuni browser lo trattino come submit implicito, lo rende
+                    // focusable/Enter-attivabile nativamente. Lo star state (☆/★)
+                    // viene popolato dopo il render da updateFavoriteUI() in base
+                    // al Set favorites.spells.
                     card.innerHTML =
+                        `<button class="p-fav" type="button" aria-label="Toggle favorite">☆</button>` +
                         `<span class="p-icon">${s.icon}</span>` +
                         `<span class="p-name" data-i18n="spell_${s.id}">${s.name.en}</span>` +
                         `<span class="p-formula">${formatFormula(s)}</span>`;
@@ -1682,13 +1784,15 @@
                         // (come un'arma in D&D riprende il mod del personaggio).
                         const effect = (rng === 'melee') ? 'melee-hit' : 'ranged-hit';
                         card.setAttribute('onclick', `rollPreset(${w.sides}, ${w.qty}, null, true, '${effect}')`);
-                        // Struttura identica alle card scritte a mano:
-                        // icona + nome + formula + tipo di danno. Il nome e il
+                        // Struttura identica alle card spell: bottone preferiti
+                        // + icona + nome + formula + tipo di danno. Il nome e il
                         // tipo di danno passano per data-i18n + applyI18n().
+                        // .p-fav è popolato da updateFavoriteUI() post-render.
                         const iconClass = w.iconLg ? 'p-icon icon-lg' : 'p-icon';
                         // Capitalize prima lettera del danno: piercing → Piercing
                         const dmgKey = 'damage' + w.damage.charAt(0).toUpperCase() + w.damage.slice(1);
                         card.innerHTML =
+                            `<button class="p-fav" type="button" aria-label="Toggle favorite">☆</button>` +
                             `<span class="${iconClass}">${w.icon}</span>` +
                             `<span class="p-name" data-i18n="weapon_${w.id}">${w.id}</span>` +
                             `<span class="p-formula">${formatWeaponFormula(w)}</span>` +
@@ -1787,6 +1891,189 @@
             input.addEventListener('input', apply);
         }
 
+        // ============================================================
+        // FAVORITES — Stella + pannello Preferiti
+        // ============================================================
+        // updateFavoriteUI() — sincronizza lo stato ☆/★ di TUTTE le card
+        // magia/armi/preferiti con i Set favorites. Chiamato al boot e dopo
+        // ogni modifica al set (toggle / clearFavorites). Non tocca il
+        // contenuto delle card, solo il bottone .p-fav e la classe .is-fav.
+        function updateFavoriteUI() {
+            const cards = document.querySelectorAll('#overlayMagiaPanel .preset-card, #overlayArmiPanel .preset-card, #overlayFavoritesPanel .preset-card');
+            for (const card of cards) {
+                const nameEl = card.querySelector('.p-name');
+                if (!nameEl) continue;
+                const key = nameEl.getAttribute('data-i18n') || '';
+                let isFav = false;
+                if (key.startsWith('spell_'))       isFav = favorites.spells.has(key.slice(6));
+                else if (key.startsWith('weapon_')) isFav = favorites.weapons.has(key.slice(7));
+                const favBtn = card.querySelector('.p-fav');
+                if (favBtn) {
+                    favBtn.textContent = isFav ? '★' : '☆';
+                    favBtn.classList.toggle('is-fav', isFav);
+                }
+                card.classList.toggle('is-fav', isFav);
+            }
+        }
+
+        // setupFavClickHandler() — un singolo listener globale (event
+        // delegation) cattura tutti i click su .p-fav da qualsiasi pannello.
+        // stopPropagation impedisce il trigger del rollPreset della card.
+        // Identifica kind (spell/weapon) dal prefisso del data-i18n di .p-name.
+        function setupFavClickHandler() {
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('.p-fav');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const card = btn.closest('.preset-card');
+                if (!card) return;
+                const nameEl = card.querySelector('.p-name');
+                if (!nameEl) return;
+                const key = nameEl.getAttribute('data-i18n') || '';
+                let kind = null, id = null;
+                if (key.startsWith('spell_'))       { kind = 'spell';  id = key.slice(6); }
+                else if (key.startsWith('weapon_')) { kind = 'weapon'; id = key.slice(7); }
+                if (!kind) return;
+                // wasAdded calcolato PRIMA del toggle per il toast corretto.
+                const wasAdded = !favorites[kind + 's'].has(id);
+                toggleFavorite(kind, id);
+                btn.classList.toggle('is-fav', wasAdded);
+                btn.textContent = wasAdded ? '★' : '☆';
+                card.classList.toggle('is-fav', wasAdded);
+                // Se pannello Preferiti aperto, ri-renderizza per riflettere
+                // aggiunta/rimozione.
+                const overlay = document.getElementById('overlayFavorites');
+                if (overlay && overlay.classList.contains('open')) {
+                    renderFavoritesPanel();
+                }
+                if (typeof showToast === 'function') {
+                    showToast(t(wasAdded ? 'favAdded' : 'favRemoved'));
+                }
+            });
+        }
+
+        // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
+        function setFavTab(kind) {
+            if (kind !== 'spells' && kind !== 'weapons') return;
+            const tabs = document.querySelectorAll('#favTabs .overlay-tab');
+            tabs.forEach(function(tab) {
+                tab.classList.toggle('is-active', tab.getAttribute('data-fav-tab') === kind);
+            });
+            renderFavoritesPanel();
+        }
+
+        // renderFavoritesPanel() — ricostruisce #overlayFavoritesPanel
+        // mostrando solo le card i cui id sono nei Set favorites. Rispetta
+        // il tab attivo. Se un id preferito non esiste più in SPELLS/WEAPONS,
+        // viene saltato silenziosamente.
+        function renderFavoritesPanel() {
+            const panel = document.getElementById('overlayFavoritesPanel');
+            if (!panel) return;
+            const empty = document.getElementById('favoritesEmpty');
+            panel.innerHTML = '';
+            const activeTabEl = document.querySelector('#favTabs .overlay-tab.is-active');
+            let activeTab = activeTabEl ? activeTabEl.getAttribute('data-fav-tab') : null;
+            if (!activeTab) {
+                if (favorites.spells.size > 0)      activeTab = 'spells';
+                else if (favorites.weapons.size > 0) activeTab = 'weapons';
+                else activeTab = 'spells';
+                const tabs = document.querySelectorAll('#favTabs .overlay-tab');
+                tabs.forEach(function(tab) {
+                    tab.classList.toggle('is-active', tab.getAttribute('data-fav-tab') === activeTab);
+                });
+            }
+            const isSpells = activeTab === 'spells';
+            const favSet = isSpells ? favorites.spells : favorites.weapons;
+            const sourceList = isSpells ? SPELLS : WEAPONS;
+            const idPrefix = isSpells ? 'spell_' : 'weapon_';
+            // Ordina per nome tradotto per coerenza visiva.
+            const sortedIds = Array.from(favSet).sort(function(a, b) {
+                const sa = sourceList.find(function(s) { return s.id === a; });
+                const sb = sourceList.find(function(s) { return s.id === b; });
+                const na = sa ? (currentLang === 'en' ? sa.name.en : sa.name.it) : a;
+                const nb = sb ? (currentLang === 'en' ? sb.name.en : sb.name.it) : b;
+                return na.localeCompare(nb);
+            });
+            if (sortedIds.length === 0) {
+                // Vuoto globale solo se ENTRAMBI i set sono vuoti.
+                if (favorites.spells.size === 0 && favorites.weapons.size === 0) {
+                    if (empty) empty.style.display = '';
+                } else {
+                    if (empty) empty.style.display = 'none';
+                }
+                return;
+            }
+            if (empty) empty.style.display = 'none';
+            const grid = document.createElement('div');
+            grid.className = 'preset-grid';
+            for (const id of sortedIds) {
+                const s = sourceList.find(function(x) { return x.id === id; });
+                if (!s) continue;
+                const card = document.createElement('div');
+                card.className = 'preset-card';
+                if (isSpells) {
+                    const modVal = (s.mod === null) ? 'null' : s.mod;
+                    const useGlobal = s.useGlobalMod ? 'true' : 'false';
+                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, ${modVal}, ${useGlobal}, '${s.effect}')`);
+                    const formula = (function() {
+                        let out = s.qty + 'd' + s.sides;
+                        if (s.mod === null) out += '+mod';
+                        else if (s.mod > 0) out += '+' + s.mod;
+                        else if (s.mod < 0) out += s.mod;
+                        return out;
+                    })();
+                    card.innerHTML =
+                        `<button class="p-fav" type="button" aria-label="Toggle favorite">★</button>` +
+                        `<span class="p-icon">${s.icon}</span>` +
+                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${currentLang === 'en' ? s.name.en : s.name.it}</span>` +
+                        `<span class="p-formula">${formula}</span>`;
+                } else {
+                    const effect = (s.range === 'melee') ? 'melee-hit' : 'ranged-hit';
+                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, null, true, '${effect}')`);
+                    const iconClass = s.iconLg ? 'p-icon icon-lg' : 'p-icon';
+                    const dmgKey = 'damage' + s.damage.charAt(0).toUpperCase() + s.damage.slice(1);
+                    const formula = s.qty + 'd' + s.sides + '+mod';
+                    card.innerHTML =
+                        `<button class="p-fav" type="button" aria-label="Toggle favorite">★</button>` +
+                        `<span class="${iconClass}">${s.icon}</span>` +
+                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${s.id}</span>` +
+                        `<span class="p-formula">${formula}</span>` +
+                        `<span class="p-damage" data-i18n="${dmgKey}"></span>`;
+                }
+                grid.appendChild(card);
+            }
+            panel.appendChild(grid);
+            // Popola ☆/★ sulle nuove card.
+            updateFavoriteUI();
+        }
+
+        // setupFavTabs() — listener click sui tab interni Preferiti.
+        function setupFavTabs() {
+            const tabs = document.querySelectorAll('#favTabs .overlay-tab');
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    setFavTab(tab.getAttribute('data-fav-tab'));
+                });
+            });
+        }
+
+        // clearFavorites() — svuota entrambi i Set dopo conferma.
+        function clearFavorites() {
+            if (typeof confirm === 'function' && !confirm(t('favClearConfirm'))) return;
+            favorites.spells.clear();
+            favorites.weapons.clear();
+            saveFavorites();
+            updateFavoriteUI();
+            const overlay = document.getElementById('overlayFavorites');
+            if (overlay && overlay.classList.contains('open')) {
+                renderFavoritesPanel();
+            }
+            if (typeof showToast === 'function') {
+                showToast(t('favCleared'));
+            }
+        }
+
         const I18N_STORAGE_KEY = 'golden-dice-lang';
         let currentLang = (function() {
             try {
@@ -1795,6 +2082,40 @@
             } catch (e) { /* localStorage non disponibile */ }
             return 'en';
         })();
+
+        // FAVORITES — Set di id preferiti, divisi per kind (spell/weapon).
+        // Persistiti in localStorage con chiave FAV_STORAGE_KEY. Il try/catch
+        // è obbligatorio perché in ambienti privati/embedded localStorage può
+        // lanciare SecurityError; in tal caso i preferiti vivono solo in RAM
+        // per la sessione corrente (degrado accettabile, l'app resta usabile).
+        const FAV_STORAGE_KEY = 'golden-dice-favorites';
+        let favorites = (function() {
+            try {
+                const raw = localStorage.getItem(FAV_STORAGE_KEY);
+                if (!raw) return { spells: new Set(), weapons: new Set() };
+                const parsed = JSON.parse(raw);
+                return {
+                    spells:  new Set(Array.isArray(parsed.spells)  ? parsed.spells  : []),
+                    weapons: new Set(Array.isArray(parsed.weapons) ? parsed.weapons : [])
+                };
+            } catch (e) {
+                return { spells: new Set(), weapons: new Set() };
+            }
+        })();
+        function saveFavorites() {
+            try {
+                localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify({
+                    spells:  Array.from(favorites.spells),
+                    weapons: Array.from(favorites.weapons)
+                }));
+            } catch (e) { /* ignore */ }
+        }
+        function toggleFavorite(kind, id) {
+            // kind: 'spell' | 'weapon'. Aggiunge o rimuove l'id dal set.
+            const set = favorites[kind === 'spell' ? 'spells' : 'weapons'];
+            if (set.has(id)) set.delete(id); else set.add(id);
+            saveFavorites();
+        }
 
         function t(key, ...args) {
             const dict = I18N[currentLang] || I18N.en;
@@ -2847,14 +3168,26 @@
         }
 
         function togglePresets(type) {
-            const overlayId = type === 'magia' ? 'overlayMagia' : 'overlayArmi';
+            // Mappa type → overlayId. 'favorites' è il nuovo pannello Preferiti
+            // aggiunto con il sistema preferiti (stelle ☆/★ su spell/armi).
+            const overlayId = type === 'favorites' ? 'overlayFavorites'
+                            : type === 'magia'      ? 'overlayMagia'
+                            : 'overlayArmi';
             const overlay = document.getElementById(overlayId);
+            if (!overlay) return;
             overlay.classList.toggle('open');
+            // Quando si apre il pannello Preferiti, ri-renderizza per
+            // riflettere eventuali modifiche fatte da altri pannelli.
+            if (overlayId === 'overlayFavorites' && overlay.classList.contains('open')) {
+                renderFavoritesPanel();
+            }
         }
         function rollPreset(sides, qty, mod, useGlobal, effect) {
-            // Chiudi entrambi gli overlay
+            // Chiudi tutti gli overlay preset (magia, armi, preferiti)
             document.getElementById('overlayMagia').classList.remove('open');
             document.getElementById('overlayArmi').classList.remove('open');
+            const fav = document.getElementById('overlayFavorites');
+            if (fav) fav.classList.remove('open');
             // Determina il modificatore
             let finalMod = mod;
             if (useGlobal) finalMod = getModifier();
@@ -2938,6 +3271,14 @@
         // dopo il render (registra solo l'input listener).
         renderWeaponPresets();
         setupWeaponSearch();
+        // Preferiti: il pannello overlayFavorites non ha contenuto al boot
+        // (verrà popolato on-demand quando l'utente lo apre o quando
+        // toggle un preferito). Le stelline ☆/★ sulle card magia/armi
+        // vengono popolate da updateFavoriteUI() DOPO applyI18n (che
+        // popola i data-i18n delle card). setupFavClickHandler va registrato
+        // una volta sola (event delegation globale, non per-card).
+        setupFavTabs();            // listener click sui tab interni Preferiti
+        setupFavClickHandler();    // listener globale .p-fav
         // Rendi il #diceDisplay (il 160×160 centrale) un'azione "ripeti ultimo
         // tiro" / "tira D20" (alla prima apertura). Niente during-isRolling:
         // se l'utente clicca mentre un'animazione è in corso, il guard interno
@@ -2978,6 +3319,12 @@
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rerollOrInitial(); }
         });
         applyI18n();
+        // updateFavoriteUI dopo applyI18n: legge il data-i18n del .p-name
+        // di ogni card (popolato da applyI18n) per identificare spell/weapon
+        // e impostare ★/☆. Senza applyI18n prima, i data-i18n sarebbero
+        // comunque presenti (impostati al render), ma è l'ordine logico
+        // corretto: prima i nomi, poi le stelline.
+        updateFavoriteUI();
         makePresetCardsAccessible();
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });

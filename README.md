@@ -22,7 +22,7 @@
 - **⭐ Advantage / 💀 Disadvantage**: two D20s, keep the higher or the lower
 - **📜 History**: the last 30 rolls stay visible (most recent first)
 - **✨ Spell presets**: Fire Bolt, Ray of Frost, Acid Splash, Magic Missile, Fireball, Lightning Bolt…
-- **⚔️ Weapon presets**: all 35 SRD 5.1 weapons (simple/martial × melee/ranged)
+- **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
 - **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
 - **💥 Haptic feedback** (vibration) on supported devices
