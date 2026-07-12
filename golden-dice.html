@@ -1053,24 +1053,20 @@
         <div class="preset-panel">
             <button class="preset-close" onclick="togglePresets('armi')">✕</button>
             <h2 data-i18n="weapons">⚔️ Armi</h2>
-            <div class="preset-section-label" data-i18n="sectionMelee">Corpo a Corpo</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(4, 1, null, true, 'melee-hit')"><span class="p-icon">🗡️</span><span class="p-name" data-i18n="weaponDagger">Pugnale</span><span class="p-formula">1d4+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponShortsword">Spada Corta</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">🔱</span><span class="p-name" data-i18n="weaponSpear">Lancia</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'melee-hit')"><span class="p-icon">🪵</span><span class="p-name" data-i18n="weaponQuarterstaff">Bastone Ferrato</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damageBludgeoning">contundente</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🗡️</span><span class="p-name" data-i18n="weaponRapier">Stocco</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'melee-hit')"><span class="p-icon">⚔️</span><span class="p-name" data-i18n="weaponLongsword">Spada Lunga</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
-                <div class="preset-card" onclick="rollPreset(10, 1, null, true, 'melee-hit')"><span class="p-icon">🪓</span><span class="p-name" data-i18n="weaponHalberd">Alabarda</span><span class="p-formula">1d10+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
-                <div class="preset-card" onclick="rollPreset(6, 2, null, true, 'melee-hit')"><span class="p-icon icon-lg">⚔️</span><span class="p-name" data-i18n="weaponGreatsword">Spadone</span><span class="p-formula">2d6+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
-                <div class="preset-card" onclick="rollPreset(12, 1, null, true, 'melee-hit')"><span class="p-icon icon-lg">🪓</span><span class="p-name" data-i18n="weaponGreataxe">Ascia Bipenne</span><span class="p-formula">1d12+mod</span><span class="p-damage" data-i18n="damageSlashing">tagliente</span></div>
+            <!-- Le macro-sezioni (Armi Semplici, Armi da Guerra) e tutte le
+                 .preset-card sono generate a runtime da renderWeaponPresets()
+                 leggendo l'array WEAPONS. Stesso pattern degli incantesimi:
+                 i nomi sono seedati in I18N da seedWeaponI18n() e applicati
+                 via applyI18n(). Lo span #weaponSearchEmpty appare solo se il
+                 filtro nasconde TUTTE le card. -->
+            <div class="preset-search-wrap">
+                <input type="search" id="weaponSearch" class="preset-search"
+                       data-i18n-placeholder="searchWeapons"
+                       placeholder="Search weapon…"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </div>
-            <div class="preset-section-label" data-i18n="sectionRanged">A Distanza</div>
-            <div class="preset-grid">
-                <div class="preset-card" onclick="rollPreset(6, 1, null, true, 'ranged-hit')"><span class="p-icon">🏹</span><span class="p-name" data-i18n="weaponShortbow">Arco Corto</span><span class="p-formula">1d6+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon icon-lg">🏹</span><span class="p-name" data-i18n="weaponLongbow">Arco Lungo</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-                <div class="preset-card" onclick="rollPreset(8, 1, null, true, 'ranged-hit')"><span class="p-icon">🎯</span><span class="p-name" data-i18n="weaponLightCrossbow">Balestra Leggera</span><span class="p-formula">1d8+mod</span><span class="p-damage" data-i18n="damagePiercing">perforante</span></div>
-            </div>
+            <div id="overlayArmiPanel"></div>
+            <div id="weaponSearchEmpty" class="preset-search-empty" data-i18n="noWeaponsFound" style="display:none;">No weapons found</div>
         </div>
     </div>
 
@@ -1186,22 +1182,53 @@
                 sectionLevel9: "9th Level",
                 sectionMelee: "Melee",
                 sectionRanged: "Ranged",
+                sectionSimpleWeapons: "Simple Weapons",
+                sectionMartialWeapons: "Martial Weapons",
                 searchSpells: "Search spell…",
+                searchWeapons: "Search weapon…",
                 noSpellsFound: "No spells found",
+                noWeaponsFound: "No weapons found",
                 creditsTitle: "Credits / License",
                 srdAttribution: "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
-                weaponDagger: "Dagger",
-                weaponShortsword: "Shortsword",
-                weaponSpear: "Spear",
-                weaponQuarterstaff: "Quarterstaff",
-                weaponRapier: "Rapier",
-                weaponLongsword: "Longsword",
-                weaponHalberd: "Halberd",
-                weaponGreatsword: "Greatsword",
-                weaponGreataxe: "Greataxe",
-                weaponShortbow: "Shortbow",
-                weaponLongbow: "Longbow",
-                weaponLightCrossbow: "Light Crossbow",
+                weapon_dagger: "Dagger",
+                weapon_shortsword: "Shortsword",
+                weapon_spear: "Spear",
+                weapon_quarterstaff: "Quarterstaff",
+                weapon_rapier: "Rapier",
+                weapon_longsword: "Longsword",
+                weapon_halberd: "Halberd",
+                weapon_greatsword: "Greatsword",
+                weapon_greataxe: "Greataxe",
+                weapon_shortbow: "Shortbow",
+                weapon_longbow: "Longbow",
+                weapon_lightCrossbow: "Light Crossbow",
+                // ---- Simple Melee ----
+                weapon_club: "Club",
+                weapon_lightHammer: "Light Hammer",
+                weapon_sickle: "Sickle",
+                weapon_handaxe: "Handaxe",
+                weapon_javelin: "Javelin",
+                weapon_mace: "Mace",
+                weapon_greatclub: "Greatclub",
+                // ---- Simple Ranged ----
+                weapon_dart: "Dart",
+                weapon_sling: "Sling",
+                // ---- Martial Melee ----
+                weapon_whip: "Whip",
+                weapon_scimitar: "Scimitar",
+                weapon_trident: "Trident",
+                weapon_battleaxe: "Battleaxe",
+                weapon_flail: "Flail",
+                weapon_morningstar: "Morningstar",
+                weapon_warPick: "War Pick",
+                weapon_warhammer: "Warhammer",
+                weapon_glaive: "Glaive",
+                weapon_pike: "Pike",
+                weapon_lance: "Lance",
+                weapon_maul: "Maul",
+                // ---- Martial Ranged ----
+                weapon_handCrossbow: "Hand Crossbow",
+                weapon_heavyCrossbow: "Heavy Crossbow",
                 damagePiercing: "piercing",
                 damageBludgeoning: "bludgeoning",
                 damageSlashing: "slashing",
@@ -1258,22 +1285,53 @@
                 sectionLevel9: "9° Livello",
                 sectionMelee: "Corpo a Corpo",
                 sectionRanged: "A Distanza",
+                sectionSimpleWeapons: "Armi Semplici",
+                sectionMartialWeapons: "Armi da Guerra",
                 searchSpells: "Cerca incantesimo…",
+                searchWeapons: "Cerca arma…",
                 noSpellsFound: "Nessun incantesimo trovato",
+                noWeaponsFound: "Nessuna arma trovata",
                 creditsTitle: "Crediti / Licenza",
                 srdAttribution: "Questa opera include materiale tratto dal System Reference Document 5.1 (\"SRD 5.1\") di Wizards of the Coast LLC, disponibile su https://www.dndbeyond.com/srd. L'SRD 5.1 è rilasciato sotto la Creative Commons Attribution 4.0 International License, disponibile su https://creativecommons.org/licenses/by/4.0/legalcode.",
-                weaponDagger: "Pugnale",
-                weaponShortsword: "Spada Corta",
-                weaponSpear: "Lancia",
-                weaponQuarterstaff: "Bastone Ferrato",
-                weaponRapier: "Stocco",
-                weaponLongsword: "Spada Lunga",
-                weaponHalberd: "Alabarda",
-                weaponGreatsword: "Spadone",
-                weaponGreataxe: "Ascia Bipenne",
-                weaponShortbow: "Arco Corto",
-                weaponLongbow: "Arco Lungo",
-                weaponLightCrossbow: "Balestra Leggera",
+                weapon_dagger: "Pugnale",
+                weapon_shortsword: "Spada Corta",
+                weapon_spear: "Lancia",
+                weapon_quarterstaff: "Bastone Ferrato",
+                weapon_rapier: "Stocco",
+                weapon_longsword: "Spada Lunga",
+                weapon_halberd: "Alabarda",
+                weapon_greatsword: "Spadone",
+                weapon_greataxe: "Ascia Bipenne",
+                weapon_shortbow: "Arco Corto",
+                weapon_longbow: "Arco Lungo",
+                weapon_lightCrossbow: "Balestra Leggera",
+                // ---- Semplici Mischia ----
+                weapon_club: "Randello",
+                weapon_lightHammer: "Martello Leggero",
+                weapon_sickle: "Falcetto",
+                weapon_handaxe: "Ascia",
+                weapon_javelin: "Giavellotto",
+                weapon_mace: "Mazza",
+                weapon_greatclub: "Randello Pesante",
+                // ---- Semplici Distanza ----
+                weapon_dart: "Dardo",
+                weapon_sling: "Fionda",
+                // ---- Guerra Mischia ----
+                weapon_whip: "Frusta",
+                weapon_scimitar: "Scimitarra",
+                weapon_trident: "Tridente",
+                weapon_battleaxe: "Ascia da Battaglia",
+                weapon_flail: "Mazzafrusto",
+                weapon_morningstar: "Morning Star",
+                weapon_warPick: "Piccone da Guerra",
+                weapon_warhammer: "Martello da Guerra",
+                weapon_glaive: "Falcione",
+                weapon_pike: "Picca",
+                weapon_lance: "Lancia da Cavaliere",
+                weapon_maul: "Maglio",
+                // ---- Guerra Distanza ----
+                weapon_handCrossbow: "Balestra a Mano",
+                weapon_heavyCrossbow: "Balestra Pesante",
                 damagePiercing: "perforante",
                 damageBludgeoning: "contundente",
                 damageSlashing: "tagliente",
@@ -1523,6 +1581,205 @@
                     }
                     labels[i].style.display = any ? '' : 'none';
                     grids[i].style.display  = any ? '' : 'none';
+                }
+                // Stato vuoto globale
+                if (empty) empty.style.display = (visibleCount === 0 && q !== '') ? '' : 'none';
+            };
+            input.addEventListener('input', apply);
+        }
+
+        // WEAPONS — 35 armi SRD 5.1 (CC-BY-4.0), 2 famiglie (simple/martial)
+        // × 2 tipi (melee/ranged). id = chiave i18n 'weapon_<id>'.
+        // Le chiavi i18n sono in I18N (vedi dizionari EN/IT).
+        const WEAPONS = [
+            // ---- SIMPLE Melee ----
+            { id: 'club',         family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 4,  qty: 1, damage: 'bludgeoning' },
+            { id: 'dagger',       family: 'simple', range: 'melee',  icon: '🗡️', iconLg: false, sides: 4,  qty: 1, damage: 'piercing' },
+            { id: 'lightHammer',  family: 'simple', range: 'melee',  icon: '🔨',  iconLg: false, sides: 4,  qty: 1, damage: 'bludgeoning' },
+            { id: 'sickle',       family: 'simple', range: 'melee',  icon: '🌾',  iconLg: false, sides: 4,  qty: 1, damage: 'slashing' },
+            { id: 'handaxe',      family: 'simple', range: 'melee',  icon: '🪓',  iconLg: false, sides: 6,  qty: 1, damage: 'slashing' },
+            { id: 'javelin',      family: 'simple', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'mace',         family: 'simple', range: 'melee',  icon: '🪨',  iconLg: false, sides: 6,  qty: 1, damage: 'bludgeoning' },
+            { id: 'quarterstaff', family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 6,  qty: 1, damage: 'bludgeoning' },
+            { id: 'spear',        family: 'simple', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'greatclub',    family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
+            // ---- SIMPLE Ranged ----
+            { id: 'dart',          family: 'simple', range: 'ranged', icon: '🥢', iconLg: false, sides: 4,  qty: 1, damage: 'piercing' },
+            { id: 'sling',         family: 'simple', range: 'ranged', icon: '🪨', iconLg: false, sides: 4,  qty: 1, damage: 'bludgeoning' },
+            { id: 'shortbow',      family: 'simple', range: 'ranged', icon: '🏹', iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'lightCrossbow', family: 'simple', range: 'ranged', icon: '🎯', iconLg: false, sides: 8,  qty: 1, damage: 'piercing' },
+            // ---- MARTIAL Melee ----
+            { id: 'whip',        family: 'martial', range: 'melee',  icon: '🐍',  iconLg: false, sides: 4,  qty: 1, damage: 'slashing' },
+            { id: 'scimitar',    family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 6,  qty: 1, damage: 'slashing' },
+            { id: 'shortsword',  family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'trident',     family: 'martial', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'battleaxe',   family: 'martial', range: 'melee',  icon: '🪓',  iconLg: false, sides: 8,  qty: 1, damage: 'slashing' },
+            { id: 'flail',       family: 'martial', range: 'melee',  icon: '⚒️', iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
+            { id: 'longsword',   family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 8,  qty: 1, damage: 'slashing' },
+            { id: 'morningstar', family: 'martial', range: 'melee',  icon: '☀️',  iconLg: false, sides: 8,  qty: 1, damage: 'piercing' },
+            { id: 'rapier',      family: 'martial', range: 'melee',  icon: '🗡️', iconLg: true,  sides: 8,  qty: 1, damage: 'piercing' },
+            { id: 'warPick',     family: 'martial', range: 'melee',  icon: '⛏️', iconLg: false, sides: 8,  qty: 1, damage: 'piercing' },
+            { id: 'warhammer',   family: 'martial', range: 'melee',  icon: '🔨',  iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
+            { id: 'glaive',      family: 'martial', range: 'melee',  icon: '🪓',  iconLg: true,  sides: 10, qty: 1, damage: 'slashing' },
+            { id: 'halberd',     family: 'martial', range: 'melee',  icon: '🪓',  iconLg: false, sides: 10, qty: 1, damage: 'slashing' },
+            { id: 'pike',        family: 'martial', range: 'melee',  icon: '🔱',  iconLg: true,  sides: 10, qty: 1, damage: 'piercing' },
+            { id: 'greataxe',    family: 'martial', range: 'melee',  icon: '🪓',  iconLg: true,  sides: 12, qty: 1, damage: 'slashing' },
+            { id: 'lance',       family: 'martial', range: 'melee',  icon: '🔱',  iconLg: true,  sides: 12, qty: 1, damage: 'piercing' },
+            { id: 'greatsword',  family: 'martial', range: 'melee',  icon: '⚔️', iconLg: true,  sides: 6,  qty: 2, damage: 'slashing' },
+            { id: 'maul',        family: 'martial', range: 'melee',  icon: '🔨',  iconLg: true,  sides: 6,  qty: 2, damage: 'bludgeoning' },
+            // ---- MARTIAL Ranged ----
+            { id: 'handCrossbow',  family: 'martial', range: 'ranged', icon: '🎯', iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'longbow',       family: 'martial', range: 'ranged', icon: '🏹', iconLg: true,  sides: 8,  qty: 1, damage: 'piercing' },
+            { id: 'heavyCrossbow', family: 'martial', range: 'ranged', icon: '🎯', iconLg: true,  sides: 10, qty: 1, damage: 'piercing' }
+        ];
+
+        // Formula leggibile (es. "1d4+mod", "2d6+mod"). Le armi usano sempre
+        // il mod globale del personaggio (vedi rollPreset), quindi "+mod".
+        function formatWeaponFormula(w) {
+            return w.qty + 'd' + w.sides + '+mod';
+        }
+
+        // Genera dinamicamente le 2 macro-sezioni (Armi Semplici / Armi da
+        // Guerra) con le relative sotto-sezioni (Mischia / Distanza) e tutte
+        // le .preset-card dentro #overlayArmiPanel, leggendo da WEAPONS.
+        // Stesso pattern di renderSpellPresets(). Le 2 macro-sezioni usano
+        // chiavi i18n dedicate (sectionSimpleWeapons / MartialWeapons); le
+        // 2 sotto-sezioni Mischia/Distanza usano invece le chiavi generiche
+        // già esistenti (sectionMelee / sectionRanged) per coerenza tra
+        // armi semplici e da guerra.
+        function renderWeaponPresets() {
+            const panel = document.getElementById('overlayArmiPanel');
+            if (!panel) return;
+            const FAMILIES = ['simple', 'martial'];
+            const RANGES = ['melee', 'ranged'];
+            const MACRO_KEY = { simple: 'sectionSimpleWeapons', martial: 'sectionMartialWeapons' };
+            const SUB_KEY   = { melee:  'sectionMelee',          ranged: 'sectionRanged' };
+            for (const fam of FAMILIES) {
+                if (!WEAPONS.some(function(w) { return w.family === fam; })) continue;
+                // Header macro-sezione (Armi Semplici / Armi da Guerra)
+                const macroLabel = document.createElement('div');
+                macroLabel.className = 'preset-section-label';
+                macroLabel.setAttribute('data-i18n', MACRO_KEY[fam]);
+                panel.appendChild(macroLabel);
+                for (const rng of RANGES) {
+                    const list = WEAPONS.filter(function(w) {
+                        return w.family === fam && w.range === rng;
+                    });
+                    if (list.length === 0) continue;
+                    // Sotto-sezione (Corpo a Corpo / A Distanza)
+                    const subLabel = document.createElement('div');
+                    subLabel.className = 'preset-section-label';
+                    subLabel.setAttribute('data-i18n', SUB_KEY[rng]);
+                    panel.appendChild(subLabel);
+                    // Grid di card
+                    const grid = document.createElement('div');
+                    grid.className = 'preset-grid';
+                    for (const w of list) {
+                        const card = document.createElement('div');
+                        card.className = 'preset-card';
+                        // Firma rollPreset(sides, qty, mod, useGlobal, effect):
+                        // mod=null + useGlobal=true → usa mod globale corrente
+                        // (come un'arma in D&D riprende il mod del personaggio).
+                        const effect = (rng === 'melee') ? 'melee-hit' : 'ranged-hit';
+                        card.setAttribute('onclick', `rollPreset(${w.sides}, ${w.qty}, null, true, '${effect}')`);
+                        // Struttura identica alle card scritte a mano:
+                        // icona + nome + formula + tipo di danno. Il nome e il
+                        // tipo di danno passano per data-i18n + applyI18n().
+                        const iconClass = w.iconLg ? 'p-icon icon-lg' : 'p-icon';
+                        // Capitalize prima lettera del danno: piercing → Piercing
+                        const dmgKey = 'damage' + w.damage.charAt(0).toUpperCase() + w.damage.slice(1);
+                        card.innerHTML =
+                            `<span class="${iconClass}">${w.icon}</span>` +
+                            `<span class="p-name" data-i18n="weapon_${w.id}">${w.id}</span>` +
+                            `<span class="p-formula">${formatWeaponFormula(w)}</span>` +
+                            `<span class="p-damage" data-i18n="${dmgKey}"></span>`;
+                        grid.appendChild(card);
+                    }
+                    panel.appendChild(grid);
+                }
+            }
+        }
+
+        // Filtra le card in #overlayArmiPanel per nome (lingua corrente).
+        // Specchio di setupSpellSearch: case- e diacritico-insensitive, hide
+        // delle singole card + hide delle sezioni (macro e sotto) la cui grid
+        // è interamente nascosta. Funziona anche dopo un cambio lingua.
+        function setupWeaponSearch() {
+            const input = document.getElementById('weaponSearch');
+            const panel = document.getElementById('overlayArmiPanel');
+            if (!input || !panel) return;
+            const empty = document.getElementById('weaponSearchEmpty');
+            // Normalizza: lowercase + rimozione diacritici (NFD + strip
+            // combining marks). Stessa logica di setupSpellSearch.
+            const norm = function(s) {
+                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+            };
+            const apply = function() {
+                const q = norm(input.value.trim());
+                const labels = panel.querySelectorAll('.preset-section-label');
+                const grids  = panel.querySelectorAll('.preset-grid');
+                // Reset visibility prima del filtro
+                labels.forEach(function(el){ el.style.display = ''; });
+                grids.forEach(function(el){ el.style.display = ''; });
+                // Filtra le singole card per nome
+                const cards = panel.querySelectorAll('.preset-card');
+                let visibleCount = 0;
+                cards.forEach(function(card) {
+                    const nameEl = card.querySelector('.p-name');
+                    const key = nameEl && nameEl.getAttribute('data-i18n');
+                    // Legge la traduzione corrente (applyI18n l'ha già applicata).
+                    // Fallback al contenuto del nodo (impostato a ${w.id} al render).
+                    const localized = key ? t(key) : '';
+                    const enFallback = nameEl ? nameEl.textContent : '';
+                    const hay = norm(localized) + ' ' + norm(enFallback);
+                    const visible = q === '' || hay.indexOf(q) !== -1;
+                    card.style.display = visible ? '' : 'none';
+                    if (visible) visibleCount++;
+                });
+                // Marca ogni grid come "nascosta" se tutte le sue card sono nascoste.
+                for (const grid of grids) {
+                    const cs = grid.querySelectorAll('.preset-card');
+                    let any = false;
+                    for (const c of cs) {
+                        if (c.style.display !== 'none') { any = true; break; }
+                    }
+                    grid.dataset.weaponHidden = any ? '0' : '1';
+                }
+                // Le sub-label guardano la PRIMA grid che le segue; le macro-label
+                // guardano tutte le grid fino al prossimo macro-header.
+                const kids = Array.from(panel.children);
+                for (let li = 0; li < kids.length; li++) {
+                    const el = kids[li];
+                    if (!el.classList.contains('preset-section-label')) continue;
+                    const i18n = el.getAttribute('data-i18n');
+                    const isMacro = (i18n === 'sectionSimpleWeapons' || i18n === 'sectionMartialWeapons');
+                    const isSub   = (i18n === 'sectionMelee' || i18n === 'sectionRanged');
+                    if (isSub) {
+                        let any = false;
+                        for (let j = li + 1; j < kids.length; j++) {
+                            const k = kids[j];
+                            if (k.classList.contains('preset-grid')) {
+                                if (k.dataset.weaponHidden === '0') any = true;
+                                break;
+                            }
+                            if (k.classList.contains('preset-section-label')) { any = false; break; }
+                        }
+                        el.style.display = any ? '' : 'none';
+                    } else if (isMacro) {
+                        let any = false;
+                        for (let j = li + 1; j < kids.length; j++) {
+                            const k = kids[j];
+                            if (k.classList.contains('preset-grid') && k.dataset.weaponHidden === '0') {
+                                any = true; break;
+                            }
+                            if (k.classList.contains('preset-section-label') &&
+                                (k.getAttribute('data-i18n') === 'sectionSimpleWeapons' ||
+                                 k.getAttribute('data-i18n') === 'sectionMartialWeapons')) {
+                                break;
+                            }
+                        }
+                        el.style.display = any ? '' : 'none';
+                    }
                 }
                 // Stato vuoto globale
                 if (empty) empty.style.display = (visibleCount === 0 && q !== '') ? '' : 'none';
@@ -2673,6 +2930,14 @@
         seedSpellI18n();
         renderSpellPresets();
         setupSpellSearch();
+        // Armi: le chiavi 'weapon_<id>' sono già statiche in I18N (dizionari
+        // EN/IT in alto), quindi basta renderWeaponPresets() + setupWeaponSearch().
+        // Stesso ordine: PRIMA applyI18n() leggerà i data-i18n delle card
+        // generate, quindi renderWeaponPresets va chiamato prima di applyI18n()
+        // (più in basso), mentre setupWeaponSearch può andare ovunque
+        // dopo il render (registra solo l'input listener).
+        renderWeaponPresets();
+        setupWeaponSearch();
         // Rendi il #diceDisplay (il 160×160 centrale) un'azione "ripeti ultimo
         // tiro" / "tira D20" (alla prima apertura). Niente during-isRolling:
         // se l'utente clicca mentre un'animazione è in corso, il guard interno
