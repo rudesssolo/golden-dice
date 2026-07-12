@@ -19,7 +19,7 @@
 - **🎲 Tutti i dadi standard D&D**: D4, D6, D8, D10, D12, D20, D100
 - **🔢 Tiri multipli**: da 1 a 10 dadi contemporaneamente
 - **➕ Modificatore**: bonus/malus globale applicato automaticamente
-- **⭐ Vantaggio / 💀 Svantaggio**: due D20, viene preso il migliore o il peggiore
+- **Vantaggio / Svantaggio**: due D20, viene preso il migliore o il peggiore
 - **📜 Cronologia**: gli ultimi 30 tiri restano visibili (in ordine di tempo)
 - **✨ Preset Magia**: Dardo di Fuoco, Raggio di Gelo, Fiotto Acido, Dardo Incantato, Palla di Fuoco, Fulmine…
 - **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
@@ -83,8 +83,8 @@ golden-dice/
 |---|---|
 | Tiro singolo D20 | Tocca il pulsante **D20** |
 | 3D6 con +2 | Imposta **×3** e **mod +2**, poi tocca **D6** |
-| Tiro con vantaggio | Tocca **⭐ Vantaggio** (tira 2d20, tiene il migliore) |
-| Tiro con svantaggio | Tocca **💀 Svantaggio** (tira 2d20, tiene il peggiore) |
+| Tiro con vantaggio | Tocca **Vantaggio** (tira 2d20, tiene il migliore) |
+| Tiro con svantaggio | Tocca **Svantaggio** (tira 2d20, tiene il peggiore) |
 | Palla di Fuoco (8d6) | Tocca **✨ Magia** → **Palla di Fuoco** |
 | Spada Lunga con mod | Tocca **⚔️ Armi** → **Spada Lunga** (usa il mod globale) |
 | Svuotare cronologia | Tocca **🗑️ Svuota** in basso |

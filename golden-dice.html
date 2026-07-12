@@ -600,6 +600,7 @@
             width: min(360px, 90vw); margin: 0 auto;
             display: flex; align-items: center; justify-content: center;
             gap: 10px; padding: 0 8px;
+            flex-wrap: wrap;
         }
         .modifier-area label { font-size:0.8rem; color:var(--text-dim); letter-spacing:1px; }
         .modifier-area input {
@@ -644,6 +645,22 @@
             display: flex; align-items: center; justify-content: center;
         }
         .mod-btns button:active { background: var(--gold-dark); color: #fff; }
+        /* Bottone Preferiti inline nella riga Mod. Stessa dimensione e forma
+           dei bottoni ±/mod-btns (32x32 cerchio) per coerenza visiva, ma con
+           colore gold per segnalare l'azione "preferiti". margin-left:auto lo
+           spinge a destra della riga; flex-wrap:wrap su .modifier-area fa
+           andare a capo su viewport stretti. */
+        .mod-fav-btn {
+            margin-left: auto;
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: var(--surface); color: var(--gold);
+            font-size: 16px; line-height: 1; padding: 0;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .mod-fav-btn:hover { background: var(--gold-dark); color: #fff; }
+        .mod-fav-btn:active { transform: scale(0.94); }
         .toast {
             position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
             background: #333; color: #fff; padding: 8px 20px;
@@ -807,9 +824,6 @@
             color: var(--gold);
         }
         .overlay-tab:active { transform: scale(0.96); }
-        /* Bottone Preferiti nella barra dadi rapidi. Stile gemello di magia/armi
-           ma con classe dedicata per eventuali tweak futuri. */
-        .dice-btn.favoriti { }
         @keyframes overlayFade {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -1022,11 +1036,20 @@
         <div class="mod-btns">
             <button onclick="changeMod(1)">+</button>
         </div>
+        <!-- Bottone Preferiti inline sulla stessa riga del Mod. margin-left:auto
+             (definito in CSS) lo spinge a destra della riga; flex-wrap:wrap su
+             .modifier-area fa andare a capo su viewport stretti senza spezzare
+             il gruppo qty/±input. Apre overlayFavorites tramite togglePresets,
+             già usato dal precedente bottone nella griglia dadi. -->
+        <button class="mod-fav-btn" onclick="togglePresets('favorites')"
+                aria-label="Preferiti" data-i18n-aria-label="favorites">
+            <span class="icon">⭐</span>
+        </button>
     </div>
 
     <div class="quick-roll">
-        <button class="quick-btn advantage" onclick="rollAdvantage()" data-i18n="advantage">⭐ Vantaggio</button>
-        <button class="quick-btn disadvantage" onclick="rollDisadvantage()" data-i18n="disadvantage">💀 Svantaggio</button>
+        <button class="quick-btn advantage" onclick="rollAdvantage()" data-i18n="advantage">Vantaggio</button>
+        <button class="quick-btn disadvantage" onclick="rollDisadvantage()" data-i18n="disadvantage">Svantaggio</button>
     </div>
 
     <div class="dice-grid">
@@ -1065,10 +1088,6 @@
         <button class="dice-btn armi" onclick="togglePresets('armi')">
             <span class="icon">⚔️</span>
             <span class="name" data-i18n="weapons">Armi</span>
-        </button>
-        <button class="dice-btn favoriti" onclick="togglePresets('favorites')">
-            <span class="icon">⭐</span>
-            <span class="name" data-i18n="favorites">Preferiti</span>
         </button>
     </div>
 
@@ -1222,8 +1241,8 @@
                 appTitle: "Golden Dice",
                 chooseDie: "Choose a die",
                 mod: "Mod",
-                advantage: "⭐ Advantage",
-                disadvantage: "💀 Disadvantage",
+                advantage: "Advantage",
+                disadvantage: "Disadvantage",
                 spells: "Spells",
                 weapons: "Weapons",
                 diceQuantity: "Dice Quantity",
@@ -1335,8 +1354,8 @@
                 appTitle: "Golden Dice",
                 chooseDie: "Scegli un dado",
                 mod: "Mod",
-                advantage: "⭐ Vantaggio",
-                disadvantage: "💀 Svantaggio",
+                advantage: "Vantaggio",
+                disadvantage: "Svantaggio",
                 spells: "Magia",
                 weapons: "Armi",
                 diceQuantity: "Quantità Dadi",

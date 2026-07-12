@@ -19,7 +19,7 @@
 - **🎲 All standard D&D dice**: D4, D6, D8, D10, D12, D20, D100
 - **🔢 Multi-die rolls**: roll 1 to 10 dice at once
 - **➕ Modifier**: global bonus/penalty automatically applied
-- **⭐ Advantage / 💀 Disadvantage**: two D20s, keep the higher or the lower
+- **Advantage / Disadvantage**: two D20s, keep the higher or the lower
 - **📜 History**: the last 30 rolls stay visible (most recent first)
 - **✨ Spell presets**: Fire Bolt, Ray of Frost, Acid Splash, Magic Missile, Fireball, Lightning Bolt…
 - **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
@@ -83,8 +83,8 @@ golden-dice/
 |---|---|
 | Single D20 roll | Tap the **D20** button |
 | 3D6 with +2 | Set **×3** and **mod +2**, then tap **D6** |
-| Roll with advantage | Tap **⭐ Advantage** (rolls 2d20, keeps the higher) |
-| Roll with disadvantage | Tap **💀 Disadvantage** (rolls 2d20, keeps the lower) |
+| Roll with advantage | Tap **Advantage** (rolls 2d20, keeps the higher) |
+| Roll with disadvantage | Tap **Disadvantage** (rolls 2d20, keeps the lower) |
 | Fireball (8d6) | Tap **✨ Spells** → **Fireball** |
 | Longsword with mod | Tap **⚔️ Weapons** → **Longsword** (uses the global mod) |
 | Clear history | Tap **🗑️ Clear** at the bottom |
