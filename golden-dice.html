@@ -1271,6 +1271,28 @@
                     </button>
                 </div>
             </div>
+            <!-- Vibrazione di roll: toggle ON/OFF con due bottoni stile
+                 .lang-option (riuso della classe esistente per coerenza
+                 visiva). Lo stato è persistito in localStorage con
+                 HAPTIC_STORAGE_KEY e riflesso in applyI18n() via la classe
+                 .active sul bottone corrente. setHaptic() aggiorna stato,
+                 storage e UI in un colpo solo. vibrateRoll() consulta
+                 hapticEnabled come guard aggiuntiva. -->
+            <div class="settings-section">
+                <div class="settings-label" data-i18n="hapticSection">Vibrazione</div>
+                <div class="lang-options">
+                    <button class="lang-option" data-haptic-option="true" onclick="setHaptic(true)" aria-pressed="false">
+                        <span class="lang-flag">📳</span>
+                        <span class="lang-code" data-i18n="hapticOn">ON</span>
+                        <span class="lang-name" data-i18n="hapticOnDesc">Feedback aptico</span>
+                    </button>
+                    <button class="lang-option" data-haptic-option="false" onclick="setHaptic(false)" aria-pressed="false">
+                        <span class="lang-flag">🔕</span>
+                        <span class="lang-code" data-i18n="hapticOff">OFF</span>
+                        <span class="lang-name" data-i18n="hapticOffDesc">Nessuna vibrazione</span>
+                    </button>
+                </div>
+            </div>
             <!-- Preferiti: pulsante "Svuota" con confirm() nativo. Resetta
                  entrambi i Set (spells + weapons), salva, riaggiorna la UI
                  delle stelle su tutte le card magia/armi e ri-renderizza il
@@ -1363,6 +1385,11 @@
                 creditsTitle: "Credits / License",
                 favorites: "Favorites",
                 favoritesSection: "Favorites",
+                hapticSection: "Haptic feedback",
+                hapticOn: "ON",
+                hapticOnDesc: "Roll vibration",
+                hapticOff: "OFF",
+                hapticOffDesc: "Silent",
                 favTabSpells: "Spells",
                 favTabWeapons: "Weapons",
                 favEmpty: "No favorites yet. Tap ☆ on a spell or weapon card to add it.",
@@ -1475,6 +1502,11 @@
                 creditsTitle: "Crediti / Licenza",
                 favorites: "Preferiti",
                 favoritesSection: "Preferiti",
+                hapticSection: "Vibrazione",
+                hapticOn: "ON",
+                hapticOnDesc: "Feedback aptico",
+                hapticOff: "OFF",
+                hapticOffDesc: "Silenzioso",
                 favTabSpells: "Incantesimi",
                 favTabWeapons: "Armi",
                 favEmpty: "Nessun preferito. Tocca ☆ su una card di incantesimo o arma per aggiungerlo.",
@@ -2198,6 +2230,26 @@
             return 'en';
         })();
 
+        // HAPTIC_STORAGE_KEY — preferenza vibrazione di roll (trotto durante lo
+        // shuffle). Persistita in localStorage. Default true: chi ha già usato
+        // la versione con vibrazione attiva non viene "penalizzato" da un
+        // upgrade che la spegne. Il try/catch è obbligatorio perché in ambienti
+        // privati/embedded localStorage può lanciare SecurityError; in tal caso
+        // il default true vive in RAM per la sessione corrente. vibrateRoll()
+        // consulta hapticEnabled come ulteriore guard (dopo prefers-reduced-
+        // motion e document.hidden) per rispettare la scelta utente.
+        const HAPTIC_STORAGE_KEY = 'golden-dice-haptic';
+        let hapticEnabled = (function() {
+            try {
+                const saved = localStorage.getItem(HAPTIC_STORAGE_KEY);
+                // Accept solo 'true'/'false' espliciti. Qualsiasi altro valore
+                // (incluso null = prima volta) cade sul default true.
+                if (saved === 'false') return false;
+                if (saved === 'true')  return true;
+            } catch (e) { /* localStorage non disponibile */ }
+            return true;
+        })();
+
         // FAVORITES — Set di id preferiti, divisi per kind (spell/weapon).
         // Persistiti in localStorage con chiave FAV_STORAGE_KEY. Il try/catch
         // è obbligatorio perché in ambienti privati/embedded localStorage può
@@ -2290,6 +2342,18 @@
                 btn.classList.toggle('active', isActive);
                 btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             });
+            // Evidenzia lo stato attivo della vibrazione di roll nel pannello
+            // impostazioni. Stesso pattern di data-lang-option: classe .active
+            // per il bordo dorato + aria-pressed per screen reader. Il valore
+            // di confronto è la stringa 'true'/'false' perché l'attributo
+            // HTML è sempre una stringa (l'opzione "true" è quella attiva di
+            // default; vedi hapticEnabled = true al boot).
+            document.querySelectorAll('[data-haptic-option]').forEach(function(btn) {
+                const optVal = btn.getAttribute('data-haptic-option');
+                const isActive = (optVal === 'true') === hapticEnabled;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
         }
 
         function setLanguage(lang) {
@@ -2298,6 +2362,24 @@
             currentLang = lang;
             try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
             applyI18n();
+        }
+
+        // setHaptic(enabled) — attiva/disattiva la vibrazione di roll. Aggiorna
+        // la variabile hapticEnabled, persiste in localStorage e rilancia
+        // applyI18n() per aggiornare l'evidenziazione del bottone attivo
+        // (classe .active + aria-pressed). Se l'utente attiva e il device
+        // supporta navigator.vibrate, offriamo un brevissimo "test ping"
+        // (~30ms) per conferma tattile che il toggle funziona. Niente test
+        // ping allo spegnimento (sarebbe ossessivamente ironico).
+        function setHaptic(enabled) {
+            if (enabled !== true && enabled !== false) return;
+            if (enabled === hapticEnabled) return;
+            hapticEnabled = enabled;
+            try { localStorage.setItem(HAPTIC_STORAGE_KEY, enabled ? 'true' : 'false'); } catch (e) { /* ignore */ }
+            applyI18n();
+            if (enabled && navigator.vibrate) {
+                navigator.vibrate(30);
+            }
         }
 
         function toggleSettings() {
@@ -2604,6 +2686,20 @@
         const LOCK_MS = 2000;          // blocco tiri dopo l'animazione (caso standard)
         const LOCK_MS_MULTI = 2500;    // blocco tiri dopo l'animazione (multi-dado, più lunga)
 
+        // Pattern di vibrazione per il "trotto" durante lo shuffle. Scelto corto
+        // (10ms on, 50ms off) per essere percepibile ma non fastidioso: simula
+        // il rumore ritmico del dado che "corre" prima di fermarsi. L'ultimo
+        // impulso è 20ms per segnalare la "frenata". 14 cicli da 60ms = 840ms,
+        // esattamente la durata dello shuffle di rollDice (qty=1 e multi-dado,
+        // ROLL_TICKS × ROLL_TICK_MS = 14 × 60). Per vantaggio/svantaggio lo
+        // shuffle dura 720ms (ADV_ROLL_TICKS × ROLL_TICK_MS = 12 × 60): il
+        // pattern termina 120ms dopo, comunque prima del REVEAL_DELAY_MS
+        // (400ms) che svela il vincitore. Se il tiro termina in crit/fumble,
+        // vibrateCrit() lo sovrascrive con il pattern marcato. Specifica
+        // W3C: la vibrazione è no-op silenziosamente su desktop e iOS Safari
+        // (navigator.vibrate assente); vedi vibrateRoll().
+        const ROLL_VIBRATE_PATTERN = [10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 20];
+
         // Limite del modificatore: range [-99, +99] simmetrico (i modificatori
         // negativi sono comuni in D&D). Il clamp è applicato sia in input
         // diretto (onchange) sia quando si usano i bottoni +/-.
@@ -2651,6 +2747,7 @@
             if (isRolling) return;
             isRolling = true;
             clearFxContainer();
+            vibrateRoll();
             const mod = modOverride !== undefined ? modOverride : getModifier();
             const qty = qtyOverride !== undefined ? qtyOverride : currentQty;
             // Rallentamento leggero per gli incantesimi di gelo (Cono di Gelo e
@@ -2796,6 +2893,7 @@
             if (isRolling) return;
             isRolling = true;
             clearFxContainer();
+            vibrateRoll();
             const isAdvantage = mode === 'advantage';
             const mod = getModifier();
             const r1 = Math.floor(Math.random() * 20) + 1;
@@ -2942,6 +3040,32 @@
             if (navigator.vibrate) {
                 navigator.vibrate(isSuccess ? [40, 30, 40, 30, 90] : [220]);
             }
+        }
+
+        // vibrateRoll() — feedback aptico ritmico durante lo "shuffle" dei dadi.
+        // Simula il "trotto" del dado mentre i numeri cambiano sul display, più
+        // sottile del pattern crit/fumble di vibrateCrit() (che usa pattern
+        // marcati per i 20/1 naturali). Verrà automaticamente sovrascritto da
+        // vibrateCrit() se il tiro termina in 20 o 1 (comportamento desiderato:
+        // il crit "mangia" il roll, segnalando l'evento raro).
+        // Disattivato se navigator.vibrate non è disponibile (desktop, iOS
+        // Safari — l'API non è esposta). Disattivato se prefers-reduced-motion
+        // (l'intento è lo stesso della riduzione delle animazioni: limitare
+        // stimoli per utenti sensibili). Disattivato se la pagina è nascosta
+        // (evita vibrazioni "in tasca" se l'utente ha messo in background).
+        // Disattivato se hapticEnabled === false (preferenza utente salvata in
+        // localStorage tramite il toggle "Vibrazione" nelle impostazioni).
+        // navigator.vibrate(0) preventivo cancella qualsiasi vibrazione in
+        // corso (es. crit precedente ancora in coda) per garantire un pattern
+        // pulito ad ogni nuovo roll.
+        function vibrateRoll() {
+            if (!hapticEnabled) return;
+            if (!navigator.vibrate) return;
+            if (typeof matchMedia === 'function'
+                && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (document.hidden) return;
+            navigator.vibrate(0);
+            navigator.vibrate(ROLL_VIBRATE_PATTERN);
         }
 
         function spawnFxFlame(container, dx) {
