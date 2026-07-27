@@ -2382,9 +2382,77 @@
             }
         }
 
+        // Gli overlay sono finestre modali: su smartphone il gesto/pulsante
+        // "indietro" deve chiudere la finestra corrente, non l'app. Ogni
+        // apertura aggiunge quindi una voce allo storico; popstate gestisce sia
+        // Back (chiude) sia Forward (riapre la stessa finestra).
+        const MODAL_OVERLAY_IDS = [
+            'overlayMagia', 'overlayArmi', 'overlayFavorites',
+            'overlayQty', 'overlaySettings'
+        ];
+        const MODAL_HISTORY_KEY = 'goldenDiceModal';
+
+        function isModalOverlayId(id) {
+            return MODAL_OVERLAY_IDS.includes(id);
+        }
+
+        function showModal(overlayId) {
+            const overlay = document.getElementById(overlayId);
+            if (!overlay || !isModalOverlayId(overlayId)) return;
+            overlay.classList.add('open');
+            if (overlayId === 'overlayFavorites') renderFavoritesPanel();
+        }
+
+        function hideAllModals() {
+            MODAL_OVERLAY_IDS.forEach(id => {
+                const overlay = document.getElementById(id);
+                if (overlay) overlay.classList.remove('open');
+            });
+        }
+
+        function openModal(overlayId) {
+            if (!isModalOverlayId(overlayId)) return;
+            const current = document.querySelector('.preset-overlay.open');
+            if (current && current.id === overlayId) return;
+            // Le finestre sono modali: non possono restarne due sovrapposte.
+            hideAllModals();
+            showModal(overlayId);
+            if (!history.state || history.state[MODAL_HISTORY_KEY] !== overlayId) {
+                history.pushState(
+                    Object.assign({}, history.state || {}, { [MODAL_HISTORY_KEY]: overlayId }),
+                    '', window.location.href
+                );
+            }
+        }
+
+        function closeModal(overlayId) {
+            const overlay = document.getElementById(overlayId);
+            if (!overlay || !overlay.classList.contains('open')) return;
+            // Se la finestra ha creato la voce corrente, torniamo indietro:
+            // popstate rimuove la classe .open senza far uscire dall'app.
+            if (history.state && history.state[MODAL_HISTORY_KEY] === overlayId) {
+                history.back();
+            } else {
+                overlay.classList.remove('open');
+            }
+        }
+
+        function closeActiveModal() {
+            const active = document.querySelector('.preset-overlay.open');
+            if (active) closeModal(active.id);
+        }
+
+        window.addEventListener('popstate', function(e) {
+            hideAllModals();
+            const overlayId = e.state && e.state[MODAL_HISTORY_KEY];
+            if (isModalOverlayId(overlayId)) showModal(overlayId);
+        });
+
         function toggleSettings() {
             const overlay = document.getElementById('overlaySettings');
-            if (overlay) overlay.classList.toggle('open');
+            if (!overlay) return;
+            if (overlay.classList.contains('open')) closeModal(overlay.id);
+            else openModal(overlay.id);
         }
 
         const display = document.getElementById('diceDisplay');
@@ -2724,11 +2792,16 @@
             const cur = parseInt(modifierInput.value, 10) || 0;
             modifierInput.value = formatMod(cur + delta);
         }
-        function toggleQty() { document.getElementById('overlayQty').classList.toggle('open'); }
+        function toggleQty() {
+            const overlay = document.getElementById('overlayQty');
+            if (!overlay) return;
+            if (overlay.classList.contains('open')) closeModal(overlay.id);
+            else openModal(overlay.id);
+        }
         function setQty(n) {
             currentQty = n;
             document.getElementById('qtyBtn').textContent = '×' + n;
-            document.getElementById('overlayQty').classList.remove('open');
+            closeModal('overlayQty');
         }
         function adjustFontSize(el, num) {
             const digits = Math.abs(num).toString().length;
@@ -3426,19 +3499,13 @@
                             : 'overlayArmi';
             const overlay = document.getElementById(overlayId);
             if (!overlay) return;
-            overlay.classList.toggle('open');
-            // Quando si apre il pannello Preferiti, ri-renderizza per
-            // riflettere eventuali modifiche fatte da altri pannelli.
-            if (overlayId === 'overlayFavorites' && overlay.classList.contains('open')) {
-                renderFavoritesPanel();
-            }
+            if (overlay.classList.contains('open')) closeModal(overlayId);
+            else openModal(overlayId);
         }
         function rollPreset(sides, qty, mod, useGlobal, effect) {
-            // Chiudi tutti gli overlay preset (magia, armi, preferiti)
-            document.getElementById('overlayMagia').classList.remove('open');
-            document.getElementById('overlayArmi').classList.remove('open');
-            const fav = document.getElementById('overlayFavorites');
-            if (fav) fav.classList.remove('open');
+            // La card è stata scelta dentro una modale: chiudila anche nello
+            // storico, così Back non trova una voce residua dell'overlay.
+            closeActiveModal();
             // Determina il modificatore
             let finalMod = mod;
             if (useGlobal) finalMod = getModifier();
@@ -3467,7 +3534,7 @@
         // Click fuori dall'overlay per chiudere
         document.addEventListener('click', function(e) {
             if (e.target.classList.contains('preset-overlay')) {
-                e.target.classList.remove('open');
+                closeModal(e.target.id);
             }
         });
 
@@ -3580,6 +3647,20 @@
         // Formatta l'input del modificatore al boot (es. "0" → "0", "-3" → "-3",
         // "5" → "+5") così la notazione è coerente fin da subito.
         updateModDisplay();
+
+        // La voce iniziale dell'app non rappresenta alcuna modale. Questo
+        // impedisce che uno stato di sessione ripristinato dal browser venga
+        // interpretato come una finestra ancora aperta al ricaricamento.
+        history.replaceState(
+            Object.assign({}, history.state || {}, { [MODAL_HISTORY_KEY]: null }),
+            '', window.location.href
+        );
+
+        // Utile anche su tastiera e nei browser desktop; su mobile il gesto
+        // indietro passa invece dall'handler popstate qui sopra.
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeActiveModal();
+        });
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     </script>
