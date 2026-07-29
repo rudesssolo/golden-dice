@@ -17,11 +17,13 @@
 ## ✨ Features
 
 - **🎲 All standard D&D dice**: D4, D6, D8, D10, D12, D20, D100
-- **🔢 Multi-die rolls**: roll 1 to 10 dice at once
+- **🔢 Multi-die rolls**: roll 1 to 12 dice at once
 - **➕ Modifier**: global bonus/penalty automatically applied
 - **Advantage / Disadvantage**: two D20s, keep the higher or the lower
 - **📜 History**: the last 30 rolls stay visible (most recent first)
 - **✨ Spell presets**: Fire Bolt, Ray of Frost, Acid Splash, Magic Missile, Fireball, Lightning Bolt…
+- **📈 Spell scaling**: cantrip scaling by character level and higher-slot damage formulas
+- **👐 Versatile weapons**: choose the standard or two-handed damage die
 - **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
 - **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
@@ -65,9 +67,15 @@ python3 -m http.server 8000
 | Styling | Pure CSS3 (CSS variables, animations, gradients, flexbox) |
 | Logic | Vanilla JavaScript (ES6+), no libraries |
 | Build | ❌ Not required |
-| Assets | Inline SVG, emoji, no external files |
+| Assets | Inline SVG, emoji, optional Google Fonts with local fallbacks |
 
-**No dependencies, no bundler, no `node_modules`.** All the code lives in a single file.
+**No dependencies, no bundler, no `node_modules`.** All application logic lives in a single HTML file.
+
+Run the regression suite with:
+
+```bash
+node tests/run-tests.js
+```
 
 ---
 
@@ -79,6 +87,7 @@ golden-dice/
 ├── golden-dice.html       ← the app (open this in a browser)
 ├── manifest.webmanifest   ← installed app name, colors and icons
 ├── service-worker.js      ← PWA offline cache
+├── tests/run-tests.js     ← zero-dependency regression suite
 ├── icons/                 ← Android and Apple icons
 ├── README.md              ← this file (English)
 ├── README.it.md           ← Italian version

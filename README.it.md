@@ -3,7 +3,7 @@
 > 🇬🇧 [English version available here](README.md)
 
 > Lanciatore di dadi per Dungeons & Dragons, **completamente offline**, in un singolo file HTML.
-> Interfaccia in italiano, ottimizzata per mobile e tablet, con animazioni, effetti sonori tattili e cronologia dei tiri.
+> Interfaccia bilingue inglese/italiano, ottimizzata per mobile e tablet, con animazioni, feedback aptico e cronologia dei tiri.
 
 ![Stato](https://img.shields.io/badge/stato-attivo-success)
 ![Licenza](https://img.shields.io/badge/licenza-non%20specificata-lightgrey)
@@ -17,11 +17,13 @@
 ## ✨ Caratteristiche
 
 - **🎲 Tutti i dadi standard D&D**: D4, D6, D8, D10, D12, D20, D100
-- **🔢 Tiri multipli**: da 1 a 10 dadi contemporaneamente
+- **🔢 Tiri multipli**: da 1 a 12 dadi contemporaneamente
 - **➕ Modificatore**: bonus/malus globale applicato automaticamente
 - **Vantaggio / Svantaggio**: due D20, viene preso il migliore o il peggiore
 - **📜 Cronologia**: gli ultimi 30 tiri restano visibili (in ordine di tempo)
 - **✨ Preset Magia**: Dardo di Fuoco, Raggio di Gelo, Fiotto Acido, Dardo Incantato, Palla di Fuoco, Fulmine…
+- **📈 Scaling incantesimi**: trucchetti per livello del personaggio e formule per slot superiori
+- **👐 Armi versatili**: scelta tra dado standard e dado a due mani
 - **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
 - **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
@@ -65,9 +67,15 @@ python3 -m http.server 8000
 | Stile | CSS3 puro (variabili CSS, animazioni, gradient, flexbox) |
 | Logica | JavaScript vanilla (ES6+), nessuna libreria |
 | Build | ❌ Non necessario |
-| Asset | SVG inline, emoji, niente file esterni |
+| Asset | SVG inline, emoji, Google Fonts opzionali con fallback locali |
 
-**Nessuna dipendenza, nessun bundler, nessun `node_modules`.** Tutto il codice sta in un unico file.
+**Nessuna dipendenza, nessun bundler, nessun `node_modules`.** Tutta la logica dell’app sta in un singolo file HTML.
+
+Esegui la suite di regressione con:
+
+```bash
+node tests/run-tests.js
+```
 
 ---
 
@@ -79,6 +87,7 @@ golden-dice/
 ├── golden-dice.html       ← l'app (apri questo file in un browser)
 ├── manifest.webmanifest   ← nome, colori e icone dell'app installata
 ├── service-worker.js      ← cache offline della PWA
+├── tests/run-tests.js     ← suite di regressione senza dipendenze
 ├── icons/                 ← icone Android e Apple
 ├── README.md              ← versione inglese di questo file
 ├── README.it.md           ← questo file

@@ -1,8 +1,9 @@
-const CACHE_NAME = 'golden-dice-v3';
+const CACHE_NAME = 'golden-dice-v6';
+const APP_PAGE = './golden-dice.html';
 const APP_SHELL = [
   './',
   './index.html',
-  './golden-dice.html',
+  APP_PAGE,
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -40,14 +41,27 @@ self.addEventListener('fetch', event => {
   if (requestUrl.origin !== self.location.origin) return;
 
   if (event.request.mode === 'navigate') {
+    const appPageUrl = new URL(APP_PAGE, self.location.href);
     event.respondWith(
       fetch(event.request)
         .then(response => {
+          // Una 404 o una pagina diversa non deve mai sostituire l'app shell.
+          const responseUrl = response.url ? new URL(response.url) : requestUrl;
+          if (!response.ok ||
+              requestUrl.pathname !== appPageUrl.pathname ||
+              responseUrl.origin !== appPageUrl.origin ||
+              responseUrl.pathname !== appPageUrl.pathname) {
+            return response;
+          }
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./golden-dice.html', copy));
-          return response;
+          return caches.open(CACHE_NAME)
+            .then(cache => cache.put(APP_PAGE, copy))
+            // Un errore dello storage non deve trasformare una risposta di
+            // rete valida in un fallback offline.
+            .then(() => response, () => response);
         })
-        .catch(() => caches.match('./golden-dice.html'))
+        .catch(() => caches.match(event.request)
+          .then(cached => cached || caches.match(APP_PAGE)))
     );
     return;
   }
@@ -56,11 +70,11 @@ self.addEventListener('fetch', event => {
     caches.match(event.request).then(cached => {
       if (cached) return cached;
       return fetch(event.request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        }
-        return response;
+        if (!response.ok) return response;
+        const copy = response.clone();
+        return caches.open(CACHE_NAME)
+          .then(cache => cache.put(event.request, copy))
+          .then(() => response, () => response);
       });
     })
   );

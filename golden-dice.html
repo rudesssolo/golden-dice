@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Golden Dice: lanciatore di dadi D&amp;D installabile e utilizzabile offline.">
+    <meta name="description" content="Golden Dice: an installable D&amp;D dice roller that works offline.">
     <meta name="theme-color" content="#120720">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -142,18 +142,56 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .title-text { animation: none; }
-            .title-text .title-accent { animation: none; }
-            .dice-display:active { transform: none; }
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+                scroll-behavior: auto !important;
+            }
+            .title-text, .title-text .title-accent { animation: none !important; }
+            .dice-display:active, .preset-card:active { transform: none; }
+            .particle, .fx-container { display: none !important; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
-        .result-area { width: min(360px, 90vw); margin: 12px auto; text-align: center; }
+        /* Stage e label hanno dimensioni invarianti: sostituire il dado grande
+           con una griglia, una coppia adv/dis o una formula non modifica mai
+           il flusso della pagina e quindi non sposta i controlli sottostanti. */
+        .result-area {
+            width: min(360px, 90vw);
+            height: 212px;
+            margin: 12px auto;
+            text-align: center;
+        }
+        .dice-stage {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            isolation: isolate;
+        }
         .dice-display {
-            width: 160px; height: 160px; margin: 0 auto 10px;
+            position: absolute; inset: 0;
+            width: 160px; height: 160px; margin: auto;
             display: flex; align-items: center; justify-content: center;
-            position: relative; transition: transform 0.1s;
+            transition: transform 0.1s;
             cursor: pointer; /* ripeti ultimo tiro (o D20 all'apertura) */
         }
+        .dice-label {
+            box-sizing: border-box;
+            width: 100%;
+            height: 52px;
+            padding: 5px 4px 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+            font-size: 0.85rem;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+        .dice-label::-webkit-scrollbar { display: none; }
         .dice-display:active { transform: scale(0.96); }
         .dice-display:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
         /* --- SVG del dado: struttura condivisa (display singolo, multi, split) ---
@@ -232,8 +270,8 @@
         }
         .dice-split-container {
             display: flex; gap: 12px; justify-content: center; align-items: center;
-            width: 160px; height: 160px; margin: 0 auto 10px;
-            position: relative;
+            position: absolute; inset: 0;
+            width: 160px; height: 160px; margin: auto;
         }
         .dice-split-half {
             width: 56px; height: 56px;
@@ -266,6 +304,41 @@
             0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
             60% { transform: scale(1.15) rotate(5deg); }
             100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes multiDiceCollapse {
+            0% {
+                transform: translate3d(0, 0, 0) scale(1) rotate(0);
+                opacity: 1;
+                filter: brightness(1);
+            }
+            55% {
+                opacity: 1;
+                filter: brightness(1.22)
+                        drop-shadow(0 0 5px var(--effect-color, var(--gold)));
+            }
+            100% {
+                transform:
+                    translate3d(var(--collapse-x), var(--collapse-y), 0)
+                    scale(0.14)
+                    rotate(var(--collapse-rotate));
+                opacity: 0;
+                filter: brightness(1.85)
+                        drop-shadow(0 0 12px var(--effect-color, var(--gold)));
+            }
+        }
+        @keyframes multiCollapseCore {
+            0%, 34% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.15);
+            }
+            72% {
+                opacity: 0.88;
+                transform: translate(-50%, -50%) scale(0.72);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.75);
+            }
         }
         @keyframes critGlow {
             0% { transform: scale(1); }
@@ -665,11 +738,14 @@
         .qty-btn:active { border-color: var(--gold); background: #3d2860; }
         .dice-multi-container {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-            gap: 8px; margin: 0 auto 10px;
+            align-content: center;
+            position: absolute; inset: 0;
+            width: 100%; height: 160px;
+            gap: 6px; margin: auto;
             max-width: 340px;
         }
         .dice-multi-die {
-            width: 52px; height: 52px;
+            width: 48px; height: 48px;
             display: flex; align-items: center; justify-content: center;
             position: relative; font-size: 0;
             transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
@@ -681,6 +757,70 @@
             text-shadow: 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
+        .dice-multi-container.dense-grid {
+            gap: 5px;
+        }
+        .dice-multi-container.dense-grid .dice-multi-die {
+            width: 36px;
+            height: 36px;
+        }
+        .dice-multi-container.dense-grid .multi-num {
+            font-size: 0.82rem;
+        }
+        .dice-multi-container.ultra-dense-grid {
+            gap: 4px;
+        }
+        .dice-multi-container.ultra-dense-grid .dice-multi-die {
+            width: 28px;
+            height: 28px;
+        }
+        .dice-multi-container.ultra-dense-grid .multi-num {
+            font-size: 0.68rem;
+        }
+        /* I risultati dei dadi piccoli convergono fisicamente nel punto in cui
+           nasce il totale. Durante questa fase il JS congela le coordinate di
+           ogni dado: diventano assoluti, quindi il passaggio da flex non causa
+           reflow o salti. Il contenitore resta sempre nei 160px fissi dello
+           stage, come il dado finale e la coppia vantaggio/svantaggio. */
+        .dice-multi-container.collapsing {
+            display: block;
+            box-sizing: border-box;
+            pointer-events: none;
+            transition: height var(--multi-collapse-duration, 540ms)
+                        cubic-bezier(0.22, 0.8, 0.3, 1);
+        }
+        .dice-multi-container.collapsing .dice-multi-die {
+            position: absolute;
+            left: var(--collapse-left);
+            top: var(--collapse-top);
+            margin: 0;
+            will-change: transform, opacity, filter;
+            animation: multiDiceCollapse var(--multi-collapse-duration, 540ms)
+                       cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
+            animation-delay: var(--collapse-delay, 0ms);
+        }
+        .dice-multi-container.collapsing::after {
+            content: '';
+            position: absolute;
+            z-index: 4;
+            left: 50%;
+            top: 80px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(
+                circle,
+                rgba(255,255,255,0.95) 0 7%,
+                var(--effect-color, var(--gold)) 22%,
+                transparent 72%
+            );
+            box-shadow: 0 0 18px var(--effect-glow1, rgba(240,192,64,0.65));
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.15);
+            animation: multiCollapseCore var(--multi-collapse-total-duration, 620ms)
+                       ease-out forwards;
+        }
         .mod-btns { display: flex; gap: 4px; }
         /* Wrapper del gruppo mod: cella centrale del grid .modifier-area.
            Internamente è un flex orizzontale compatto con gap 6 (più
@@ -841,10 +981,78 @@
         }
         .preset-card {
             position: relative;  /* contenitore per .p-fav (position:absolute) */
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
             padding: 10px 6px; border-radius: 14px;
             border: 1px solid rgba(255,255,255,0.08);
             background: rgba(255,255,255,0.04);
+            color: inherit; font: inherit;
             cursor: pointer; text-align: center; transition: all 0.2s;
+        }
+        .preset-roll {
+            display: block;
+            width: 100%;
+            min-height: 0;
+            flex: 1 1 auto;
+            padding: 0 2px 3px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            text-align: center;
+        }
+        .preset-roll:focus-visible,
+        .versatile-roll:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+            border-radius: 8px;
+        }
+        .versatile-roll {
+            display: block;
+            width: 100%;
+            margin: 6px 0 -3px;
+            padding: 5px 2px 3px;
+            border: 0;
+            border-top: 1px solid rgba(240,192,64,0.35);
+            border-radius: 0 0 8px 8px;
+            background: linear-gradient(to bottom, transparent, rgba(240,192,64,0.1));
+            color: var(--gold);
+            font-family: inherit;
+            font-size: 0.58rem;
+            font-weight: 700;
+            line-height: 1.25;
+            white-space: normal;
+            cursor: pointer;
+        }
+        .versatile-roll:hover {
+            background: linear-gradient(to bottom, rgba(240,192,64,0.05), rgba(240,192,64,0.18));
+        }
+        .versatile-roll:active {
+            background: rgba(240,192,64,0.2);
+        }
+        .spell-scale-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 0 4px 12px;
+        }
+        .spell-scale-controls label {
+            display: grid;
+            gap: 4px;
+            color: var(--text-dim);
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .spell-scale-controls select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 9px;
+            background: #21143b;
+            color: var(--text);
+            font: inherit;
         }
         .preset-card:focus-visible {
             outline: 2px solid var(--gold);
@@ -1165,12 +1373,16 @@
     </header>
 
     <div class="result-area">
-        <div class="dice-display" id="diceDisplay" role="button" tabindex="0" aria-label="Roll dice (repeat last roll, or D20 on first tap)">
-            <!-- Struttura a 3 layer identica a quella emessa da dieSVGInner() -->
-            <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
-            <span class="dice-number" id="diceNumber">?</span>
+        <div class="dice-stage" id="diceStage">
+            <div class="dice-display" id="diceDisplay" role="button" tabindex="0"
+                 aria-label="Roll dice" data-i18n-aria-label="rollDiceAction">
+                <!-- Struttura a 3 layer identica a quella emessa da dieSVGInner() -->
+                <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
+                <span class="dice-number" id="diceNumber">?</span>
+            </div>
         </div>
-        <div class="dice-label" id="diceLabel" data-i18n="chooseDie">Scegli un dado</div>
+        <div class="dice-label" id="diceLabel" data-i18n="chooseDie"
+             role="status" aria-live="polite" aria-atomic="true">Choose a die</div>
     </div>
 
     <div class="modifier-area">
@@ -1250,10 +1462,11 @@
         </button>
     </div>
 
-    <div class="preset-overlay" id="overlayMagia">
-        <div class="preset-panel">
-            <button class="preset-close" onclick="togglePresets('magia')">✕</button>
-            <h2 data-i18n="spells">✨ Magia</h2>
+    <div class="preset-overlay" id="overlayMagia" aria-hidden="true">
+        <div class="preset-panel" role="dialog" aria-modal="true" aria-labelledby="spellsDialogTitle">
+            <button class="preset-close" onclick="togglePresets('magia')"
+                    data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
+            <h2 id="spellsDialogTitle" data-i18n="spells">✨ Spells</h2>
             <!-- Campo di ricerca: filtra le card per nome in tempo reale.
                  Placeholder localizzato via data-i18n-placeholder. La
                  pipeline di filtro (setupSpellSearch) e le card stesse
@@ -1264,6 +1477,31 @@
                        placeholder="Search spell…"
                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </div>
+            <div class="spell-scale-controls">
+                <label>
+                    <span data-i18n="characterLevel">Character level</span>
+                    <select id="characterLevel">
+                        <option value="1">1–4</option>
+                        <option value="5">5–10</option>
+                        <option value="11">11–16</option>
+                        <option value="17">17–20</option>
+                    </select>
+                </label>
+                <label>
+                    <span data-i18n="slotIncrease">Higher-level slot</span>
+                    <select id="slotIncrease">
+                        <option value="0" data-i18n="baseLevel">Base level</option>
+                        <option value="1">+1</option>
+                        <option value="2">+2</option>
+                        <option value="3">+3</option>
+                        <option value="4">+4</option>
+                        <option value="5">+5</option>
+                        <option value="6">+6</option>
+                        <option value="7">+7</option>
+                        <option value="8">+8</option>
+                    </select>
+                </label>
+            </div>
             <!-- Le sezioni (Trucchetti, 1°..9° Livello) e tutte le .preset-card
                  sono generate a runtime da renderSpellPresets() leggendo
                  l'array SPELLS. Lo span vuoto appare solo se il filtro
@@ -1272,10 +1510,11 @@
             <div id="spellSearchEmpty" class="preset-search-empty" data-i18n="noSpellsFound" style="display:none;">No spells found</div>
         </div>
     </div>
-    <div class="preset-overlay" id="overlayArmi">
-        <div class="preset-panel">
-            <button class="preset-close" onclick="togglePresets('armi')">✕</button>
-            <h2 data-i18n="weapons">⚔️ Armi</h2>
+    <div class="preset-overlay" id="overlayArmi" aria-hidden="true">
+        <div class="preset-panel" role="dialog" aria-modal="true" aria-labelledby="weaponsDialogTitle">
+            <button class="preset-close" onclick="togglePresets('armi')"
+                    data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
+            <h2 id="weaponsDialogTitle" data-i18n="weapons">⚔️ Weapons</h2>
             <!-- Le macro-sezioni (Armi Semplici, Armi da Guerra) e tutte le
                  .preset-card sono generate a runtime da renderWeaponPresets()
                  leggendo l'array WEAPONS. Stesso pattern degli incantesimi:
@@ -1292,53 +1531,58 @@
             <div id="weaponSearchEmpty" class="preset-search-empty" data-i18n="noWeaponsFound" style="display:none;">No weapons found</div>
         </div>
     </div>
-    <div class="preset-overlay" id="overlayFavorites">
-        <div class="preset-panel">
-            <button class="preset-close" onclick="togglePresets('favorites')">✕</button>
-            <h2 data-i18n="favorites">⭐ Preferiti</h2>
+    <div class="preset-overlay" id="overlayFavorites" aria-hidden="true">
+        <div class="preset-panel" role="dialog" aria-modal="true" aria-labelledby="favoritesDialogTitle">
+            <button class="preset-close" onclick="togglePresets('favorites')"
+                    data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
+            <h2 id="favoritesDialogTitle" data-i18n="favorites">⭐ Favorites</h2>
             <!-- Tab interni per separare spell/weapon preferiti. Default: spells
                  se ce ne sono, altrimenti weapons, deciso da setFavTab() in
                  renderFavoritesPanel(). -->
-            <div class="overlay-tabs" id="favTabs">
-                <button class="overlay-tab" data-fav-tab="spells" data-i18n="favTabSpells">Incantesimi</button>
-                <button class="overlay-tab" data-fav-tab="weapons" data-i18n="favTabWeapons">Armi</button>
+            <div class="overlay-tabs" id="favTabs" role="tablist">
+                <button class="overlay-tab" role="tab" aria-selected="false"
+                        data-fav-tab="spells" data-i18n="favTabSpells">Spells</button>
+                <button class="overlay-tab" role="tab" aria-selected="false"
+                        data-fav-tab="weapons" data-i18n="favTabWeapons">Weapons</button>
             </div>
             <!-- Card preferite renderizzate da renderFavoritesPanel() leggendo
                  dai Set favorites.spells / favorites.weapons. La struttura è
                  identica alle card di magia/armi (incluso .p-fav) per coerenza
                  visiva e per sfruttare lo stesso event delegation .p-fav. -->
-            <div id="overlayFavoritesPanel"></div>
+            <div id="overlayFavoritesPanel" role="tabpanel"></div>
             <!-- Stato vuoto globale (nessun preferito). Appare solo se entrambi
                  i set sono vuoti. -->
             <div id="favoritesEmpty" class="preset-search-empty" data-i18n="favEmpty" style="display:none;">No favorites yet</div>
         </div>
     </div>
 
-    <div class="preset-overlay" id="overlayQty">
-        <div class="preset-panel">
-            <button class="preset-close" onclick="toggleQty()">✕</button>
-            <h2 data-i18n="diceQuantity">🎲 Quantità Dadi</h2>
+    <div class="preset-overlay" id="overlayQty" aria-hidden="true">
+        <div class="preset-panel" role="dialog" aria-modal="true" aria-labelledby="quantityDialogTitle">
+            <button class="preset-close" onclick="toggleQty()"
+                    data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
+            <h2 id="quantityDialogTitle" data-i18n="diceQuantity">🎲 Dice Quantity</h2>
             <div class="preset-grid">
-                <div class="preset-card" onclick="setQty(1)"><span class="p-icon">🎲</span><span class="p-name">1</span></div>
-                <div class="preset-card" onclick="setQty(2)"><span class="p-icon">🎲🎲</span><span class="p-name">2</span></div>
-                <div class="preset-card" onclick="setQty(3)"><span class="p-icon">🎲🎲🎲</span><span class="p-name">3</span></div>
-                <div class="preset-card" onclick="setQty(4)"><span class="p-icon">🎲🎲🎲🎲</span><span class="p-name">4</span></div>
-                <div class="preset-card" onclick="setQty(5)"><span class="p-icon">🎲🎲🎲🎲🎲</span><span class="p-name">5</span></div>
-                <div class="preset-card" onclick="setQty(6)"><span class="p-icon">🎲🎲🎲🎲🎲🎲</span><span class="p-name">6</span></div>
-                <div class="preset-card" onclick="setQty(7)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">7</span></div>
-                <div class="preset-card" onclick="setQty(8)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">8</span></div>
-                <div class="preset-card" onclick="setQty(9)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">9</span></div>
-                <div class="preset-card" onclick="setQty(10)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">10</span></div>
-                <div class="preset-card" onclick="setQty(11)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">11</span></div>
-                <div class="preset-card" onclick="setQty(12)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">12</span></div>
+                <button type="button" class="preset-card" onclick="setQty(1)"><span class="p-icon">🎲</span><span class="p-name">1</span></button>
+                <button type="button" class="preset-card" onclick="setQty(2)"><span class="p-icon">🎲🎲</span><span class="p-name">2</span></button>
+                <button type="button" class="preset-card" onclick="setQty(3)"><span class="p-icon">🎲🎲🎲</span><span class="p-name">3</span></button>
+                <button type="button" class="preset-card" onclick="setQty(4)"><span class="p-icon">🎲🎲🎲🎲</span><span class="p-name">4</span></button>
+                <button type="button" class="preset-card" onclick="setQty(5)"><span class="p-icon">🎲🎲🎲🎲🎲</span><span class="p-name">5</span></button>
+                <button type="button" class="preset-card" onclick="setQty(6)"><span class="p-icon">🎲🎲🎲🎲🎲🎲</span><span class="p-name">6</span></button>
+                <button type="button" class="preset-card" onclick="setQty(7)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">7</span></button>
+                <button type="button" class="preset-card" onclick="setQty(8)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">8</span></button>
+                <button type="button" class="preset-card" onclick="setQty(9)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">9</span></button>
+                <button type="button" class="preset-card" onclick="setQty(10)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">10</span></button>
+                <button type="button" class="preset-card" onclick="setQty(11)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">11</span></button>
+                <button type="button" class="preset-card" onclick="setQty(12)"><span class="p-icon">🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲🎲</span><span class="p-name">12</span></button>
             </div>
         </div>
     </div>
 
-    <div class="preset-overlay" id="overlaySettings">
-        <div class="preset-panel">
-            <button class="preset-close" onclick="toggleSettings()">✕</button>
-            <h2 data-i18n="settings">⚙️ Impostazioni</h2>
+    <div class="preset-overlay" id="overlaySettings" aria-hidden="true">
+        <div class="preset-panel" role="dialog" aria-modal="true" aria-labelledby="settingsDialogTitle">
+            <button class="preset-close" onclick="toggleSettings()"
+                    data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
+            <h2 id="settingsDialogTitle" data-i18n="settings">⚙️ Settings</h2>
             <div class="settings-section">
                 <div class="settings-label" data-i18n="language">Lingua</div>
                 <div class="lang-options">
@@ -1398,10 +1642,10 @@
                     </span>
                 </button>
             </div>
-            <!-- Sezione "Crediti / Licenza" — obbligo di attribuzione CC-BY-4.0
-                 per il materiale SRD 5.1 incluso nell'app. Il testo è
-                 memorizzato in I18N (en + it) e applicato via applyI18n().
-                 Vedi I18N.srdAttribution per il wording completo. -->
+            <!-- Sezione "Crediti / Licenza" — attribuzione CC-BY-4.0 ufficiale
+                 per il materiale SRD 5.1 incluso nell'app. La dichiarazione
+                 prescritta è mantenuta in inglese in entrambi i dizionari per
+                 non alterarne il wording. -->
             <div class="settings-section">
                 <div class="settings-label" data-i18n="creditsTitle">Crediti / Licenza</div>
                 <div class="settings-credits">
@@ -1439,12 +1683,20 @@
             en: {
                 appTitle: "Golden Dice",
                 chooseDie: "Choose a die",
+                rollDiceAction: "Roll dice; repeats the last roll, or rolls a D20 initially",
                 advantage: "Advantage",
                 disadvantage: "Disadvantage",
                 spells: "Spells",
                 weapons: "Weapons",
                 diceQuantity: "Dice Quantity",
                 settings: "⚙️ Settings",
+                closeDialog: "Close dialog",
+                characterLevel: "Character level",
+                slotIncrease: "Upcast increase",
+                baseLevel: "Base level",
+                twoHanded: "2H: {0}",
+                addFavorite: "Add {0} to favorites",
+                removeFavorite: "Remove {0} from favorites",
                 language: "Language",
                 history: "📜 History",
                 clear: "🗑️ Clear",
@@ -1511,7 +1763,7 @@
                 authorCredit: "Created by Marco Flavio Gemello",
                 updateAvailable: "A new version of Golden Dice is available.",
                 updateNow: "Update",
-                srdAttribution: "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+                srdAttribution: "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Dagger",
                 weapon_shortsword: "Shortsword",
                 weapon_spear: "Spear",
@@ -1560,6 +1812,7 @@
                 crit20: "🎉 CRITICAL! Natural 20!",
                 fumble1: "💀 Critical Failure!",
                 critAdv: "🎉 CRITICAL with Advantage!",
+                critDis: "🎉 DOUBLE 20 with Disadvantage!",
                 doubleOne: "💀 Double 1!",
                 fumbleDis: "💀 Failure with Disadvantage!",
                 advantageLabel: "Advantage",
@@ -1568,12 +1821,20 @@
             it: {
                 appTitle: "Golden Dice",
                 chooseDie: "Scegli un dado",
+                rollDiceAction: "Tira i dadi; ripete l’ultimo tiro, oppure tira un D20 all’inizio",
                 advantage: "Vantaggio",
                 disadvantage: "Svantaggio",
                 spells: "Magia",
                 weapons: "Armi",
                 diceQuantity: "Quantità Dadi",
                 settings: "⚙️ Impostazioni",
+                closeDialog: "Chiudi finestra",
+                characterLevel: "Livello personaggio",
+                slotIncrease: "Incremento slot",
+                baseLevel: "Livello base",
+                twoHanded: "2 mani: {0}",
+                addFavorite: "Aggiungi {0} ai preferiti",
+                removeFavorite: "Rimuovi {0} dai preferiti",
                 language: "Lingua",
                 history: "📜 Cronologia",
                 clear: "🗑️ Svuota",
@@ -1640,7 +1901,7 @@
                 authorCredit: "Realizzato da Marco Flavio Gemello",
                 updateAvailable: "È disponibile una nuova versione di Golden Dice.",
                 updateNow: "Aggiorna",
-                srdAttribution: "Questa opera include materiale tratto dal System Reference Document 5.1 (\"SRD 5.1\") di Wizards of the Coast LLC, disponibile su https://www.dndbeyond.com/srd. L'SRD 5.1 è rilasciato sotto la Creative Commons Attribution 4.0 International License, disponibile su https://creativecommons.org/licenses/by/4.0/legalcode.",
+                srdAttribution: "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Pugnale",
                 weapon_shortsword: "Spada Corta",
                 weapon_spear: "Lancia",
@@ -1689,6 +1950,7 @@
                 crit20: "🎉 CRITICO! 20 Naturale!",
                 fumble1: "💀 Fallimento Critico!",
                 critAdv: "🎉 CRITICO con Vantaggio!",
+                critDis: "🎉 DOPPIO 20 con Svantaggio!",
                 doubleOne: "💀 Doppio 1!",
                 fumbleDis: "💀 Fallimento con Svantaggio!",
                 advantageLabel: "Vantaggio",
@@ -1708,8 +1970,9 @@
         //   id           : chiave stabile, anche i18n (prefisso 'spell_<id>')
         //   level        : 0 (trucchetto) .. 9
         //   icon         : emoji per la card
-        //   sides        : dado (4/6/8/10/12/20/100)
-        //   qty          : numero di dadi
+        //   sides/qty    : formula semplice (es. 8d6)
+        //   terms        : formula composta opzionale (es. 2d8 + 4d6);
+        //                  ogni termine ha { qty, sides }
         //   mod          : modificatore esplicito (numero o null)
         //   useGlobalMod : true = usa il modificatore globale del personaggio;
         //                  false = mod congelato
@@ -1721,25 +1984,21 @@
         // continua a funzionare senza modifiche. Minimizza la duplicazione e
         // il rischio di dimenticare una traduzione.
         //
-        // Limitazione nota: nessuno scaling automatico (upcast). Ogni card
-        // rappresenta il lancio "base" al livello minimo, coerentemente con
-        // le 15 card originali (vedi commento su Palla di Fuoco). Un futuro
-        // intervento potrà aggiungere uno stepper "+livello" che modifica
-        // qty e/o mod prima del tiro.
+        // Lo scaling dei trucchetti e degli slot superiori viene applicato
+        // dalla pipeline SPELL_UPCAST/getSpellTerms in base ai due selettori
+        // presenti nel pannello Magia.
         const SPELLS = [
             // ---- Trucchetti (0) ----
             // Già presenti (mantenuti per compat con i 15 originali):
             { id: 'fireBolt',          level: 0, icon: '🔥',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Dardo Di Fuoco',         en: 'Fire Bolt' } },
             { id: 'rayOfFrost',        level: 0, icon: '❄️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Raggio Di Gelo',         en: 'Ray of Frost' } },
             { id: 'acidSplash',        level: 0, icon: '🧪',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Fiotto Acido',           en: 'Acid Splash' } },
-            { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'eldritch',  name: { it: 'Deflagrazione Occulta',  en: 'Eldritch Blast' } },
+            { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, separateCantripDice: true, mod: 0, useGlobalMod: false, effect: 'eldritch', name: { it: 'Deflagrazione Occulta', en: 'Eldritch Blast' } },
             // Nuovi trucchetti SRD 5.1:
             { id: 'chillTouch',        level: 0, icon: '🤚',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Gelido',           en: 'Chill Touch' } },
             { id: 'poisonSpray',       level: 0, icon: '🧴',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Spruzzo Velenoso',       en: 'Poison Spray' } },
             { id: 'sacredFlame',       level: 0, icon: '🕯️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Fiamma Sacra',           en: 'Sacred Flame' } },
             { id: 'shockingGrasp',     level: 0, icon: '⚡',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Stretta Folgorante',     en: 'Shocking Grasp' } },
-            { id: 'swordBurst',        level: 0, icon: '⚔️',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'force',     name: { it: 'Esplosione Di Spade',    en: 'Sword Burst' } },
-            { id: 'tollTheDead',       level: 0, icon: '🔔',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Rintocco Di Morte',      en: 'Toll the Dead' } },
             { id: 'viciousMockery',    level: 0, icon: '🗯️',  sides: 4,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Beffa Crudele',          en: 'Vicious Mockery' } },
             // ---- 1° Livello ----
             // Già presenti:
@@ -1758,9 +2017,9 @@
             { id: 'shatter',           level: 2, icon: '💎',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'shatter',   name: { it: 'Frantumare',             en: 'Shatter' } },
             { id: 'spiritualWeapon',   level: 2, icon: '👻',  sides: 8,  qty: 1, mod: null, useGlobalMod: true,  effect: 'spiritual', name: { it: 'Arma Spirituale',        en: 'Spiritual Weapon' } },
             // Nuovi 2° livello SRD 5.1:
-            { id: 'acidArrow',         level: 2, icon: '🟢',  sides: 4,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Freccia Acida Di Melf',  en: 'Acid Arrow' } },
+            { id: 'acidArrow',         level: 2, icon: '🟢',  terms: [{ qty: 4, sides: 4 }, { qty: 2, sides: 4 }], mod: 0, useGlobalMod: false, effect: 'acid', name: { it: 'Freccia Acida', en: 'Acid Arrow' } },
             { id: 'heatMetal',         level: 2, icon: '🔥',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Riscaldare Il Metallo',  en: 'Heat Metal' } },
-            { id: 'scorchingRay',      level: 2, icon: '☀️',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Raggio Rovente',         en: 'Scorching Ray' } },
+            { id: 'scorchingRay',      level: 2, icon: '☀️',  terms: [{ qty: 2, sides: 6 }, { qty: 2, sides: 6 }, { qty: 2, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Raggio Rovente', en: 'Scorching Ray' } },
             // ---- 3° Livello ----
             // Già presenti:
             { id: 'fireball',          level: 3, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fireball',  name: { it: 'Palla Di Fuoco',         en: 'Fireball' } },
@@ -1768,23 +2027,19 @@
             // Nuovi 3° livello SRD 5.1:
             { id: 'spiritGuardians',   level: 3, icon: '👼',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Guardiani Spirituali',   en: 'Spirit Guardians' } },
             { id: 'vampiricTouch',     level: 3, icon: '🩸',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Vampirico',        en: 'Vampiric Touch' } },
-            { id: 'lightningArrow',    level: 3, icon: '🏹',  sides: 8,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Freccia Fulminante',     en: 'Lightning Arrow' } },
-            { id: 'blindingSmite',     level: 3, icon: '✨',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'radiant',   name: { it: 'Punizione Accecante',    en: 'Blinding Smite' } },
-            { id: 'staggeringSmite',   level: 3, icon: '🌀',  sides: 6,  qty: 4, mod: 0,    useGlobalMod: false, effect: 'psychic',   name: { it: 'Punizione Sconcertante', en: 'Staggering Smite' } },
             // ---- 4° Livello ----
-            { id: 'blight',            level: 4, icon: '🥀',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Deperimento',            en: 'Blight' } },
+            { id: 'blight',            level: 4, icon: '🥀',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Deperimento',            en: 'Blight' } },
             { id: 'wallOfFire',        level: 4, icon: '🔥',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Muro Di Fuoco',          en: 'Wall of Fire' } },
-            { id: 'iceStorm',          level: 4, icon: '🧊',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Tempesta Di Ghiaccio',   en: 'Ice Storm' } },
+            { id: 'iceStorm',          level: 4, icon: '🧊',  terms: [{ qty: 2, sides: 8 }, { qty: 4, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'cold', name: { it: 'Tempesta Di Ghiaccio', en: 'Ice Storm' } },
             { id: 'fireShield',        level: 4, icon: '🛡️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Scudo Di Fuoco',         en: 'Fire Shield' } },
-            { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri Di Evard',en: 'Black Tentacles' } },
+            { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri',          en: 'Black Tentacles' } },
             // ---- 5° Livello ----
             // Già presenti:
             { id: 'coneOfCold',        level: 5, icon: '❄️',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Cono Di Freddo',         en: 'Cone of Cold' } },
             // Nuovi 5° livello SRD 5.1:
             { id: 'cloudkill',         level: 5, icon: '☁️',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Nube Mortale',           en: 'Cloudkill' } },
-            { id: 'flameStrike',       level: 5, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Colpo Infuocato',        en: 'Flame Strike' } },
+            { id: 'flameStrike',       level: 5, icon: '🔥',  terms: [{ qty: 4, sides: 6 }, { qty: 4, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Colpo Infuocato', en: 'Flame Strike' } },
             { id: 'massCureWounds',    level: 5, icon: '💖',  sides: 8,  qty: 3, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Cura Ferite Di Massa',   en: 'Mass Cure Wounds' } },
-            { id: 'holyWeapon',        level: 5, icon: '🗡️',  sides: 8,  qty: 2, mod: null, useGlobalMod: true,  effect: 'radiant',   name: { it: 'Arma Sacra',             en: 'Holy Weapon' } },
             // ---- 6° Livello ----
             { id: 'chainLightning',    level: 6, icon: '⚡',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'lightning', name: { it: 'Catena Di Fulmini',      en: 'Chain Lightning' } },
             { id: 'circleOfDeath',     level: 6, icon: '☠️',  sides: 6,  qty: 8,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Cerchio Di Morte',       en: 'Circle of Death' } },
@@ -1792,22 +2047,67 @@
             { id: 'wallOfIce',         level: 6, icon: '🧱',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'cold',      name: { it: 'Muro Di Ghiaccio',       en: 'Wall of Ice' } },
             { id: 'disintegrate',      level: 6, icon: '🌫️',  sides: 6,  qty: 10, mod: 40,  useGlobalMod: false, effect: 'force',     name: { it: 'Disintegrazione',        en: 'Disintegrate' } },
             { id: 'bladeBarrier',      level: 6, icon: '🗡️',  sides: 10, qty: 6,  mod: 0,   useGlobalMod: false, effect: 'melee-hit', name: { it: 'Barriera Di Lame',       en: 'Blade Barrier' } },
-            { id: 'eyebite',           level: 6, icon: '👁️',  sides: 6,  qty: 6,  mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Sguardo Penetrante',     en: 'Eyebite' } },
             // ---- 7° Livello ----
-            { id: 'fireStorm',         level: 7, icon: '🔥',  sides: 10, qty: 14, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Tempesta Di Fuoco',      en: 'Fire Storm' } },
-            { id: 'mordenkainenSword', level: 7, icon: '🗡️',  sides: 12, qty: 3,  mod: 0,   useGlobalMod: false, effect: 'force',     name: { it: 'Spada Di Mordenkainen',  en: "Mordenkainen's Sword" } },
-            { id: 'crownOfStars',      level: 7, icon: '⭐',  sides: 12, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Corona Di Stelle',       en: 'Crown of Stars' } },
+            { id: 'fireStorm',         level: 7, icon: '🔥',  sides: 10, qty: 7,  mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Tempesta Di Fuoco',      en: 'Fire Storm' } },
+            { id: 'arcaneSword',       level: 7, icon: '🗡️',  sides: 10, qty: 3,  mod: 0,   useGlobalMod: false, effect: 'force',     name: { it: 'Spada Arcana',           en: 'Arcane Sword' } },
             { id: 'fingerOfDeath',     level: 7, icon: '💀',  sides: 8,  qty: 7,  mod: 30,  useGlobalMod: false, effect: 'necrotic',  name: { it: 'Dito Della Morte',       en: 'Finger of Death' } },
             // ---- 8° Livello ----
             { id: 'incendiaryCloud',   level: 8, icon: '☁️',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Nube Incendiaria',       en: 'Incendiary Cloud' } },
             { id: 'sunburst',          level: 8, icon: '☀️',  sides: 6,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Esplosione Solare',      en: 'Sunburst' } },
-            { id: 'horridWilting',     level: 8, icon: '🫠',  sides: 8,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'necrotic',  name: { it: 'Avvizzimento Orrido',    en: 'Horrid Wilting' } },
-            { id: 'destructiveWave',   level: 8, icon: '💥',  sides: 6,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Onda Distruttiva',       en: 'Destructive Wave' } },
             // ---- 9° Livello ----
-            { id: 'meteorSwarm',       level: 9, icon: '☄️',  sides: 6,  qty: 20, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Sciame Di Meteore',      en: 'Meteor Swarm' } },
-            { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } },
-            { id: 'psychicScream',     level: 9, icon: '🧠',  sides: 6,  qty: 14, mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Urlo Psichico',          en: 'Psychic Scream' } }
+            { id: 'meteorSwarm',       level: 9, icon: '☄️',  terms: [{ qty: 20, sides: 6 }, { qty: 20, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Sciame Di Meteore', en: 'Meteor Swarm' } },
+            { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } }
         ];
+
+        // Scaling SRD al livello di lancio. currentSlotIncrease è relativo al
+        // livello base dell'incantesimo ed è automaticamente limitato al 9°.
+        // Le regole senza aumento del danno (o che aggiungono solo bersagli)
+        // sono intenzionalmente assenti.
+        let currentCharacterLevel = 1;
+        let currentSlotIncrease = 0;
+        const SPELL_UPCAST = {
+            magicMissile:    { qtyPerStep: 1, modPerStep: 1 },
+            cureWounds:      { qtyPerStep: 1 },
+            burningHands:    { qtyPerStep: 1 },
+            guidingBolt:     { qtyPerStep: 1 },
+            inflictWounds:   { qtyPerStep: 1 },
+            thunderwave:     { qtyPerStep: 1 },
+            healingWord:     { qtyPerStep: 1 },
+            rayOfSickness:   { qtyPerStep: 1 },
+            witchBolt:       { qtyPerStep: 1 },
+            shatter:         { qtyPerStep: 1 },
+            spiritualWeapon: { qtyPerStep: 1, step: 2 },
+            acidArrow:       { adjustments: [{ termIndex: 0, qtyPerStep: 1 }, { termIndex: 1, qtyPerStep: 1 }] },
+            heatMetal:       { qtyPerStep: 1 },
+            scorchingRay:    { appendTerm: { qty: 2, sides: 6 } },
+            fireball:        { qtyPerStep: 1 },
+            lightningBolt:   { qtyPerStep: 1 },
+            spiritGuardians: { qtyPerStep: 1 },
+            vampiricTouch:   { qtyPerStep: 1 },
+            blight:          { qtyPerStep: 1 },
+            iceStorm:        { termIndex: 0, qtyPerStep: 1 },
+            wallOfFire:      { qtyPerStep: 1 },
+            coneOfCold:      { qtyPerStep: 1 },
+            cloudkill:       { qtyPerStep: 1 },
+            flameStrike:     { termIndex: 0, qtyPerStep: 1 },
+            massCureWounds:  { qtyPerStep: 1 },
+            circleOfDeath:   { qtyPerStep: 2 },
+            wallOfIce:       { qtyPerStep: 2 },
+            disintegrate:    { qtyPerStep: 3 }
+        };
+
+        function getCantripMultiplier() {
+            if (currentCharacterLevel >= 17) return 4;
+            if (currentCharacterLevel >= 11) return 3;
+            if (currentCharacterLevel >= 5) return 2;
+            return 1;
+        }
+
+        function getSpellSlotSteps(spell, rule) {
+            if (!spell || spell.level === 0 || !rule) return 0;
+            const usableIncrease = Math.max(0, Math.min(currentSlotIncrease, 9 - spell.level));
+            return Math.floor(usableIncrease / (rule.step || 1));
+        }
 
         // Fonde i nomi localizzati di SPELLS dentro I18N.en/it con la chiave
         // 'spell_<id>'. Eseguito una sola volta al boot, prima di applyI18n().
@@ -1819,6 +2119,96 @@
                 const key = 'spell_' + s.id;
                 if (I18N.en) I18N.en[key] = s.name.en;
                 if (I18N.it) I18N.it[key] = s.name.it;
+            }
+        }
+
+        // Restituisce sempre una formula normalizzata come lista di termini.
+        // Le formule semplici continuano a usare qty/sides; quelle miste
+        // dichiarano terms (es. Ice Storm: 2d8 + 4d6).
+        function getSpellTerms(spell) {
+            let terms;
+            if (Array.isArray(spell.terms) && spell.terms.length > 0) {
+                terms = spell.terms.map(function(term) {
+                    return { qty: term.qty, sides: term.sides };
+                });
+            } else {
+                terms = [{ qty: spell.qty, sides: spell.sides }];
+            }
+
+            if (spell.level === 0) {
+                const multiplier = getCantripMultiplier();
+                if (spell.separateCantripDice && multiplier > 1) {
+                    return Array.from({ length: multiplier }, function() {
+                        return { qty: terms[0].qty, sides: terms[0].sides };
+                    });
+                }
+                return terms.map(function(term) {
+                    return { qty: term.qty * multiplier, sides: term.sides };
+                });
+            }
+
+            const rule = SPELL_UPCAST[spell.id];
+            const steps = getSpellSlotSteps(spell, rule);
+            if (!steps) return terms;
+            if (rule.appendTerm) {
+                for (let i = 0; i < steps; i++) {
+                    terms.push({ qty: rule.appendTerm.qty, sides: rule.appendTerm.sides });
+                }
+                return terms;
+            }
+            const adjustments = rule.adjustments || [{
+                termIndex: rule.termIndex || 0,
+                qtyPerStep: rule.qtyPerStep
+            }];
+            adjustments.forEach(function(adjustment) {
+                const term = terms[adjustment.termIndex];
+                if (term) term.qty += adjustment.qtyPerStep * steps;
+            });
+            return terms;
+        }
+
+        function getSpellModifier(spell) {
+            const base = spell.mod == null ? 0 : spell.mod;
+            const rule = SPELL_UPCAST[spell.id];
+            return base + (rule && rule.modPerStep
+                ? rule.modPerStep * getSpellSlotSteps(spell, rule)
+                : 0);
+        }
+
+        function formatSpellFormula(spell) {
+            let out = getSpellTerms(spell)
+                .map(function(term) { return term.qty + 'd' + term.sides; })
+                .join(' + ');
+            const mod = getSpellModifier(spell);
+            if (spell.mod === null || spell.useGlobalMod) out += '+mod';
+            else if (mod > 0) out += '+' + mod;
+            else if (mod < 0) out += mod;
+            return out;
+        }
+
+        function refreshSpellFormulas() {
+            document.querySelectorAll('[data-spell-formula]').forEach(function(element) {
+                const spell = SPELLS.find(function(entry) {
+                    return entry.id === element.getAttribute('data-spell-formula');
+                });
+                if (spell) element.textContent = formatSpellFormula(spell);
+            });
+        }
+
+        function setupSpellScaling() {
+            const characterSelect = document.getElementById('characterLevel');
+            const slotSelect = document.getElementById('slotIncrease');
+            if (characterSelect) {
+                characterSelect.addEventListener('change', function() {
+                    currentCharacterLevel = parseInt(characterSelect.value, 10) || 1;
+                    refreshSpellFormulas();
+                });
+            }
+            if (slotSelect) {
+                slotSelect.addEventListener('change', function() {
+                    currentSlotIncrease = Math.max(0, Math.min(8, parseInt(slotSelect.value, 10) || 0));
+                    refreshSpellFormulas();
+                });
             }
         }
 
@@ -1837,15 +2227,6 @@
             const SECTION_KEY = function(lvl) {
                 return lvl === 0 ? 'sectionCantrips' : 'sectionLevel' + lvl;
             };
-            // Costruisce la formula leggibile (es. "3d4+3", "1d8+mod").
-            // Coerente con le card originali.
-            const formatFormula = function(s) {
-                let out = s.qty + 'd' + s.sides;
-                if (s.mod === null) out += '+mod';
-                else if (s.mod > 0) out += '+' + s.mod;
-                else if (s.mod < 0) out += s.mod;
-                return out;
-            };
             for (const lvl of LEVELS) {
                 const list = SPELLS.filter(function(s) { return s.level === lvl; });
                 if (list.length === 0) continue;
@@ -1860,23 +2241,16 @@
                 for (const s of list) {
                     const card = document.createElement('div');
                     card.className = 'preset-card';
-                    // onclick preserva la firma di rollPreset(sides, qty, mod, useGlobal, effect).
-                    // mod null + useGlobal true → signature corretta per cure/armi.
-                    // mod numerico (anche 0) + useGlobal false → mod congelato (es. Palla di Fuoco).
-                    const modVal = (s.mod === null) ? 'null' : s.mod;
-                    const useGlobal = s.useGlobalMod ? 'true' : 'false';
-                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, ${modVal}, ${useGlobal}, '${s.effect}')`);
-                    // Struttura interna: bottone preferiti (.p-fav) + icona + nome + formula.
-                    // .p-fav è un <button type="button">: il type="button" evita che
-                    // alcuni browser lo trattino come submit implicito, lo rende
-                    // focusable/Enter-attivabile nativamente. Lo star state (☆/★)
-                    // viene popolato dopo il render da updateFavoriteUI() in base
-                    // al Set favorites.spells.
                     card.innerHTML =
-                        `<button class="p-fav" type="button" aria-label="Toggle favorite">☆</button>` +
-                        `<span class="p-icon">${s.icon}</span>` +
-                        `<span class="p-name" data-i18n="spell_${s.id}">${s.name.en}</span>` +
-                        `<span class="p-formula">${formatFormula(s)}</span>`;
+                        `<button class="p-fav" type="button" aria-pressed="false">☆</button>` +
+                        `<button class="preset-roll" type="button">` +
+                            `<span class="p-icon">${s.icon}</span>` +
+                            `<span class="p-name" data-i18n="spell_${s.id}">${s.name.en}</span>` +
+                            `<span class="p-formula" data-spell-formula="${s.id}">${formatSpellFormula(s)}</span>` +
+                        `</button>`;
+                    card.querySelector('.preset-roll').addEventListener('click', function() {
+                        rollSpellPreset(s.id);
+                    });
                     grid.appendChild(card);
                 }
                 panel.appendChild(grid);
@@ -1952,8 +2326,8 @@
             { id: 'handaxe',      family: 'simple', range: 'melee',  icon: '🪓',  iconLg: false, sides: 6,  qty: 1, damage: 'slashing' },
             { id: 'javelin',      family: 'simple', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
             { id: 'mace',         family: 'simple', range: 'melee',  icon: '🪨',  iconLg: false, sides: 6,  qty: 1, damage: 'bludgeoning' },
-            { id: 'quarterstaff', family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 6,  qty: 1, damage: 'bludgeoning' },
-            { id: 'spear',        family: 'simple', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
+            { id: 'quarterstaff', family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 6,  versatileSides: 8, qty: 1, damage: 'bludgeoning' },
+            { id: 'spear',        family: 'simple', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  versatileSides: 8, qty: 1, damage: 'piercing' },
             { id: 'greatclub',    family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
             // ---- SIMPLE Ranged ----
             { id: 'dart',          family: 'simple', range: 'ranged', icon: '🥢', iconLg: false, sides: 4,  qty: 1, damage: 'piercing' },
@@ -1964,14 +2338,14 @@
             { id: 'whip',        family: 'martial', range: 'melee',  icon: '🐍',  iconLg: false, sides: 4,  qty: 1, damage: 'slashing' },
             { id: 'scimitar',    family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 6,  qty: 1, damage: 'slashing' },
             { id: 'shortsword',  family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
-            { id: 'trident',     family: 'martial', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  qty: 1, damage: 'piercing' },
-            { id: 'battleaxe',   family: 'martial', range: 'melee',  icon: '🪓',  iconLg: false, sides: 8,  qty: 1, damage: 'slashing' },
+            { id: 'trident',     family: 'martial', range: 'melee',  icon: '🔱',  iconLg: false, sides: 6,  versatileSides: 8, qty: 1, damage: 'piercing' },
+            { id: 'battleaxe',   family: 'martial', range: 'melee',  icon: '🪓',  iconLg: false, sides: 8,  versatileSides: 10, qty: 1, damage: 'slashing' },
             { id: 'flail',       family: 'martial', range: 'melee',  icon: '⚒️', iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
-            { id: 'longsword',   family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 8,  qty: 1, damage: 'slashing' },
+            { id: 'longsword',   family: 'martial', range: 'melee',  icon: '⚔️', iconLg: false, sides: 8,  versatileSides: 10, qty: 1, damage: 'slashing' },
             { id: 'morningstar', family: 'martial', range: 'melee',  icon: '☀️',  iconLg: false, sides: 8,  qty: 1, damage: 'piercing' },
             { id: 'rapier',      family: 'martial', range: 'melee',  icon: '🗡️', iconLg: true,  sides: 8,  qty: 1, damage: 'piercing' },
             { id: 'warPick',     family: 'martial', range: 'melee',  icon: '⛏️', iconLg: false, sides: 8,  qty: 1, damage: 'piercing' },
-            { id: 'warhammer',   family: 'martial', range: 'melee',  icon: '🔨',  iconLg: false, sides: 8,  qty: 1, damage: 'bludgeoning' },
+            { id: 'warhammer',   family: 'martial', range: 'melee',  icon: '🔨',  iconLg: false, sides: 8,  versatileSides: 10, qty: 1, damage: 'bludgeoning' },
             { id: 'glaive',      family: 'martial', range: 'melee',  icon: '🪓',  iconLg: true,  sides: 10, qty: 1, damage: 'slashing' },
             { id: 'halberd',     family: 'martial', range: 'melee',  icon: '🪓',  iconLg: false, sides: 10, qty: 1, damage: 'slashing' },
             { id: 'pike',        family: 'martial', range: 'melee',  icon: '🔱',  iconLg: true,  sides: 10, qty: 1, damage: 'piercing' },
@@ -1987,8 +2361,9 @@
 
         // Formula leggibile (es. "1d4+mod", "2d6+mod"). Le armi usano sempre
         // il mod globale del personaggio (vedi rollPreset), quindi "+mod".
-        function formatWeaponFormula(w) {
-            return w.qty + 'd' + w.sides + '+mod';
+        function formatWeaponFormula(w, twoHanded) {
+            const sides = twoHanded && w.versatileSides ? w.versatileSides : w.sides;
+            return w.qty + 'd' + sides + '+mod';
         }
 
         // Genera dinamicamente le 2 macro-sezioni (Armi Semplici / Armi da
@@ -2029,24 +2404,28 @@
                     for (const w of list) {
                         const card = document.createElement('div');
                         card.className = 'preset-card';
-                        // Firma rollPreset(sides, qty, mod, useGlobal, effect):
-                        // mod=null + useGlobal=true → usa mod globale corrente
-                        // (come un'arma in D&D riprende il mod del personaggio).
-                        const effect = (rng === 'melee') ? 'melee-hit' : 'ranged-hit';
-                        card.setAttribute('onclick', `rollPreset(${w.sides}, ${w.qty}, null, true, '${effect}')`);
-                        // Struttura identica alle card spell: bottone preferiti
-                        // + icona + nome + formula + tipo di danno. Il nome e il
-                        // tipo di danno passano per data-i18n + applyI18n().
-                        // .p-fav è popolato da updateFavoriteUI() post-render.
                         const iconClass = w.iconLg ? 'p-icon icon-lg' : 'p-icon';
-                        // Capitalize prima lettera del danno: piercing → Piercing
                         const dmgKey = 'damage' + w.damage.charAt(0).toUpperCase() + w.damage.slice(1);
                         card.innerHTML =
-                            `<button class="p-fav" type="button" aria-label="Toggle favorite">☆</button>` +
-                            `<span class="${iconClass}">${w.icon}</span>` +
-                            `<span class="p-name" data-i18n="weapon_${w.id}">${w.id}</span>` +
-                            `<span class="p-formula">${formatWeaponFormula(w)}</span>` +
-                            `<span class="p-damage" data-i18n="${dmgKey}"></span>`;
+                            `<button class="p-fav" type="button" aria-pressed="false">☆</button>` +
+                            `<button class="preset-roll" type="button">` +
+                                `<span class="${iconClass}">${w.icon}</span>` +
+                                `<span class="p-name" data-i18n="weapon_${w.id}">${w.id}</span>` +
+                                `<span class="p-formula">${formatWeaponFormula(w, false)}</span>` +
+                                `<span class="p-damage" data-i18n="${dmgKey}"></span>` +
+                            `</button>` +
+                            (w.versatileSides
+                                ? `<button class="versatile-roll" type="button" data-versatile-weapon="${w.id}">${t('twoHanded', formatWeaponFormula(w, true))}</button>`
+                                : '');
+                        card.querySelector('.preset-roll').addEventListener('click', function() {
+                            rollWeaponPreset(w.id, false);
+                        });
+                        const versatileButton = card.querySelector('.versatile-roll');
+                        if (versatileButton) {
+                            versatileButton.addEventListener('click', function() {
+                                rollWeaponPreset(w.id, true);
+                            });
+                        }
                         grid.appendChild(card);
                     }
                     panel.appendChild(grid);
@@ -2161,6 +2540,11 @@
                 if (favBtn) {
                     favBtn.textContent = isFav ? '★' : '☆';
                     favBtn.classList.toggle('is-fav', isFav);
+                    favBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+                    favBtn.setAttribute(
+                        'aria-label',
+                        t(isFav ? 'removeFavorite' : 'addFavorite', nameEl.textContent.trim())
+                    );
                 }
                 card.classList.toggle('is-fav', isFav);
             }
@@ -2168,14 +2552,9 @@
 
         // setupFavClickHandler() — un singolo listener globale (event
         // delegation) cattura tutti i click su .p-fav da qualsiasi pannello.
-        // IMPORTANTE: usa la fase di CAPTURE (terzo parametro true), non
-        // bubble. Le .preset-card hanno un attributo HTML onclick="rollPreset(...)"
-        // che viene eseguito durante il bubble. Se ascoltassimo in bubble anche
-        // noi, l'evento raggiungerebbe la card PRIMA di noi e rollPreset
-        // partirebbe nonostante stopPropagation. Con capture, il nostro
-        // listener viene chiamato PRIMA che l'evento arrivi alla card in
-        // bubble, e stopPropagation ferma l'evento sul nascere.
-        // Vedi TEST_13 in /tmp/fav-test.js per il test di regressione.
+        // La fase di capture garantisce che il click sulla stella non raggiunga
+        // mai il pulsante .preset-roll adiacente, anche nei browser che
+        // sintetizzano il click da tastiera con una sequenza differente.
         function setupFavClickHandler() {
             document.addEventListener('click', function(e) {
                 const btn = e.target.closest('.p-fav');
@@ -2193,20 +2572,26 @@
                 if (!kind) return;
                 // wasAdded calcolato PRIMA del toggle per il toast corretto.
                 const wasAdded = !favorites[kind + 's'].has(id);
+                const restoreFavoriteFocus = Boolean(card.closest('#overlayFavoritesPanel'));
                 toggleFavorite(kind, id);
-                btn.classList.toggle('is-fav', wasAdded);
-                btn.textContent = wasAdded ? '★' : '☆';
-                card.classList.toggle('is-fav', wasAdded);
                 // Se pannello Preferiti aperto, ri-renderizza per riflettere
                 // aggiunta/rimozione.
                 const overlay = document.getElementById('overlayFavorites');
                 if (overlay && overlay.classList.contains('open')) {
                     renderFavoritesPanel();
+                    if (restoreFavoriteFocus) {
+                        const nextControl = document.querySelector(
+                            '#overlayFavoritesPanel .p-fav, #overlayFavoritesPanel .preset-roll'
+                        ) || document.querySelector('#favTabs .is-active');
+                        if (nextControl) nextControl.focus();
+                    }
+                } else {
+                    updateFavoriteUI();
                 }
                 if (typeof showToast === 'function') {
                     showToast(t(wasAdded ? 'favAdded' : 'favRemoved'));
                 }
-            }, true);  // CAPTURE phase: vedi commento sopra
+            }, true);
         }
 
         // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
@@ -2214,7 +2599,9 @@
             if (kind !== 'spells' && kind !== 'weapons') return;
             const tabs = document.querySelectorAll('#favTabs .overlay-tab');
             tabs.forEach(function(tab) {
-                tab.classList.toggle('is-active', tab.getAttribute('data-fav-tab') === kind);
+                const active = tab.getAttribute('data-fav-tab') === kind;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
             });
             renderFavoritesPanel();
         }
@@ -2236,7 +2623,9 @@
                 else activeTab = 'spells';
                 const tabs = document.querySelectorAll('#favTabs .overlay-tab');
                 tabs.forEach(function(tab) {
-                    tab.classList.toggle('is-active', tab.getAttribute('data-fav-tab') === activeTab);
+                    const active = tab.getAttribute('data-fav-tab') === activeTab;
+                    tab.classList.toggle('is-active', active);
+                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
                 });
             }
             const isSpells = activeTab === 'spells';
@@ -2272,39 +2661,40 @@
                 const card = document.createElement('div');
                 card.className = 'preset-card';
                 if (isSpells) {
-                    const modVal = (s.mod === null) ? 'null' : s.mod;
-                    const useGlobal = s.useGlobalMod ? 'true' : 'false';
-                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, ${modVal}, ${useGlobal}, '${s.effect}')`);
-                    const formula = (function() {
-                        let out = s.qty + 'd' + s.sides;
-                        if (s.mod === null) out += '+mod';
-                        else if (s.mod > 0) out += '+' + s.mod;
-                        else if (s.mod < 0) out += s.mod;
-                        return out;
-                    })();
+                    const formula = formatSpellFormula(s);
                     card.innerHTML =
-                        `<button class="p-fav" type="button" aria-label="Toggle favorite">★</button>` +
-                        `<span class="p-icon">${s.icon}</span>` +
-                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${currentLang === 'en' ? s.name.en : s.name.it}</span>` +
-                        `<span class="p-formula">${formula}</span>`;
+                        `<button class="p-fav" type="button" aria-pressed="true">★</button>` +
+                        `<button class="preset-roll" type="button">` +
+                            `<span class="p-icon">${s.icon}</span>` +
+                            `<span class="p-name" data-i18n="${idPrefix}${s.id}">${currentLang === 'en' ? s.name.en : s.name.it}</span>` +
+                            `<span class="p-formula" data-spell-formula="${s.id}">${formula}</span>` +
+                        `</button>`;
+                    card.querySelector('.preset-roll').addEventListener('click', function() {
+                        rollSpellPreset(s.id);
+                    });
                 } else {
-                    const effect = (s.range === 'melee') ? 'melee-hit' : 'ranged-hit';
-                    card.setAttribute('onclick', `rollPreset(${s.sides}, ${s.qty}, null, true, '${effect}')`);
                     const iconClass = s.iconLg ? 'p-icon icon-lg' : 'p-icon';
                     const dmgKey = 'damage' + s.damage.charAt(0).toUpperCase() + s.damage.slice(1);
-                    const formula = s.qty + 'd' + s.sides + '+mod';
                     card.innerHTML =
-                        `<button class="p-fav" type="button" aria-label="Toggle favorite">★</button>` +
-                        `<span class="${iconClass}">${s.icon}</span>` +
-                        // Fallback testuale = nome tradotto (via t()), non l'id
-                        // ASCII. applyI18n() chiamato dopo il render popola
-                        // anche i data-i18n-placeholder (tipo danno) che hanno
-                        // fallback vuoto. Senza queste due accortezze le card
-                        // del pannello Preferiti mostrerebbero "longsword"/
-                        // "glaive" invece dei nomi localizzati corretti.
-                        `<span class="p-name" data-i18n="${idPrefix}${s.id}">${t(idPrefix + s.id)}</span>` +
-                        `<span class="p-formula">${formula}</span>` +
-                        `<span class="p-damage" data-i18n="${dmgKey}"></span>`;
+                        `<button class="p-fav" type="button" aria-pressed="true">★</button>` +
+                        `<button class="preset-roll" type="button">` +
+                            `<span class="${iconClass}">${s.icon}</span>` +
+                            `<span class="p-name" data-i18n="${idPrefix}${s.id}">${t(idPrefix + s.id)}</span>` +
+                            `<span class="p-formula">${formatWeaponFormula(s, false)}</span>` +
+                            `<span class="p-damage" data-i18n="${dmgKey}"></span>` +
+                        `</button>` +
+                        (s.versatileSides
+                            ? `<button class="versatile-roll" type="button" data-versatile-weapon="${s.id}">${t('twoHanded', formatWeaponFormula(s, true))}</button>`
+                            : '');
+                    card.querySelector('.preset-roll').addEventListener('click', function() {
+                        rollWeaponPreset(s.id, false);
+                    });
+                    const versatileButton = card.querySelector('.versatile-roll');
+                    if (versatileButton) {
+                        versatileButton.addEventListener('click', function() {
+                            rollWeaponPreset(s.id, true);
+                        });
+                    }
                 }
                 grid.appendChild(card);
             }
@@ -2403,6 +2793,33 @@
                 }));
             } catch (e) { /* ignore */ }
         }
+
+        // Migra il vecchio id con product identity e rimuove preferiti rimasti
+        // da voci non appartenenti all'SRD 5.1.
+        function sanitizeFavorites() {
+            let changed = false;
+            if (favorites.spells.delete('mordenkainenSword')) {
+                favorites.spells.add('arcaneSword');
+                changed = true;
+            }
+            const validSpellIds = new Set(SPELLS.map(function(spell) { return spell.id; }));
+            const validWeaponIds = new Set(WEAPONS.map(function(weapon) { return weapon.id; }));
+            favorites.spells.forEach(function(id) {
+                if (!validSpellIds.has(id)) {
+                    favorites.spells.delete(id);
+                    changed = true;
+                }
+            });
+            favorites.weapons.forEach(function(id) {
+                if (!validWeaponIds.has(id)) {
+                    favorites.weapons.delete(id);
+                    changed = true;
+                }
+            });
+            if (changed) saveFavorites();
+        }
+        sanitizeFavorites();
+
         function toggleFavorite(kind, id) {
             // kind: 'spell' | 'weapon'. Aggiunge o rimuove l'id dal set.
             const set = favorites[kind === 'spell' ? 'spells' : 'weapons'];
@@ -2480,6 +2897,13 @@
                 btn.classList.toggle('active', isActive);
                 btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             });
+            document.querySelectorAll('[data-versatile-weapon]').forEach(function(button) {
+                const weapon = WEAPONS.find(function(entry) {
+                    return entry.id === button.getAttribute('data-versatile-weapon');
+                });
+                if (weapon) button.textContent = t('twoHanded', formatWeaponFormula(weapon, true));
+            });
+            updateFavoriteUI();
             updateInstallUI();
         }
 
@@ -2489,6 +2913,10 @@
             currentLang = lang;
             try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
             applyI18n();
+            ['spellSearch', 'weaponSearch'].forEach(function(id) {
+                const input = document.getElementById(id);
+                if (input && input.value) input.dispatchEvent(new Event('input'));
+            });
         }
 
         function isAppInstalled() {
@@ -2526,10 +2954,15 @@
             if (deferredInstallPrompt) {
                 const promptEvent = deferredInstallPrompt;
                 deferredInstallPrompt = null;
-                await promptEvent.prompt();
-                const choice = await promptEvent.userChoice;
-                if (choice && choice.outcome === 'accepted') {
-                    showToast(t('installSuccess'));
+                try {
+                    await promptEvent.prompt();
+                    const choice = await promptEvent.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast(t('installSuccess'));
+                    }
+                } catch (error) {
+                    console.warn('App install prompt failed:', error);
+                    alert(t('browserInstallInstructions'));
                 }
                 return;
             }
@@ -2564,8 +2997,8 @@
             hapticEnabled = enabled;
             try { localStorage.setItem(HAPTIC_STORAGE_KEY, enabled ? 'true' : 'false'); } catch (e) { /* ignore */ }
             applyI18n();
-            if (enabled && navigator.vibrate) {
-                navigator.vibrate(30);
+            if (navigator.vibrate) {
+                navigator.vibrate(enabled ? 30 : 0);
             }
         }
 
@@ -2578,6 +3011,7 @@
             'overlayQty', 'overlaySettings'
         ];
         const MODAL_HISTORY_KEY = 'goldenDiceModal';
+        let lastModalTrigger = null;
 
         function isModalOverlayId(id) {
             return MODAL_OVERLAY_IDS.includes(id);
@@ -2587,20 +3021,37 @@
             const overlay = document.getElementById(overlayId);
             if (!overlay || !isModalOverlayId(overlayId)) return;
             overlay.classList.add('open');
+            overlay.setAttribute('aria-hidden', 'false');
             if (overlayId === 'overlayFavorites') renderFavoritesPanel();
+            setTimeout(function() {
+                if (!overlay.classList.contains('open')) return;
+                const preferred = overlay.querySelector('input, select, .preset-close');
+                if (preferred) preferred.focus();
+            }, 0);
         }
 
         function hideAllModals() {
             MODAL_OVERLAY_IDS.forEach(id => {
                 const overlay = document.getElementById(id);
-                if (overlay) overlay.classList.remove('open');
+                if (overlay) {
+                    overlay.classList.remove('open');
+                    overlay.setAttribute('aria-hidden', 'true');
+                }
             });
+        }
+
+        function restoreModalFocus() {
+            if (lastModalTrigger && document.contains(lastModalTrigger)) {
+                lastModalTrigger.focus();
+            }
+            lastModalTrigger = null;
         }
 
         function openModal(overlayId) {
             if (!isModalOverlayId(overlayId)) return;
             const current = document.querySelector('.preset-overlay.open');
             if (current && current.id === overlayId) return;
+            if (!current) lastModalTrigger = document.activeElement;
             // Le finestre sono modali: non possono restarne due sovrapposte.
             hideAllModals();
             showModal(overlayId);
@@ -2621,6 +3072,8 @@
                 history.back();
             } else {
                 overlay.classList.remove('open');
+                overlay.setAttribute('aria-hidden', 'true');
+                restoreModalFocus();
             }
         }
 
@@ -2633,6 +3086,7 @@
             hideAllModals();
             const overlayId = e.state && e.state[MODAL_HISTORY_KEY];
             if (isModalOverlayId(overlayId)) showModal(overlayId);
+            else restoreModalFocus();
         });
 
         function toggleSettings() {
@@ -2655,6 +3109,7 @@
         // attivato dal click sul #diceDisplay. null = nessun tiro precedente
         // (tipico solo all'apertura, prima del primo roll). Due forme possibili:
         //   { kind: 'dice', sides, qty,  mod,  modIsGlobal, qtyIsGlobal, effect }
+        //   { kind: 'formula', terms, mod, modIsGlobal, effect }
         //   { kind: 'd20',  mode,                       effect }
         // modIsGlobal/qtyIsGlobal: true se al momento del roll il mod/qty era
         // "corrente" (non esplicito) — preset con useGlobal=true, oppure tiri
@@ -2862,12 +3317,11 @@
         // #particles, lo stesso sistema usato per i risultati dei tiri).
         function initTitleTapBurst() {
             const h1 = document.querySelector('header h1');
-            if (!h1) return;
-            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!h1 || prefersReducedMotion()) return;
             const GLYPHS = ['✦', '✧', '✷', '✶', '❋'];
             h1.addEventListener('pointerdown', function(e) {
                 const x = e.clientX, y = e.clientY;
-                const count = reduce ? 5 : 16;
+                const count = 16;
                 for (let i = 0; i < count; i++) {
                     const p = document.createElement('span');
                     p.className = 'particle spark';
@@ -2920,11 +3374,18 @@
 
         // Tutte le classi di "esito" che vanno rimosse dal display prima di
         // mostrare un nuovo risultato (o un nuovo tiro in corso).
+        let multiResultAnimation = null;
         const RESULT_CLASSES = [
             'result', 'crit', 'crit-success', 'adv-result',
             ...Object.keys(EFFECTS).map(e => 'result-' + e)
         ];
-        function clearResultClasses(el) { el.classList.remove(...RESULT_CLASSES); }
+        function clearResultClasses(el) {
+            if (multiResultAnimation) {
+                multiResultAnimation.cancel();
+                multiResultAnimation = null;
+            }
+            el.classList.remove(...RESULT_CLASSES);
+        }
         function clearFxContainer() {
             const displayEl = document.getElementById('diceDisplay');
             const fx = displayEl.querySelector('.fx-container');
@@ -2937,9 +3398,141 @@
         const ROLL_TICKS = 14;         // n. di tick per il tiro singolo e multi-dado
         const ADV_ROLL_TICKS = 12;     // n. di tick per vantaggio/svantaggio
         const REVEAL_DELAY_MS = 400;   // pausa dopo lo shuffle prima di rivelare il vincitore (vantaggio/svantaggio)
-        const COLLAPSE_DELAY_MS = 500; // pausa prima di collassare i dadi multipli nel totale
-        const LOCK_MS = 2000;          // blocco tiri dopo l'animazione (caso standard)
-        const LOCK_MS_MULTI = 2500;    // blocco tiri dopo l'animazione (multi-dado, più lunga)
+        const ADV_COLLAPSE_DELAY_MS = 500; // pausa prima di rimuovere la coppia vantaggio/svantaggio
+        const MULTI_RESULT_HOLD_MS = 360;  // tempo per leggere i risultati dei dadi piccoli
+        const MULTI_COLLAPSE_MS = 540;     // convergenza dei dadi nel totale
+        const MULTI_RESULT_REVEAL_MS = 520;
+        const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+        function prefersReducedMotion() {
+            return typeof window.matchMedia === 'function' &&
+                   window.matchMedia(REDUCED_MOTION_QUERY).matches;
+        }
+
+        function motionDuration(ms) {
+            return prefersReducedMotion() ? 0 : ms;
+        }
+
+        function motionIterations(count) {
+            return prefersReducedMotion() ? 1 : count;
+        }
+
+        function sizeMultiDiceGrid(container, visualCount) {
+            if (visualCount > 20) container.classList.add('ultra-dense-grid');
+            else if (visualCount > 12) container.classList.add('dense-grid');
+        }
+
+        /* FLIP semplificato per i tiri multipli. Prima di cambiare il layout
+           memorizza la posizione reale di ogni dado; poi li rende assoluti e
+           li trasla tutti verso il centro del display finale (80px, metà dei
+           suoi 160px). Così anche griglie con molte righe non "saltano". */
+        function collapseMultiDice(container, diceElements, onComplete) {
+            let completed = false;
+            function finish() {
+                if (completed) return;
+                completed = true;
+                if (container && container.isConnected) container.remove();
+                onComplete();
+            }
+
+            if (!container || !diceElements.length || prefersReducedMotion()) {
+                finish();
+                return;
+            }
+
+            const containerRect = container.getBoundingClientRect();
+            if (!containerRect.width || !containerRect.height) {
+                finish();
+                return;
+            }
+
+            const targetX = containerRect.width / 2;
+            const targetY = 80;
+            const maxDelay = Math.min((diceElements.length - 1) * 9, 72);
+            container.style.width = containerRect.width + 'px';
+            container.style.height = containerRect.height + 'px';
+            container.style.setProperty('--multi-collapse-duration', MULTI_COLLAPSE_MS + 'ms');
+            container.style.setProperty(
+                '--multi-collapse-total-duration',
+                (MULTI_COLLAPSE_MS + maxDelay) + 'ms'
+            );
+
+            diceElements.forEach(function(die, index) {
+                const rect = die.getBoundingClientRect();
+                const left = rect.left - containerRect.left;
+                const top = rect.top - containerRect.top;
+                const direction = index % 2 === 0 ? -1 : 1;
+                die.style.setProperty('--collapse-left', left + 'px');
+                die.style.setProperty('--collapse-top', top + 'px');
+                die.style.setProperty('--collapse-x', (targetX - left - rect.width / 2) + 'px');
+                die.style.setProperty('--collapse-y', (targetY - top - rect.height / 2) + 'px');
+                die.style.setProperty('--collapse-delay', Math.min(index * 9, 72) + 'ms');
+                die.style.setProperty(
+                    '--collapse-rotate',
+                    direction * (18 + (index % 3) * 7) + 'deg'
+                );
+            });
+
+            // Separa lo stato misurato da quello animato, indispensabile su
+            // WebView/Safari che altrimenti fondono i due aggiornamenti.
+            void container.offsetHeight;
+            container.classList.add('collapsing');
+            container.style.height = '160px';
+            setTimeout(finish, MULTI_COLLAPSE_MS + maxDelay + 40);
+        }
+
+        function showMultiResult(displayElement) {
+            displayElement.classList.add('result');
+            if (prefersReducedMotion() || typeof displayElement.animate !== 'function') return;
+
+            /* Web Animations si sovrappone temporaneamente alle animazioni
+               elementali già attive senza sostituirle: al termine il glow
+               specifico di fuoco, gelo, cura, ecc. prosegue senza un secondo
+               "pop" o una discontinuità. */
+            if (multiResultAnimation) multiResultAnimation.cancel();
+            multiResultAnimation = displayElement.animate([
+                { transform: 'scale(0.14)', opacity: 0, offset: 0 },
+                { transform: 'scale(1.08)', opacity: 1, offset: 0.48 },
+                { transform: 'scale(0.97)', opacity: 1, offset: 0.72 },
+                { transform: 'scale(1)', opacity: 1, offset: 1 }
+            ], {
+                duration: MULTI_RESULT_REVEAL_MS,
+                easing: 'cubic-bezier(0.16, 0.84, 0.28, 1.18)'
+            });
+            multiResultAnimation.addEventListener('finish', function() {
+                multiResultAnimation = null;
+            }, { once: true });
+        }
+
+        // I tiri generici possono produrre risultati negativi. Soltanto i
+        // preset di danno/cura (identificati da un effect) applicano il minimo
+        // zero previsto per quantità che non possono diventare negative.
+        function calculateTotal(base, modifier, clampAtZero) {
+            const value = base + modifier;
+            return clampAtZero ? Math.max(0, value) : value;
+        }
+
+        function formatSignedModifier(modifier) {
+            return modifier > 0 ? '+' + modifier : String(modifier);
+        }
+
+        // Usa Web Crypto con rejection sampling per evitare bias di modulo.
+        // Il fallback mantiene la compatibilità con browser/WebView datati e
+        // con l'apertura file:// in ambienti che non espongono crypto.
+        function randomDie(sides) {
+            if (!Number.isInteger(sides) || sides < 1) return 1;
+            const cryptoApi = globalThis.crypto;
+            if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+                const range = 0x100000000;
+                const limit = Math.floor(range / sides) * sides;
+                const buffer = new Uint32Array(1);
+                do {
+                    cryptoApi.getRandomValues(buffer);
+                } while (buffer[0] >= limit);
+                return (buffer[0] % sides) + 1;
+            }
+            return Math.floor(Math.random() * sides) + 1;
+        }
 
         // Pattern di vibrazione per il "trotto" durante lo shuffle. Scelto corto
         // (10ms on, 50ms off) per essere percepibile ma non fastidioso: simula
@@ -3014,11 +3607,13 @@
             // Raggio di Gelo condividono l'effetto 'cold'): lo shuffle numerico è
             // più lento, per dare la sensazione di un tiro "congelato" prima
             // dell'impatto. rollD20Pair() non passa mai 'cold', quindi non è toccata.
-            const tickMs = effect === 'cold' ? Math.round(ROLL_TICK_MS * 1.4) : ROLL_TICK_MS;
+            const tickMs = motionDuration(
+                effect === 'cold' ? Math.round(ROLL_TICK_MS * 1.4) : ROLL_TICK_MS
+            );
 
             if (qty === 1) {
-                const roll = Math.floor(Math.random() * sides) + 1;
-                const total = Math.max(0, roll + mod);
+                const roll = randomDie(sides);
+                const total = calculateTotal(roll, mod, Boolean(effect));
                 updateDiceShape(sides);
                 display.classList.add('rolling');
                 clearResultClasses(display);
@@ -3027,9 +3622,9 @@
                 if (effect) display.classList.add('result-' + effect);
                 label.textContent = t('rolling');
                 let iterations = 0;
-                const maxIterations = ROLL_TICKS;
+                const maxIterations = motionIterations(ROLL_TICKS);
                 const interval = setInterval(() => {
-                    diceNumber.textContent = Math.floor(Math.random() * sides) + 1;
+                    diceNumber.textContent = randomDie(sides);
                     iterations++;
                     if (iterations >= maxIterations) {
                         clearInterval(interval);
@@ -3053,7 +3648,7 @@
                                      modIsGlobal: modOverride === undefined,
                                      qtyIsGlobal: qtyOverride === undefined,
                                      effect: effect || '' };
-                        setTimeout(() => { isRolling = false; }, LOCK_MS);
+                        isRolling = false;
                     }
                 }, tickMs);
                 return;
@@ -3070,6 +3665,7 @@
             // .dice-multi-die figli ereditano il metallo tinto dell'incantesimo/arma
             // fin da subito, non solo quando appare il display finale.
             container.className = 'dice-multi-container' + (effect ? ' result-' + effect : '');
+            sizeMultiDiceGrid(container, qty);
             const diceEls = [];
             const numEls = [];
             for (let i = 0; i < qty; i++) {
@@ -3087,55 +3683,199 @@
             const results = [];
             const iv = setInterval(() => {
                 for (let i = 0; i < qty; i++) {
-                    numEls[i].textContent = Math.floor(Math.random() * sides) + 1;
+                    numEls[i].textContent = randomDie(sides);
                 }
                 iterations++;
-                if (iterations >= ROLL_TICKS) {
+                if (iterations >= motionIterations(ROLL_TICKS)) {
                     clearInterval(iv);
                     // Final results
                     for (let i = 0; i < qty; i++) {
-                        results[i] = Math.floor(Math.random() * sides) + 1;
+                        results[i] = randomDie(sides);
                         diceEls[i].classList.remove('rolling');
                         numEls[i].textContent = results[i];
                     }
                     const sum = results.reduce((a, b) => a + b, 0);
-                    const total = Math.max(0, sum + mod);
+                    const total = calculateTotal(sum, mod, Boolean(effect));
 
-                    // Show individual results briefly, then collapse to total
+                    // Lascia leggere i singoli esiti, poi falli convergere
+                    // graficamente nel totale senza cambiare layout di colpo.
                     setTimeout(() => {
-                        container.remove();
-                        display.style.display = '';
-                        updateDiceShape(sides);
-                        diceNumber.textContent = total;
-                        void display.offsetWidth;
-                        adjustFontSize(diceNumber, total);
-                        display.classList.add('result');
-                        if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
+                        collapseMultiDice(container, diceEls, function() {
+                            display.style.display = '';
+                            updateDiceShape(sides);
+                            diceNumber.textContent = total;
+                            void display.offsetWidth;
+                            adjustFontSize(diceNumber, total);
+                            showMultiResult(display);
+                            if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
 
-                        const rollsStr = results.join(',');
-                        let lbl = `${qty}D${sides}: [${rollsStr}]`;
-                        if (mod > 0) lbl += ` +${mod} = ${total}`;
-                        else if (mod < 0) lbl += ` ${mod} = ${total}`;
-                        else lbl += ` = ${sum}`;
-                        label.textContent = lbl;
+                            const rollsStr = results.join(',');
+                            let lbl = `${qty}D${sides}: [${rollsStr}]`;
+                            if (mod > 0) lbl += ` +${mod} = ${total}`;
+                            else if (mod < 0) lbl += ` ${mod} = ${total}`;
+                            else lbl += ` = ${sum}`;
+                            label.textContent = lbl;
 
-                        spawnParticles(sides, Math.round(sum / qty), display);
-                        addHistory(-sides, sum, mod, total, `${qty}D${sides}: [${rollsStr}]`);
-                        // Fix: settare lastRoll anche nel ramo multi-dado. Senza
-                        // questo, dopo un preset multi-dado (Palla di Fuoco,
-                        // Onda Tonante, ...) il click sul display ripeterebbe
-                        // l'ultimo tiro "vecchio" o cadrebbe sul default D20.
-                        lastRoll = { kind: 'dice', sides, qty, mod,
-                                     modIsGlobal: modOverride === undefined,
-                                     qtyIsGlobal: qtyOverride === undefined,
-                                     effect: effect || '' };
-
-                        setTimeout(() => {
+                            spawnParticles(sides, Math.round(sum / qty), display);
+                            addHistory(-sides, sum, mod, total, `${qty}D${sides}: [${rollsStr}]`);
+                            // Fix: settare lastRoll anche nel ramo multi-dado. Senza
+                            // questo, dopo un preset multi-dado (Palla di Fuoco,
+                            // Onda Tonante, ...) il click sul display ripeterebbe
+                            // l'ultimo tiro "vecchio" o cadrebbe sul default D20.
+                            lastRoll = { kind: 'dice', sides, qty, mod,
+                                         modIsGlobal: modOverride === undefined,
+                                         qtyIsGlobal: qtyOverride === undefined,
+                                         effect: effect || '' };
                             isRolling = false;
-                        }, LOCK_MS_MULTI);
-                    }, COLLAPSE_DELAY_MS);
+                        });
+                    }, motionDuration(MULTI_RESULT_HOLD_MS));
                 }
             }, tickMs);
+        }
+
+        function formatDiceTerms(terms) {
+            return terms
+                .map(function(term) { return term.qty + 'D' + term.sides; })
+                .join(' + ');
+        }
+
+        // Tira formule con più termini mantenendo separati i gruppi meccanici:
+        // Acid Arrow 4d4+2d4, Ice Storm 2d8+4d6, Flame Strike 4d6+4d6,
+        // Scorching Ray 2d6+2d6+2d6 e Meteor Swarm 20d6+20d6.
+        function rollFormulaDice(terms, modOverride, effect) {
+            if (isRolling) return;
+            const normalized = terms.map(function(term) {
+                return { qty: term.qty, sides: term.sides };
+            });
+            if (normalized.length < 2 ||
+                normalized.some(function(term) {
+                    return !Number.isInteger(term.qty) || term.qty < 1 ||
+                           !DICE_SHAPES[term.sides];
+                })) return;
+
+            isRolling = true;
+            clearFxContainer();
+            vibrateRoll();
+            const mod = modOverride !== undefined ? modOverride : getModifier();
+            const totalDice = normalized.reduce(function(sum, term) {
+                return sum + term.qty;
+            }, 0);
+            // Oltre 20 dadi mostriamo un dado compatto per termine con il suo
+            // subtotale: Meteor Swarm resta leggibile e non crea 40 nodi animati.
+            const compact = totalDice > 20;
+
+            display.style.display = 'none';
+            clearResultClasses(display);
+            const container = document.createElement('div');
+            container.className = 'dice-multi-container' + (effect ? ' result-' + effect : '');
+            sizeMultiDiceGrid(container, compact ? normalized.length : totalDice);
+            const visualUnits = [];
+
+            normalized.forEach(function(term, termIndex) {
+                const unitCount = compact ? 1 : term.qty;
+                for (let dieIndex = 0; dieIndex < unitCount; dieIndex++) {
+                    const die = document.createElement('div');
+                    die.className = 'dice-multi-die rolling';
+                    die.innerHTML = dieSVG(term.sides) + '<span class="multi-num">?</span>';
+                    die.setAttribute('aria-label', term.qty + 'D' + term.sides);
+                    container.appendChild(die);
+                    visualUnits.push({
+                        el: die,
+                        number: die.querySelector('.multi-num'),
+                        termIndex,
+                        sides: term.sides,
+                        qty: term.qty
+                    });
+                }
+            });
+
+            display.parentNode.insertBefore(container, display.nextSibling);
+            label.textContent = '🎲 ' + formatDiceTerms(normalized) + '…';
+
+            let iterations = 0;
+            const iv = setInterval(function() {
+                visualUnits.forEach(function(unit) {
+                    if (compact) {
+                        let preview = 0;
+                        for (let i = 0; i < unit.qty; i++) {
+                            preview += randomDie(unit.sides);
+                        }
+                        unit.number.textContent = preview;
+                    } else {
+                        unit.number.textContent = randomDie(unit.sides);
+                    }
+                });
+                iterations++;
+                if (iterations < motionIterations(ROLL_TICKS)) return;
+                clearInterval(iv);
+
+                const groupedResults = normalized.map(function(term) {
+                    return Array.from({ length: term.qty }, function() {
+                        return randomDie(term.sides);
+                    });
+                });
+                const subtotals = groupedResults.map(function(results) {
+                    return results.reduce(function(sum, value) { return sum + value; }, 0);
+                });
+                const sum = subtotals.reduce(function(acc, value) { return acc + value; }, 0);
+                const total = calculateTotal(sum, mod, Boolean(effect));
+
+                visualUnits.forEach(function(unit) {
+                    unit.el.classList.remove('rolling');
+                    if (compact) unit.number.textContent = subtotals[unit.termIndex];
+                });
+
+                if (!compact) {
+                    const localIndexes = normalized.map(function() { return 0; });
+                    visualUnits.forEach(function(unit) {
+                        unit.number.textContent =
+                            groupedResults[unit.termIndex][localIndexes[unit.termIndex]++];
+                    });
+                }
+
+                const details = normalized.map(function(term, index) {
+                    if (compact) return term.qty + 'D' + term.sides + '=' + subtotals[index];
+                    return term.qty + 'D' + term.sides + ': [' + groupedResults[index].join(',') + ']';
+                }).join(' + ');
+
+                setTimeout(function() {
+                    collapseMultiDice(
+                        container,
+                        visualUnits.map(function(unit) { return unit.el; }),
+                        function() {
+                            display.style.display = '';
+                            const uniqueSides = new Set(normalized.map(function(term) { return term.sides; }));
+                            updateDiceShape(uniqueSides.size === 1 ? normalized[0].sides : 20);
+                            diceNumber.textContent = total;
+                            adjustFontSize(diceNumber, total);
+                            showMultiResult(display);
+                            if (effect) {
+                                display.classList.add('result-' + effect);
+                                spawnEffectParticles(effect);
+                                if (effect !== 'melee-hit' && effect !== 'ranged-hit') {
+                                    startEffectSequence(effect);
+                                }
+                            }
+
+                            let resultLabel = details;
+                            if (mod > 0) resultLabel += ' +' + mod;
+                            else if (mod < 0) resultLabel += ' ' + mod;
+                            resultLabel += ' = ' + total;
+                            label.textContent = resultLabel;
+                            spawnParticles(normalized[0].sides, Math.round(sum / totalDice), display);
+                            addHistory(-normalized[0].sides, sum, mod, total, details);
+                            lastRoll = {
+                                kind: 'formula',
+                                terms: normalized,
+                                mod,
+                                modIsGlobal: modOverride === undefined,
+                                effect: effect || ''
+                            };
+                            isRolling = false;
+                        }
+                    );
+                }, motionDuration(MULTI_RESULT_HOLD_MS));
+            }, motionDuration(ROLL_TICK_MS));
         }
 
 
@@ -3156,10 +3896,10 @@
             vibrateRoll();
             const isAdvantage = mode === 'advantage';
             const mod = getModifier();
-            const r1 = Math.floor(Math.random() * 20) + 1;
-            const r2 = Math.floor(Math.random() * 20) + 1;
+            const r1 = randomDie(20);
+            const r2 = randomDie(20);
             const picked = isAdvantage ? Math.max(r1, r2) : Math.min(r1, r2);
-            const total = Math.max(0, picked + mod);
+            const total = calculateTotal(picked, mod, false);
             const modeLabel = t(isAdvantage ? 'advantageLabel' : 'disadvantageLabel');
 
             // Create split dice container
@@ -3179,9 +3919,9 @@
 
             let i = 0;
             const iv = setInterval(() => {
-                die1.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
-                die2.querySelector('.split-num').textContent = Math.floor(Math.random() * 20) + 1;
-                if (++i >= ADV_ROLL_TICKS) {
+                die1.querySelector('.split-num').textContent = randomDie(20);
+                die2.querySelector('.split-num').textContent = randomDie(20);
+                if (++i >= motionIterations(ADV_ROLL_TICKS)) {
                     clearInterval(iv);
                     die1.classList.remove('rolling');
                     die2.classList.remove('rolling');
@@ -3198,11 +3938,15 @@
                         winnerEl.querySelector('.split-num').textContent = mod !== 0 ? total : picked;
                         adjustFontSize(winnerEl.querySelector('.split-num'), mod !== 0 ? total : picked);
 
-                        if (isAdvantage && picked === 20) { winnerEl.classList.add('crit-success'); showToast(t('critAdv')); vibrateCrit(true); }
+                        if (picked === 20) {
+                            winnerEl.classList.add('crit-success');
+                            showToast(t(isAdvantage ? 'critAdv' : 'critDis'));
+                            vibrateCrit(true);
+                        }
                         if (picked === 1) { winnerEl.classList.add('crit'); showToast(t(isAdvantage ? 'doubleOne' : 'fumbleDis')); vibrateCrit(false); }
 
                         let lbl = `${modeLabel} [${r1},${r2}] → ${picked}`;
-                        if (mod !== 0) lbl += ` +${mod} = ${total}`;
+                        if (mod !== 0) lbl += ` ${formatSignedModifier(mod)} = ${total}`;
                         label.textContent = lbl;
                         spawnParticles(20, picked, winnerEl);
                         addHistory(-20, picked, mod, total, `[${r1},${r2}]`);
@@ -3220,16 +3964,14 @@
                             display.style.display = '';
                             void display.offsetWidth;
                             display.classList.add('adv-result');
-                            if (isAdvantage && picked === 20) display.classList.add('crit-success');
+                            if (picked === 20) display.classList.add('crit-success');
                             if (picked === 1) display.classList.add('crit');
                             container.remove();
-                            setTimeout(() => {
-                                isRolling = false;
-                            }, LOCK_MS);
-                        }, COLLAPSE_DELAY_MS);
-                    }, REVEAL_DELAY_MS);
+                            isRolling = false;
+                        }, motionDuration(ADV_COLLAPSE_DELAY_MS));
+                    }, motionDuration(REVEAL_DELAY_MS));
                 }
-            }, ROLL_TICK_MS);
+            }, motionDuration(ROLL_TICK_MS));
         }
 
         function rollAdvantage() { rollD20Pair('advantage'); }
@@ -3252,6 +3994,7 @@
         }
 
         function spawnParticles(sides, roll, targetEl) {
+            if (prefersReducedMotion()) return;
             const el = targetEl || display;
             const rect = el.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
@@ -3297,9 +4040,9 @@
         }
 
         function vibrateCrit(isSuccess) {
-            if (navigator.vibrate) {
-                navigator.vibrate(isSuccess ? [40, 30, 40, 30, 90] : [220]);
-            }
+            if (!hapticEnabled || !navigator.vibrate || document.hidden ||
+                prefersReducedMotion()) return;
+            navigator.vibrate(isSuccess ? [40, 30, 40, 30, 90] : [220]);
         }
 
         // vibrateRoll() — feedback aptico ritmico durante lo "shuffle" dei dadi.
@@ -3321,8 +4064,7 @@
         function vibrateRoll() {
             if (!hapticEnabled) return;
             if (!navigator.vibrate) return;
-            if (typeof matchMedia === 'function'
-                && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (prefersReducedMotion()) return;
             if (document.hidden) return;
             navigator.vibrate(0);
             navigator.vibrate(ROLL_VIBRATE_PATTERN);
@@ -3363,6 +4105,7 @@
             }
         }
         function startEffectSequence(effect) {
+            if (prefersReducedMotion()) return;
             if (effect === 'heal') { spawnHealAura(); return; }
             if (effect === 'lightning') { spawnLightningStorm(); return; }
             if (effect === 'cold') { spawnSnowStorm(); return; }
@@ -3689,6 +4432,37 @@
             if (overlay.classList.contains('open')) closeModal(overlayId);
             else openModal(overlayId);
         }
+
+        function rollSpellPreset(spellId) {
+            const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
+            if (!spell) return;
+            closeActiveModal();
+            const terms = getSpellTerms(spell);
+            const modOverride = spell.useGlobalMod
+                ? undefined
+                : getSpellModifier(spell);
+            if (terms.length > 1) {
+                rollFormulaDice(terms, modOverride, spell.effect || '');
+            } else {
+                rollDice(
+                    terms[0].sides,
+                    terms[0].qty,
+                    modOverride,
+                    spell.effect || ''
+                );
+            }
+        }
+
+        function rollWeaponPreset(weaponId, twoHanded) {
+            const weapon = WEAPONS.find(function(entry) { return entry.id === weaponId; });
+            if (!weapon) return;
+            const sides = twoHanded && weapon.versatileSides
+                ? weapon.versatileSides
+                : weapon.sides;
+            const effect = weapon.range === 'melee' ? 'melee-hit' : 'ranged-hit';
+            rollPreset(sides, weapon.qty, null, true, effect);
+        }
+
         function rollPreset(sides, qty, mod, useGlobal, effect) {
             // La card è stata scelta dentro una modale: chiudila anche nello
             // storico, così Back non trova una voce residua dell'overlay.
@@ -3704,20 +4478,6 @@
             // riflette). Per useGlobal=false, mod è esplicito e congelato.
             rollDice(sides, qty, useGlobal ? undefined : finalMod, effect || '');
         }
-        function makePresetCardsAccessible() {
-            // Rende le .preset-card (div con onclick) navigabili da tastiera.
-            document.querySelectorAll('.preset-card').forEach(card => {
-                card.setAttribute('tabindex', '0');
-                card.setAttribute('role', 'button');
-                card.addEventListener('keydown', e => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        card.click();
-                    }
-                });
-            });
-        }
-
         // Click fuori dall'overlay per chiudere
         document.addEventListener('click', function(e) {
             if (e.target.classList.contains('preset-overlay')) {
@@ -3726,6 +4486,7 @@
         });
 
         function spawnEffectParticles(effect) {
+            if (prefersReducedMotion()) return;
             // La configurazione delle particelle vive in EFFECTS (fonte unica).
             const cfg = EFFECTS[effect] && EFFECTS[effect].particles;
             if (!cfg) return;
@@ -3769,6 +4530,7 @@
         seedSpellI18n();
         renderSpellPresets();
         setupSpellSearch();
+        setupSpellScaling();
         // Armi: le chiavi 'weapon_<id>' sono già statiche in I18N (dizionari
         // EN/IT in alto), quindi basta renderWeaponPresets() + setupWeaponSearch().
         // Stesso ordine: PRIMA applyI18n() leggerà i data-i18n delle card
@@ -3802,17 +4564,23 @@
             if (lastRoll) {
                 const r = lastRoll;
                 if (r.kind === 'dice') {
-                    // Difesa in profondità: melee-hit e ranged-hit usano *sempre*
-                    // il mod globale corrente (identico a come un'arma in D&D
-                    // riprende il modificatore di attacco/danno del personaggio).
-                    // Questo check è ridondante rispetto a modIsGlobal quando
-                    // rollPreset() passa `useGlobal ? undefined : finalMod`, ma
-                    // protegge da regressioni future e da browser che servono
-                    // una versione cached del file precedente al fix.
-                    const forceGlobalMod = r.effect === 'melee-hit' || r.effect === 'ranged-hit';
-                    const mod = (r.modIsGlobal || forceGlobalMod) ? getModifier() : r.mod;
-                    const qty = r.qtyIsGlobal ? currentQty : r.qty;
-                    rollDice(r.sides, qty, mod, r.effect);
+                    // L'effetto è soltanto visivo: Black Tentacles e Blade
+                    // Barrier riusano melee-hit ma non devono ricevere il
+                    // modificatore globale riservato alle armi.
+                    // Passare undefined mantiene anche nel nuovo lastRoll la
+                    // provenienza globale di quantità e modificatore.
+                    rollDice(
+                        r.sides,
+                        r.qtyIsGlobal ? undefined : r.qty,
+                        r.modIsGlobal ? undefined : r.mod,
+                        r.effect
+                    );
+                } else if (r.kind === 'formula') {
+                    rollFormulaDice(
+                        r.terms,
+                        r.modIsGlobal ? undefined : r.mod,
+                        r.effect
+                    );
                 } else if (r.kind === 'd20') {
                     rollD20Pair(r.mode, r.effect);
                 }
@@ -3831,7 +4599,6 @@
         // comunque presenti (impostati al render), ma è l'ordine logico
         // corretto: prima i nomi, poi le stelline.
         updateFavoriteUI();
-        makePresetCardsAccessible();
         // Formatta l'input del modificatore al boot (es. "0" → "0", "-3" → "-3",
         // "5" → "+5") così la notazione è coerente fin da subito.
         updateModDisplay();
@@ -3847,7 +4614,35 @@
         // Utile anche su tastiera e nei browser desktop; su mobile il gesto
         // indietro passa invece dall'handler popstate qui sopra.
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') closeActiveModal();
+            const active = document.querySelector('.preset-overlay.open');
+            if (!active) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeActiveModal();
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusable = Array.from(active.querySelectorAll(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )).filter(function(element) {
+                return element.getClientRects().length > 0;
+            });
+            if (focusable.length === 0) {
+                e.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (!active.contains(document.activeElement)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            } else if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         });
 
         // Aggiornamenti PWA: un nuovo service worker resta in attesa finché
@@ -3856,6 +4651,7 @@
         // alla nuova versione.
         let waitingServiceWorker = null;
         let serviceWorkerRegistration = null;
+        let updateReloadRequested = false;
         let updateReloadStarted = false;
         let lastUpdateCheck = 0;
         const UPDATE_CHECK_INTERVAL = 15 * 60 * 1000;
@@ -3902,7 +4698,14 @@
             if (!waitingServiceWorker) return;
             const button = document.getElementById('updateNowBtn');
             if (button) button.disabled = true;
-            waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
+            updateReloadRequested = true;
+            try {
+                waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
+            } catch (error) {
+                updateReloadRequested = false;
+                if (button) button.disabled = false;
+                console.warn('Service worker update failed:', error);
+            }
         }
 
         // Il service worker abilita avvio e utilizzo offline dopo la prima
@@ -3911,7 +4714,10 @@
         // a funzionare come prima ma non può offrire installazione/aggiornamenti.
         if ('serviceWorker' in navigator && window.isSecureContext) {
             navigator.serviceWorker.addEventListener('controllerchange', function() {
-                if (updateReloadStarted) return;
+                // clients.claim() può generare controllerchange anche alla
+                // prima installazione: ricarichiamo solo dopo il consenso
+                // esplicito dell'utente tramite applyAppUpdate().
+                if (!updateReloadRequested || updateReloadStarted) return;
                 updateReloadStarted = true;
                 window.location.reload();
             });
