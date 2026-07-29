@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Golden Dice: lanciatore di dadi D&amp;D installabile e utilizzabile offline.">
+    <meta name="theme-color" content="#120720">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Golden Dice">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>🎲 Golden Dice</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -973,6 +982,23 @@
             box-shadow: 0 0 18px rgba(240, 192, 64, 0.25);
         }
         .lang-option.active .lang-name { color: var(--text); }
+        .install-option {
+            width: calc(100% - 12px);
+            margin: 0 6px;
+            flex-direction: row;
+            justify-content: center;
+            min-height: 58px;
+        }
+        .install-option .lang-flag { font-size: 1.45rem; }
+        .install-option .install-copy {
+            display: flex; flex-direction: column; align-items: flex-start;
+            gap: 2px; text-align: left;
+        }
+        .install-option .lang-code { font-size: 0.82rem; }
+        .install-option[disabled] {
+            cursor: default;
+            opacity: 0.65;
+        }
 
         /* Sezione "Crediti / Licenza" nel pannello impostazioni.
            Testo piccolo e dim, paragrafi con margine ridotto, link evidenti
@@ -1305,6 +1331,16 @@
                     </button>
                 </div>
             </div>
+            <div class="settings-section">
+                <div class="settings-label" data-i18n="installSection">App</div>
+                <button class="lang-option install-option" id="installAppBtn" type="button" onclick="installApp()">
+                    <span class="lang-flag" aria-hidden="true">📲</span>
+                    <span class="install-copy">
+                        <span class="lang-code" data-i18n="installApp">Installa app</span>
+                        <span class="lang-name" data-i18n="installAppDesc">Aggiungila alla schermata Home e usala offline</span>
+                    </span>
+                </button>
+            </div>
             <!-- Sezione "Crediti / Licenza" — obbligo di attribuzione CC-BY-4.0
                  per il materiale SRD 5.1 incluso nell'app. Il testo è
                  memorizzato in I18N (en + it) e applicato via applyI18n().
@@ -1398,6 +1434,15 @@
                 favClear: "🗑️ Clear favorites",
                 favClearConfirm: "Clear all favorites?",
                 favCleared: "Favorites cleared",
+                installSection: "App",
+                installApp: "Install app",
+                installAppDesc: "Add it to your Home Screen and use it offline",
+                appInstalled: "Installed",
+                appInstalledDesc: "Golden Dice is already installed",
+                installSuccess: "📲 Golden Dice installed",
+                iosInstallInstructions: "On iPhone or iPad: open Golden Dice in Safari, tap Share, then “Add to Home Screen” and “Add”.",
+                browserInstallInstructions: "Open your browser menu and choose “Install app” or “Add to Home Screen”.",
+                secureInstallRequired: "To install the app, open it from a website served over HTTPS (or localhost), not directly as a file.",
                 srdAttribution: "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Dagger",
                 weapon_shortsword: "Shortsword",
@@ -1515,6 +1560,15 @@
                 favClear: "🗑️ Svuota preferiti",
                 favClearConfirm: "Svuotare tutti i preferiti?",
                 favCleared: "Preferiti svuotati",
+                installSection: "App",
+                installApp: "Installa app",
+                installAppDesc: "Aggiungila alla schermata Home e usala offline",
+                appInstalled: "Installata",
+                appInstalledDesc: "Golden Dice è già installata",
+                installSuccess: "📲 Golden Dice installata",
+                iosInstallInstructions: "Su iPhone o iPad: apri Golden Dice in Safari, tocca Condividi, poi “Aggiungi alla schermata Home” e “Aggiungi”.",
+                browserInstallInstructions: "Apri il menu del browser e scegli “Installa app” o “Aggiungi alla schermata Home”.",
+                secureInstallRequired: "Per installare l’app, aprila da un sito servito tramite HTTPS (o localhost), non direttamente come file.",
                 srdAttribution: "Questa opera include materiale tratto dal System Reference Document 5.1 (\"SRD 5.1\") di Wizards of the Coast LLC, disponibile su https://www.dndbeyond.com/srd. L'SRD 5.1 è rilasciato sotto la Creative Commons Attribution 4.0 International License, disponibile su https://creativecommons.org/licenses/by/4.0/legalcode.",
                 weapon_dagger: "Pugnale",
                 weapon_shortsword: "Spada Corta",
@@ -2229,6 +2283,7 @@
             } catch (e) { /* localStorage non disponibile */ }
             return 'en';
         })();
+        let deferredInstallPrompt = null;
 
         // HAPTIC_STORAGE_KEY — preferenza vibrazione di roll (trotto durante lo
         // shuffle). Persistita in localStorage. Default true: chi ha già usato
@@ -2354,6 +2409,7 @@
                 btn.classList.toggle('active', isActive);
                 btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             });
+            updateInstallUI();
         }
 
         function setLanguage(lang) {
@@ -2363,6 +2419,66 @@
             try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
             applyI18n();
         }
+
+        function isAppInstalled() {
+            return window.matchMedia('(display-mode: standalone)').matches ||
+                   window.matchMedia('(display-mode: fullscreen)').matches ||
+                   window.navigator.standalone === true;
+        }
+
+        function updateInstallUI() {
+            const btn = document.getElementById('installAppBtn');
+            if (!btn) return;
+            const installed = isAppInstalled();
+            const title = btn.querySelector('.lang-code');
+            const desc = btn.querySelector('.lang-name');
+            btn.disabled = installed;
+            if (title) {
+                title.setAttribute('data-i18n', installed ? 'appInstalled' : 'installApp');
+                title.textContent = t(installed ? 'appInstalled' : 'installApp');
+            }
+            if (desc) {
+                desc.setAttribute('data-i18n', installed ? 'appInstalledDesc' : 'installAppDesc');
+                desc.textContent = t(installed ? 'appInstalledDesc' : 'installAppDesc');
+            }
+        }
+
+        async function installApp() {
+            if (isAppInstalled()) {
+                showToast(t('appInstalledDesc'));
+                return;
+            }
+            if (window.location.protocol === 'file:') {
+                alert(t('secureInstallRequired'));
+                return;
+            }
+            if (deferredInstallPrompt) {
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                await promptEvent.prompt();
+                const choice = await promptEvent.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    showToast(t('installSuccess'));
+                }
+                return;
+            }
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            alert(t(isIOS ? 'iosInstallInstructions' : 'browserInstallInstructions'));
+        }
+
+        window.addEventListener('beforeinstallprompt', function(event) {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            updateInstallUI();
+        });
+
+        window.addEventListener('appinstalled', function() {
+            deferredInstallPrompt = null;
+            updateInstallUI();
+            showToast(t('installSuccess'));
+        });
 
         // setHaptic(enabled) — attiva/disattiva la vibrazione di roll. Aggiorna
         // la variabile hapticEnabled, persiste in localStorage e rilancia
@@ -3661,6 +3777,18 @@
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') closeActiveModal();
         });
+
+        // Il service worker abilita avvio e utilizzo offline dopo la prima
+        // visita. I browser lo consentono solo in un contesto sicuro
+        // (HTTPS oppure localhost), quindi l'apertura diretta file:// continua
+        // a funzionare come prima ma non può offrire l'installazione PWA.
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./service-worker.js').catch(function(error) {
+                    console.warn('Service worker registration failed:', error);
+                });
+            });
+        }
 
         document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     </script>

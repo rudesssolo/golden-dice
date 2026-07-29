@@ -25,6 +25,7 @@
 - **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
 - **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
+- **📲 Installabile come app (PWA)**: icona in Home, finestra standalone e utilizzo offline
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati
 - **🔌 Zero dipendenze**: nessun framework, nessun CDN, nessun `npm install`. Funziona anche aprendo il file con un doppio click.
 - **🌍 Switch lingua**: inglese (predefinito) e italiano — selezionabili dal pannello ⚙️ Impostazioni. La scelta viene ricordata in `localStorage`.
@@ -32,6 +33,8 @@
 ---
 
 ## 🚀 Come si usa
+
+Versione online: **https://rudesssolo.github.io/golden-dice/**
 
 ### Sul PC
 Basta aprire il file `golden-dice.html` con un browser moderno (Chrome, Firefox, Edge, Safari).
@@ -43,11 +46,14 @@ python3 -m http.server 8000
 ```
 
 ### Su smartphone / tablet
-1. Trasferisci il file `.html` sul dispositivo (es. via cavo USB, cloud, o e-mail a se stessi)
-2. Aprilo con il browser (Chrome / Safari)
-3. (Opzionale) Aggiungilo alla schermata Home per averlo come "app"
+1. Pubblica la cartella su un hosting statico con HTTPS.
+2. Apri `golden-dice.html` dal telefono.
+3. Apri **⚙️ Impostazioni → Installa app**.
+4. Su iPhone/iPad, usa Safari e scegli **Condividi → Aggiungi alla schermata Home**.
 
-> 💡 Nessuna connessione internet richiesta dopo l'apertura.
+> 💡 Dopo la prima visita l'app funziona offline. L'apertura diretta del file
+> `.html` resta possibile, ma i browser consentono l'installazione PWA solo
+> tramite HTTPS (oppure `localhost` durante lo sviluppo).
 
 ---
 
@@ -69,7 +75,11 @@ python3 -m http.server 8000
 
 ```
 golden-dice/
+├── index.html             ← ingresso per GitHub Pages
 ├── golden-dice.html       ← l'app (apri questo file in un browser)
+├── manifest.webmanifest   ← nome, colori e icone dell'app installata
+├── service-worker.js      ← cache offline della PWA
+├── icons/                 ← icone Android e Apple
 ├── README.md              ← versione inglese di questo file
 ├── README.it.md           ← questo file
 └── .gitignore

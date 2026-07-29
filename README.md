@@ -25,6 +25,7 @@
 - **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
 - **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
+- **📲 Installable app (PWA)**: Home Screen icon, standalone window and offline use
 - **💥 Haptic feedback** (vibration) on supported devices
 - **🔌 Zero dependencies**: no frameworks, no CDN, no `npm install`. Works by just double-clicking the file.
 - **🌍 Language switch**: English (default) and Italian — switchable from the ⚙️ Settings panel. Choice is persisted in `localStorage`.
@@ -32,6 +33,8 @@
 ---
 
 ## 🚀 How to use
+
+Online version: **https://rudesssolo.github.io/golden-dice/**
 
 ### On a PC
 Just open the `golden-dice.html` file with any modern browser (Chrome, Firefox, Edge, Safari).
@@ -43,11 +46,14 @@ python3 -m http.server 8000
 ```
 
 ### On a smartphone / tablet
-1. Transfer the `.html` file to your device (USB cable, cloud, or email it to yourself)
-2. Open it with your browser (Chrome / Safari)
-3. (Optional) Add it to the Home Screen to use it like an "app"
+1. Publish the folder to a static host over HTTPS.
+2. Open `golden-dice.html` on the phone.
+3. Open **⚙️ Settings → Install app**.
+4. On iPhone/iPad, use Safari and choose **Share → Add to Home Screen**.
 
-> 💡 No internet connection required after opening.
+> 💡 After the first visit, the app works offline. Opening the `.html` file
+> directly still works, but browsers only allow PWA installation over HTTPS
+> (or `localhost` during development).
 
 ---
 
@@ -69,7 +75,11 @@ python3 -m http.server 8000
 
 ```
 golden-dice/
+├── index.html             ← GitHub Pages entry point
 ├── golden-dice.html       ← the app (open this in a browser)
+├── manifest.webmanifest   ← installed app name, colors and icons
+├── service-worker.js      ← PWA offline cache
+├── icons/                 ← Android and Apple icons
 ├── README.md              ← this file (English)
 ├── README.it.md           ← Italian version
 └── .gitignore
