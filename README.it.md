@@ -25,7 +25,7 @@
 - **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
 - **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
-- **📲 Installabile come app (PWA)**: icona in Home, finestra standalone e utilizzo offline
+- **📲 Installabile come app (PWA)**: icona in Home, utilizzo offline e avviso quando è disponibile un aggiornamento
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati
 - **🔌 Zero dipendenze**: nessun framework, nessun CDN, nessun `npm install`. Funziona anche aprendo il file con un doppio click.
 - **🌍 Switch lingua**: inglese (predefinito) e italiano — selezionabili dal pannello ⚙️ Impostazioni. La scelta viene ricordata in `localStorage`.

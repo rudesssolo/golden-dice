@@ -25,7 +25,7 @@
 - **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
 - **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
-- **📲 Installable app (PWA)**: Home Screen icon, standalone window and offline use
+- **📲 Installable app (PWA)**: Home Screen icon, offline use and a prompt whenever an update is available
 - **💥 Haptic feedback** (vibration) on supported devices
 - **🔌 Zero dependencies**: no frameworks, no CDN, no `npm install`. Works by just double-clicking the file.
 - **🌍 Language switch**: English (default) and Italian — switchable from the ⚙️ Settings panel. Choice is persisted in `localStorage`.
