@@ -10,7 +10,7 @@
 ![Tech](https://img.shields.io/badge/HTML5-%23E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-%231572B6?logo=css3&logoColor=white)
 ![JS](https://img.shields.io/badge/JavaScript-vanilla-yellow?logo=javascript&logoColor=black)
-![No dependencies](https://img.shields.io/badge/zero%20dependencies-%F0%9F%94%A7-blue)
+![No build dependencies](https://img.shields.io/badge/no%20build%20dependencies-%F0%9F%94%A7-blue)
 
 ---
 
@@ -29,7 +29,7 @@
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
 - **📲 Installable app (PWA)**: Home Screen icon, offline use and a prompt whenever an update is available
 - **💥 Haptic feedback** (vibration) on supported devices
-- **🔌 Zero dependencies**: no frameworks, no CDN, no `npm install`. Works by just double-clicking the file.
+- **🔌 No build dependencies**: no frameworks, no bundler, no `npm install`. Works by just double-clicking the file; Google Fonts are optional.
 - **🌍 Language switch**: English (default) and Italian — switchable from the ⚙️ Settings panel. Choice is persisted in `localStorage`.
 
 ---
@@ -69,7 +69,7 @@ python3 -m http.server 8000
 | Build | ❌ Not required |
 | Assets | Inline SVG, emoji, optional Google Fonts with local fallbacks |
 
-**No dependencies, no bundler, no `node_modules`.** All application logic lives in a single HTML file.
+**No frameworks, bundler, or build dependencies.** The app remains usable offline through local font fallbacks; Google Fonts only enhance typography when network access is available. All application logic lives in a single HTML file.
 
 Run the regression suite with:
 

@@ -383,7 +383,7 @@
         }
         /* Scintille dorate della raffica al tap sul titolo (glifi monocromatici
            che prendono la tinta oro, a differenza delle emoji a colori fisse). */
-        .particle.spark {
+        .particle.title-spark {
             color: #fff8d0;
             -webkit-text-fill-color: #fff8d0;
             filter: drop-shadow(0 0 4px rgba(255,215,0,0.95))
@@ -427,16 +427,6 @@
         .dice-btn.fireball .icon { color: #ff6600; font-size: 2rem; line-height: 1; filter: drop-shadow(0 0 8px rgba(255,102,0,0.8)) drop-shadow(0 0 16px rgba(255,80,0,0.5)); }
         .dice-btn.fireball { border-color: rgba(255, 102, 0, 0.35); position: relative; overflow: visible; }
         .dice-btn.fireball:active { border-color: #ff6600; box-shadow: 0 0 18px rgba(255, 102, 0, 0.5); }
-        @keyframes sparkFly {
-            0% { transform: translate(0,0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--sx), var(--sy)) scale(0.2); opacity: 0; }
-        }
-        .spark {
-            position: absolute; width: 6px; height: 6px;
-            border-radius: 50%; pointer-events: none;
-            animation: sparkFly 0.85s ease-out forwards;
-            z-index: 50;
-        }
         .fx-container {
             position: absolute;
             inset: 0;
@@ -1399,7 +1389,8 @@
              8 per stare compatto). -->
         <div class="mod-group">
             <!-- Bottone − per decrementare il mod. -->
-            <button class="mod-step" onclick="changeMod(-1)" aria-label="Decrease modifier">−</button>
+            <button class="mod-step" onclick="changeMod(-1)"
+                    aria-label="Decrease modifier" data-i18n-aria-label="decreaseModifier">−</button>
             <!-- Input read-only: il mod è modificabile SOLO tramite i bottoni ±.
                  type=text (non number) permette di mostrare il + davanti ai
                  positivi (es. "+5", "-3", "0"). parseInt in changeMod/getModifier
@@ -1408,7 +1399,8 @@
                  qualcosa esternamente scrive dentro l'input. -->
             <input type="text" id="modifier" value="0" readonly
                    inputmode="none" onchange="updateModDisplay()">
-            <button class="mod-step" onclick="changeMod(1)" aria-label="Increase modifier">+</button>
+            <button class="mod-step" onclick="changeMod(1)"
+                    aria-label="Increase modifier" data-i18n-aria-label="increaseModifier">+</button>
         </div>
         <!-- Bottone Preferiti inline sulla stessa riga del Mod. Apre
              overlayFavorites tramite togglePresets. -->
@@ -1684,6 +1676,8 @@
                 appTitle: "Golden Dice",
                 chooseDie: "Choose a die",
                 rollDiceAction: "Roll dice; repeats the last roll, or rolls a D20 initially",
+                decreaseModifier: "Decrease modifier",
+                increaseModifier: "Increase modifier",
                 advantage: "Advantage",
                 disadvantage: "Disadvantage",
                 spells: "Spells",
@@ -1822,6 +1816,8 @@
                 appTitle: "Golden Dice",
                 chooseDie: "Scegli un dado",
                 rollDiceAction: "Tira i dadi; ripete l’ultimo tiro, oppure tira un D20 all’inizio",
+                decreaseModifier: "Diminuisci modificatore",
+                increaseModifier: "Aumenta modificatore",
                 advantage: "Vantaggio",
                 disadvantage: "Svantaggio",
                 spells: "Magia",
@@ -2745,6 +2741,7 @@
             return 'en';
         })();
         let deferredInstallPrompt = null;
+        let installSuccessNotified = false;
 
         // HAPTIC_STORAGE_KEY — preferenza vibrazione di roll (trotto durante lo
         // shuffle). Persistita in localStorage. Default true: chi ha già usato
@@ -2833,6 +2830,27 @@
             return s.replace(/\{(\d+)\}/g, function(_, i) { return args[+i] != null ? args[+i] : ''; });
         }
 
+        function renderSrdAttribution(el) {
+            const text = t('srdAttribution');
+            const urlPattern = /https?:\/\/[^\s]+/g;
+            let cursor = 0;
+            let match;
+            el.textContent = '';
+            while ((match = urlPattern.exec(text)) !== null) {
+                el.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+                const rawUrl = match[0];
+                const url = rawUrl.replace(/[.,;:!?]+$/, '');
+                const trailing = rawUrl.slice(url.length);
+                const link = document.createElement('a');
+                link.href = url;
+                link.textContent = url;
+                el.appendChild(link);
+                if (trailing) el.appendChild(document.createTextNode(trailing));
+                cursor = match.index + rawUrl.length;
+            }
+            el.appendChild(document.createTextNode(text.slice(cursor)));
+        }
+
         // Costruisce il markup del titolo avvolgendo le lettere "d", "n", "D"
         // (che compongono "dnd", mnemonico di Dungeons & Dragons) negli span
         // .title-accent. Usato sia al primo render sia ad ogni cambio lingua
@@ -2857,6 +2875,10 @@
         function applyI18n() {
             // Aggiorna tutti gli elementi marcati con data-i18n
             document.querySelectorAll('[data-i18n]').forEach(function(el) {
+                if (el.getAttribute('data-i18n') === 'srdAttribution') {
+                    renderSrdAttribution(el);
+                    return;
+                }
                 // Il titolo va ricostruito con innerHTML per preservare gli
                 // span .title-accent (textContent li cancellerebbe).
                 if (el.classList.contains('title-text')) {
@@ -2942,6 +2964,12 @@
             }
         }
 
+        function notifyInstallSuccess() {
+            if (installSuccessNotified) return;
+            installSuccessNotified = true;
+            showToast(t('installSuccess'));
+        }
+
         async function installApp() {
             if (isAppInstalled()) {
                 showToast(t('appInstalledDesc'));
@@ -2958,7 +2986,7 @@
                     await promptEvent.prompt();
                     const choice = await promptEvent.userChoice;
                     if (choice && choice.outcome === 'accepted') {
-                        showToast(t('installSuccess'));
+                        notifyInstallSuccess();
                     }
                 } catch (error) {
                     console.warn('App install prompt failed:', error);
@@ -2975,13 +3003,14 @@
         window.addEventListener('beforeinstallprompt', function(event) {
             event.preventDefault();
             deferredInstallPrompt = event;
+            installSuccessNotified = false;
             updateInstallUI();
         });
 
         window.addEventListener('appinstalled', function() {
             deferredInstallPrompt = null;
             updateInstallUI();
-            showToast(t('installSuccess'));
+            notifyInstallSuccess();
         });
 
         // setHaptic(enabled) — attiva/disattiva la vibrazione di roll. Aggiorna
@@ -2998,7 +3027,11 @@
             try { localStorage.setItem(HAPTIC_STORAGE_KEY, enabled ? 'true' : 'false'); } catch (e) { /* ignore */ }
             applyI18n();
             if (navigator.vibrate) {
-                navigator.vibrate(enabled ? 30 : 0);
+                if (!enabled) {
+                    navigator.vibrate(0);
+                } else if (!prefersReducedMotion() && !document.hidden) {
+                    navigator.vibrate(30);
+                }
             }
         }
 
@@ -3324,7 +3357,7 @@
                 const count = 16;
                 for (let i = 0; i < count; i++) {
                     const p = document.createElement('span');
-                    p.className = 'particle spark';
+                    p.className = 'particle title-spark';
                     p.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
                     p.style.left = x + 'px';
                     p.style.top = y + 'px';

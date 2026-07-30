@@ -25,7 +25,7 @@ function testSyntaxAndMetadata() {
     new vm.Script(serviceWorkerSource);
     assert.equal(manifest.lang, 'en');
     assert.match(manifest.description, /dice roller/i);
-    assert.match(serviceWorkerSource, /golden-dice-v6/);
+    assert.match(serviceWorkerSource, /golden-dice-v7/);
 }
 
 function testSpellDataAndScaling() {
@@ -169,6 +169,21 @@ function testAccessibilityAndMotion() {
     assert.match(html, /\.preset-card\s*\{[\s\S]*?display:\s*flex;/);
     assert.match(html, /\.versatile-roll\s*\{[\s\S]*?border-top:/);
     assert.doesNotMatch(html, /\.preset-roll\s*\{[\s\S]*?min-height:\s*100%/);
+    assert.match(html, /data-i18n-aria-label="decreaseModifier"/);
+    assert.match(html, /data-i18n-aria-label="increaseModifier"/);
+    assert.match(html, /decreaseModifier:\s*"Decrease modifier"/);
+    assert.match(html, /decreaseModifier:\s*"Diminuisci modificatore"/);
+    assert.match(html, /increaseModifier:\s*"Increase modifier"/);
+    assert.match(html, /increaseModifier:\s*"Aumenta modificatore"/);
+    assert.match(html, /function renderSrdAttribution\(/);
+}
+
+function testTitleSparkAnimation() {
+    assert.match(html, /\.particle\.title-spark\s*\{/);
+    assert.match(html, /animation:\s*particleFly\s+1s/);
+    assert.match(html, /p\.className = 'particle title-spark';/);
+    assert.doesNotMatch(html, /@keyframes sparkFly/);
+    assert.doesNotMatch(html, /--sx|--sy/);
 }
 
 function testNoPostRollCooldown() {
@@ -329,6 +344,46 @@ function testHapticPreference() {
     assert.equal(calls.length, 1);
 }
 
+function testHapticToggleReducedMotion() {
+    const source = section(html, 'function setHaptic(enabled)', '// Gli overlay');
+    const calls = [];
+    const context = {
+        hapticEnabled: true,
+        HAPTIC_STORAGE_KEY: 'golden-dice-haptic',
+        localStorage: { setItem() {} },
+        applyI18n() {},
+        navigator: { vibrate: pattern => calls.push(pattern) },
+        prefersReducedMotion: () => true,
+        document: { hidden: false }
+    };
+    vm.createContext(context);
+    vm.runInContext(`${source}; this.toggleHaptic = setHaptic;`, context);
+    context.toggleHaptic(false);
+    context.toggleHaptic(true);
+    assert.deepEqual(calls, [0]);
+}
+
+function testInstallSuccessNotification() {
+    const source = section(html, 'function notifyInstallSuccess()', 'async function installApp()');
+    let toastCount = 0;
+    const context = {
+        installSuccessNotified: false,
+        showToast() { toastCount += 1; },
+        t: () => 'installed',
+        document: { getElementById: () => null },
+        window: {
+            matchMedia: () => ({ matches: false }),
+            navigator: { standalone: false }
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(`${source}; this.notify = notifyInstallSuccess;`, context);
+    context.notify();
+    context.notify();
+    assert.equal(toastCount, 1);
+    assert.equal((html.match(/notifyInstallSuccess\(\);/g) || []).length, 2);
+}
+
 function testPwaUpdateConsent() {
     const source = section(
         html,
@@ -482,9 +537,12 @@ async function main() {
     testWeaponsAndTotals();
     testRerollProvenance();
     testAccessibilityAndMotion();
+    testTitleSparkAnimation();
     testNoPostRollCooldown();
     testMultiDiceCollapse();
     testHapticPreference();
+    testHapticToggleReducedMotion();
+    testInstallSuccessNotification();
     testPwaUpdateConsent();
     await testServiceWorker();
     console.log('Golden Dice regression suite: all tests passed');

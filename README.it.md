@@ -10,7 +10,7 @@
 ![Tecnologia](https://img.shields.io/badge/HTML5-%23E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-%231572B6?logo=css3&logoColor=white)
 ![JS](https://img.shields.io/badge/JavaScript-vanilla-yellow?logo=javascript&logoColor=black)
-![Nessuna dipendenza](https://img.shields.io/badge/zero%20dipendenze-%F0%9F%94%A7-blue)
+![Nessuna dipendenza di build](https://img.shields.io/badge/no%20build%20dependencies-%F0%9F%94%A7-blue)
 
 ---
 
@@ -29,7 +29,7 @@
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
 - **📲 Installabile come app (PWA)**: icona in Home, utilizzo offline e avviso quando è disponibile un aggiornamento
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati
-- **🔌 Zero dipendenze**: nessun framework, nessun CDN, nessun `npm install`. Funziona anche aprendo il file con un doppio click.
+- **🔌 Nessuna dipendenza di build**: nessun framework, nessun bundler, nessun `npm install`. Funziona anche aprendo il file con un doppio click; i Google Fonts sono opzionali.
 - **🌍 Switch lingua**: inglese (predefinito) e italiano — selezionabili dal pannello ⚙️ Impostazioni. La scelta viene ricordata in `localStorage`.
 
 ---
@@ -69,7 +69,7 @@ python3 -m http.server 8000
 | Build | ❌ Non necessario |
 | Asset | SVG inline, emoji, Google Fonts opzionali con fallback locali |
 
-**Nessuna dipendenza, nessun bundler, nessun `node_modules`.** Tutta la logica dell’app sta in un singolo file HTML.
+**Nessun framework, bundler o dipendenza di build.** L’app resta utilizzabile offline grazie ai fallback locali dei font; i Google Fonts migliorano solo la tipografia quando la rete è disponibile. Tutta la logica dell’app sta in un singolo file HTML.
 
 Esegui la suite di regressione con:
 

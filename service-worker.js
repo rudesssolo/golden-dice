@@ -1,4 +1,4 @@
-const CACHE_NAME = 'golden-dice-v6';
+const CACHE_NAME = 'golden-dice-v7';
 const APP_PAGE = './golden-dice.html';
 const APP_SHELL = [
   './',
