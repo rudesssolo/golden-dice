@@ -35,7 +35,7 @@ Eseguire con: `LD_LIBRARY_PATH=<scratchpad>/libs/extracted/usr/lib/x86_64-linux-
 
 ## Flussi da guidare
 
-- Tiro singolo: `page.click('.dice-btn.d6')` — shuffle ~840ms (14 tick × 60ms), poi lock 2s (`LOCK_MS`).
+- Tiro singolo: `page.click('.dice-btn.d6')` — shuffle ~840ms (14 tick × 60ms), poi il testo si ferma: nessun cooldown (il lock `LOCK_MS` è stato rimosso; `isRolling` si rilascia all'esito).
 - Incantesimi: `.dice-btn.magia` poi `#overlayMagia .preset-card:nth-child(N)` (1=Fire Bolt, 8=Fireball 8d6).
 - Armi: `.dice-btn.armi` poi `#overlayArmi .preset-card:has([data-i18n="weaponLongsword"])` (usare :has, NON nth-of-type: ci sono label di sezione tra le grid).
 - Vantaggio: `.quick-btn.advantage` — reveal a ~1.1s, collasso a ~1.6s.
@@ -49,4 +49,4 @@ Eseguire con: `LD_LIBRARY_PATH=<scratchpad>/libs/extracted/usr/lib/x86_64-linux-
 - Cleanup: dopo un tiro con effetto, un tiro liscio deve tornare a goldGrad + numero `rgb(61, 40, 16)`.
 - Glint: `getComputedStyle(display, '::after').animationName === 'glintFlash'` su `.result`.
 - Raccogliere `page.on('pageerror')` e console error: devono essere zero.
-- Rispettare i lock tra i tiri: attendere ≥2.1s (singolo) / ≥2.7s (multi) prima del tiro successivo.
+- Nessun cooldown tra i tiri: attendere solo il termine dell'animazione (~0.9s singolo, ~1.9s multi) prima del tiro successivo — il guard `isRolling` blocca comunque le sovrapposizioni.

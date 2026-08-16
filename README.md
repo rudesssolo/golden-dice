@@ -29,7 +29,7 @@
 - **📱 Mobile-first**: no text selection, tap-optimized, no accidental zoom
 - **📲 Installable app (PWA)**: Home Screen icon, offline use and a prompt whenever an update is available
 - **💥 Haptic feedback** (vibration) on supported devices
-- **🔌 No build dependencies**: no frameworks, no bundler, no `npm install`. Works by just double-clicking the file; Google Fonts are optional.
+- **🔌 No build dependencies**: no frameworks, no bundler, no `npm install`, no CDN. Fonts are bundled locally, so it works fully offline by just double-clicking the file.
 - **🌍 Language switch**: English (default) and Italian — switchable from the ⚙️ Settings panel. Choice is persisted in `localStorage`.
 
 ---

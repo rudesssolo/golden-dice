@@ -29,7 +29,7 @@
 - **📱 Mobile-first**: nessuna selezione testo, tap-ottimizzato, niente zoom accidentale
 - **📲 Installabile come app (PWA)**: icona in Home, utilizzo offline e avviso quando è disponibile un aggiornamento
 - **💥 Feedback aptico** (vibrazione) su dispositivi supportati
-- **🔌 Nessuna dipendenza di build**: nessun framework, nessun bundler, nessun `npm install`. Funziona anche aprendo il file con un doppio click; i Google Fonts sono opzionali.
+- **🔌 Nessuna dipendenza di build**: nessun framework, nessun bundler, nessun `npm install`, nessun CDN. I font sono inclusi localmente, quindi funziona completamente offline anche aprendo il file con un doppio click.
 - **🌍 Switch lingua**: inglese (predefinito) e italiano — selezionabili dal pannello ⚙️ Impostazioni. La scelta viene ricordata in `localStorage`.
 
 ---

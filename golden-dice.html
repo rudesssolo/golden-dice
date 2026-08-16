@@ -13,10 +13,26 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>🎲 Golden Dice</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font self-hosted (nessun CDN): i woff2 latin vivono in ./fonts e sono
+         nella cache del service worker, così la tipografia funziona anche
+         offline dopo la prima visita. -->
     <style>
+        /* Font self-hosted (woff2, subset latin): MedievalSharp per il titolo,
+           Cinzel (600/700, file variabile) come fallback stilistico. */
+        @font-face {
+            font-family: 'MedievalSharp';
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+            src: url('./fonts/medievalsharp-latin.woff2') format('woff2');
+        }
+        @font-face {
+            font-family: 'Cinzel';
+            font-style: normal;
+            font-weight: 600 700;
+            font-display: swap;
+            src: url('./fonts/cinzel-latin.woff2') format('woff2');
+        }
         :root {
             --bg: #120720;
             --surface: #2d1b4e;
@@ -55,7 +71,7 @@
         }
         header { text-align: center; padding: 24px 16px 8px; }
         /* Titolo "Golden Dice" in stile DnD medievale, "massiccio" e luccicante.
-           - Font: MedievalSharp (Google Fonts) con fallback Cinzel + Georgia/serif
+           - Font: MedievalSharp (self-hosted, ./fonts) con fallback Cinzel + Georgia/serif
            - Sintetizzazione bold (font-weight: 600 + -webkit-text-stroke) per
              simulare un tratto più spesso (MedievalSharp ha un solo peso)
            - Oro brillante, senza stop scuri: le lettere non sono mai più
@@ -1683,6 +1699,8 @@
                 spells: "Spells",
                 weapons: "Weapons",
                 diceQuantity: "Dice Quantity",
+                decreaseModifier: "Decrease modifier",
+                increaseModifier: "Increase modifier",
                 settings: "⚙️ Settings",
                 closeDialog: "Close dialog",
                 characterLevel: "Character level",
@@ -1740,6 +1758,8 @@
                 favTabSpells: "Spells",
                 favTabWeapons: "Weapons",
                 favEmpty: "No favorites yet. Tap ☆ on a spell or weapon card to add it.",
+                favEmptySpells: "No favorite spells yet. Tap ☆ on a spell card to add it.",
+                favEmptyWeapons: "No favorite weapons yet. Tap ☆ on a weapon card to add it.",
                 favAdded: "⭐ Added to favorites",
                 favRemoved: "Removed from favorites",
                 favClear: "🗑️ Clear favorites",
@@ -1801,7 +1821,7 @@
                 damageBludgeoning: "bludgeoning",
                 damageSlashing: "slashing",
                 rolling: "🎲 Rolling…",
-                rollingMulti: "🎲 {0}D{1} rolling…",
+                rollingMulti: "🎲 {0}d{1} rolling…",
                 rollingMode: "🎲 {0}…",
                 crit20: "🎉 CRITICAL! Natural 20!",
                 fumble1: "💀 Critical Failure!",
@@ -1823,6 +1843,8 @@
                 spells: "Magia",
                 weapons: "Armi",
                 diceQuantity: "Quantità Dadi",
+                decreaseModifier: "Diminuisci modificatore",
+                increaseModifier: "Aumenta modificatore",
                 settings: "⚙️ Impostazioni",
                 closeDialog: "Chiudi finestra",
                 characterLevel: "Livello personaggio",
@@ -1880,6 +1902,8 @@
                 favTabSpells: "Incantesimi",
                 favTabWeapons: "Armi",
                 favEmpty: "Nessun preferito. Tocca ☆ su una card di incantesimo o arma per aggiungerlo.",
+                favEmptySpells: "Nessun incantesimo nei preferiti. Tocca ☆ su una card incantesimo per aggiungerlo.",
+                favEmptyWeapons: "Nessun'arma nei preferiti. Tocca ☆ su una card arma per aggiungerla.",
                 favAdded: "⭐ Aggiunto ai preferiti",
                 favRemoved: "Rimosso dai preferiti",
                 favClear: "🗑️ Svuota preferiti",
@@ -1941,7 +1965,7 @@
                 damageBludgeoning: "contundente",
                 damageSlashing: "tagliente",
                 rolling: "🎲 In corso…",
-                rollingMulti: "🎲 {0}D{1} in corso…",
+                rollingMulti: "🎲 {0}d{1} in corso…",
                 rollingMode: "🎲 {0}…",
                 crit20: "🎉 CRITICO! 20 Naturale!",
                 fumble1: "💀 Fallimento Critico!",
@@ -2283,10 +2307,12 @@
                 cards.forEach(function(card) {
                     const nameEl = card.querySelector('.p-name');
                     const key = nameEl && nameEl.getAttribute('data-i18n');
-                    // Legge sia la traduzione corrente sia il fallback inglese
-                    // (impostato come textContent iniziale in renderSpellPresets).
+                    // Fallback inglese VERO dal dizionario I18N.en (nomi spell_*
+                    // seedati da seedSpellI18n). NON usare nameEl.textContent:
+                    // applyI18n l'ha già sovrascritto nella lingua corrente,
+                    // quindi in IT una ricerca per nome inglese fallirebbe.
                     const localized = key ? t(key) : '';
-                    const enFallback = nameEl ? nameEl.textContent : '';
+                    const enFallback = key && I18N.en ? I18N.en[key] || '' : '';
                     const hay = norm(localized) + ' ' + norm(enFallback);
                     const visible = q === '' || hay.indexOf(q) !== -1;
                     card.style.display = visible ? '' : 'none';
@@ -2456,10 +2482,11 @@
                 cards.forEach(function(card) {
                     const nameEl = card.querySelector('.p-name');
                     const key = nameEl && nameEl.getAttribute('data-i18n');
-                    // Legge la traduzione corrente (applyI18n l'ha già applicata).
-                    // Fallback al contenuto del nodo (impostato a ${w.id} al render).
+                    // Fallback inglese VERO dal dizionario I18N.en (weapon_* sono
+                    // statici), NON dal textContent della card: è già localizzato
+                    // dalla lingua corrente (vedi setupSpellSearch).
                     const localized = key ? t(key) : '';
-                    const enFallback = nameEl ? nameEl.textContent : '';
+                    const enFallback = key && I18N.en ? I18N.en[key] || '' : '';
                     const hay = norm(localized) + ' ' + norm(enFallback);
                     const visible = q === '' || hay.indexOf(q) !== -1;
                     card.style.display = visible ? '' : 'none';
@@ -2576,7 +2603,19 @@
                 if (overlay && overlay.classList.contains('open')) {
                     renderFavoritesPanel();
                     if (restoreFavoriteFocus) {
-                        const nextControl = document.querySelector(
+                        // Se abbiamo AGGIUNTO un preferito, la card esiste ancora
+                        // nella lista (riordinata): riporta il focus sulla STESSA
+                        // voce, non sul primo elemento alfabetico. Se abbiamo
+                        // RIMOSSO la voce, cade sul primo controllo disponibile.
+                        let sameControl = null;
+                        if (wasAdded) {
+                            const nameSel = '#overlayFavoritesPanel .p-name[data-i18n="' +
+                                            (kind === 'spell' ? 'spell_' : 'weapon_') + id + '"]';
+                            const sameName = document.querySelector(nameSel);
+                            const sameCard = sameName && sameName.closest('.preset-card');
+                            sameControl = sameCard && sameCard.querySelector('.p-fav');
+                        }
+                        const nextControl = sameControl || document.querySelector(
                             '#overlayFavoritesPanel .p-fav, #overlayFavoritesPanel .preset-roll'
                         ) || document.querySelector('#favTabs .is-active');
                         if (nextControl) nextControl.focus();
@@ -2640,11 +2679,20 @@
                 return na.localeCompare(nb);
             });
             if (sortedIds.length === 0) {
-                // Vuoto globale solo se ENTRAMBI i set sono vuoti.
-                if (favorites.spells.size === 0 && favorites.weapons.size === 0) {
-                    if (empty) empty.style.display = '';
-                } else {
-                    if (empty) empty.style.display = 'none';
+                // Sempre uno stato vuoto: messaggio globale se ENTRAMBI i set
+                // sono vuoti, altrimenti messaggio specifico della tab attiva.
+                // Prima solo il caso globale mostrava empty → tab vuota ma
+                // l'altra piena ⇒ pannello completamente cieco (bug).
+                if (empty) {
+                    const bothEmpty = favorites.spells.size === 0 && favorites.weapons.size === 0;
+                    const emptyKey = bothEmpty ? 'favEmpty'
+                                     : isSpells  ? 'favEmptySpells'
+                                     :             'favEmptyWeapons';
+                    // Aggiorna anche data-i18n: al prossimo applyI18n() (cambio
+                    // lingua) il testo resta coerente, come fa clearHistory().
+                    empty.style.display = '';
+                    empty.textContent = t(emptyKey);
+                    empty.setAttribute('data-i18n', emptyKey);
                 }
                 return;
             }
@@ -3315,7 +3363,12 @@
                 color: '#8a3a8a', edge: '#2a0a2a', glows: [0.6, 0.3],
                 stops: ['#f4d8f4', '#c08ac0', '#6a2a6a', '#1a061a'],           // metallo necrotico
                 anim: 'critGlow 0.6s ease-in-out infinite alternate',
-                particles: { symbols: ['💀','☠️','🖤','✨'], count: 12, dist: [50, 90], spread: 'full' }
+                particles: { symbols: ['💀','☠️','🖤','✨'], count: 12, dist: [50, 90], spread: 'full' },
+                // fx obbligatorio: senza c1/c2/c3/smoke la sequenza generica
+                // fiamme/fumo di startEffectSequence() produce var(--flame-c*)
+                // non definite → elementi invisibili (vale anche per i preset
+                // Blight/Chill Touch che passano da qui).
+                fx: { c1: '#f0d0f0', c2: '#b060b0', c3: '#5a1a5a', smoke: 'rgba(138,58,138,0.45)' }
             },
             // psychic (psichico) — magenta/rosa brillante, più caldo di force
             // e con simboli legati a mente e pensiero. Animazione reuse critGlow
@@ -3325,7 +3378,8 @@
                 color: '#ff3aa0', edge: '#7a105a', glows: [0.7, 0.4],
                 stops: ['#ffe4f4', '#ff8acb', '#d6268a', '#4a0a32'],           // metallo psichico
                 anim: 'critGlow 0.6s ease-in-out infinite alternate',
-                particles: { symbols: ['🧠','💭','💜','✨'], count: 12, dist: [55, 90], spread: 'full' }
+                particles: { symbols: ['🧠','💭','💜','✨'], count: 12, dist: [55, 90], spread: 'full' },
+                fx: { c1: '#ffd8f0', c2: '#ff70c0', c3: '#a01060', smoke: 'rgba(255,58,160,0.4)' }
             },
             // radiant (radioso) — oro solare brillante, affine a `guiding` ma
             // ancora più caldo e "luminoso". Riusa la palette per coerenza
@@ -3334,7 +3388,8 @@
                 color: '#ffd040', edge: '#8a6010', glows: [0.8, 0.45],
                 stops: ['#fffbe0', '#ffe890', '#ffba30', '#6a4810'],           // metallo solare
                 anim: 'critGlow 0.6s ease-in-out infinite alternate',
-                particles: { symbols: ['☀️','✨','🌟','💛'], count: 14, dist: [60, 100], spread: 'full' }
+                particles: { symbols: ['☀️','✨','🌟','💛'], count: 14, dist: [60, 100], spread: 'full' },
+                fx: { c1: '#fff8d8', c2: '#ffd040', c3: '#d89000', smoke: 'rgba(255,200,60,0.4)' }
             }
         };
 
@@ -3567,19 +3622,26 @@
             return Math.floor(Math.random() * sides) + 1;
         }
 
-        // Pattern di vibrazione per il "trotto" durante lo shuffle. Scelto corto
+        // Pattern di vibrazione per il "trotto" durante lo shuffle. Corto
         // (10ms on, 50ms off) per essere percepibile ma non fastidioso: simula
         // il rumore ritmico del dado che "corre" prima di fermarsi. L'ultimo
-        // impulso è 20ms per segnalare la "frenata". 14 cicli da 60ms = 840ms,
-        // esattamente la durata dello shuffle di rollDice (qty=1 e multi-dado,
-        // ROLL_TICKS × ROLL_TICK_MS = 14 × 60). Per vantaggio/svantaggio lo
-        // shuffle dura 720ms (ADV_ROLL_TICKS × ROLL_TICK_MS = 12 × 60): il
-        // pattern termina 120ms dopo, comunque prima del REVEAL_DELAY_MS
-        // (400ms) che svela il vincitore. Se il tiro termina in crit/fumble,
-        // vibrateCrit() lo sovrascrive con il pattern marcato. Specifica
-        // W3C: la vibrazione è no-op silenziosamente su desktop e iOS Safari
-        // (navigator.vibrate assente); vedi vibrateRoll().
-        const ROLL_VIBRATE_PATTERN = [10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 20];
+        // impulso è 20ms per segnalare la "frenata". La lunghezza segue i tick
+        // di shuffle del tiro chiamante (ROLL_TICKS=14 → 840ms per dadi singoli,
+        // multi-dado e formule; ADV_ROLL_TICKS=12 → 720ms per vantaggio/
+        // svantaggio), così la vibrazione termina sempre con lo shuffle, senza
+        // i 120ms residui del vecchio pattern unico. Se il tiro termina in
+        // crit/fumble, vibrateCrit() lo sovrascrive con il pattern marcato.
+        // Specifica W3C: la vibrazione è no-op silenziosamente su desktop e
+        // iOS Safari (navigator.vibrate assente); vedi vibrateRoll().
+        function buildRollVibratePattern(ticks) {
+            const pattern = [];
+            for (let i = 0; i < ticks; i++) {
+                pattern.push(10);
+                if (i < ticks - 1) pattern.push(50); // 60ms per ciclo, come ROLL_TICK_MS
+            }
+            pattern.push(20);
+            return pattern;
+        }
 
         // Limite del modificatore: range [-99, +99] simmetrico (i modificatori
         // negativi sono comuni in D&D). Il clamp è applicato sia in input
@@ -3669,7 +3731,7 @@
                         if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
                         if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20')); vibrateCrit(true); }
                         if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1')); vibrateCrit(false); }
-                        let lbl = 'D' + sides;
+                        let lbl = 'd' + sides;
                         if (mod > 0) lbl += ' +' + mod;
                         if (mod < 0) lbl += ' ' + mod;
                         if (mod !== 0) lbl += ' = ' + total;
@@ -3743,14 +3805,19 @@
                             if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
 
                             const rollsStr = results.join(',');
-                            let lbl = `${qty}D${sides}: [${rollsStr}]`;
+                            let lbl = `${qty}d${sides}: [${rollsStr}]`;
                             if (mod > 0) lbl += ` +${mod} = ${total}`;
                             else if (mod < 0) lbl += ` ${mod} = ${total}`;
                             else lbl += ` = ${sum}`;
                             label.textContent = lbl;
 
-                            spawnParticles(sides, Math.round(sum / qty), display);
-                            addHistory(-sides, sum, mod, total, `${qty}D${sides}: [${rollsStr}]`);
+                            // Totale rimappato su 1..sides in proporzione al
+                            // massimale (sum/(qty*sides)): il numero di ✨ riflette
+                            // la bontà del tiro reale. Prima passavamo la MEDIA, e
+                            // il caso speciale nat20/1 poteva scattare (o mancare)
+                            // in modo scorretto rispetto al tiro con dado unico.
+                            spawnParticles(sides, Math.max(1, Math.min(sides, Math.round(sum / (qty * sides) * sides))), display);
+                            addHistory(-sides, sum, mod, total, `${qty}d${sides}: [${rollsStr}]`);
                             // Fix: settare lastRoll anche nel ramo multi-dado. Senza
                             // questo, dopo un preset multi-dado (Palla di Fuoco,
                             // Onda Tonante, ...) il click sul display ripeterebbe
@@ -3768,7 +3835,7 @@
 
         function formatDiceTerms(terms) {
             return terms
-                .map(function(term) { return term.qty + 'D' + term.sides; })
+                .map(function(term) { return term.qty + 'd' + term.sides; })
                 .join(' + ');
         }
 
@@ -3810,7 +3877,7 @@
                     const die = document.createElement('div');
                     die.className = 'dice-multi-die rolling';
                     die.innerHTML = dieSVG(term.sides) + '<span class="multi-num">?</span>';
-                    die.setAttribute('aria-label', term.qty + 'D' + term.sides);
+                    die.setAttribute('aria-label', term.qty + 'd' + term.sides);
                     container.appendChild(die);
                     visualUnits.push({
                         el: die,
@@ -3867,8 +3934,8 @@
                 }
 
                 const details = normalized.map(function(term, index) {
-                    if (compact) return term.qty + 'D' + term.sides + '=' + subtotals[index];
-                    return term.qty + 'D' + term.sides + ': [' + groupedResults[index].join(',') + ']';
+                    if (compact) return term.qty + 'd' + term.sides + '=' + subtotals[index];
+                    return term.qty + 'd' + term.sides + ': [' + groupedResults[index].join(',') + ']';
                 }).join(' + ');
 
                 setTimeout(function() {
@@ -3895,7 +3962,13 @@
                             else if (mod < 0) resultLabel += ' ' + mod;
                             resultLabel += ' = ' + total;
                             label.textContent = resultLabel;
-                            spawnParticles(normalized[0].sides, Math.round(sum / totalDice), display);
+                            // Rimappatura proporzionale al massimale (come nel
+                            // multi-dado di rollDice), non la media dei valori.
+                            const maxSum = normalized.reduce(function(acc, term) {
+                                return acc + term.qty * term.sides;
+                            }, 0);
+                            const refSides = normalized[0].sides;
+                            spawnParticles(refSides, Math.max(1, Math.min(refSides, Math.round(sum / maxSum * refSides))), display);
                             addHistory(-normalized[0].sides, sum, mod, total, details);
                             lastRoll = {
                                 kind: 'formula',
@@ -3926,7 +3999,9 @@
             if (isRolling) return;
             isRolling = true;
             clearFxContainer();
-            vibrateRoll();
+            // Shuffle più breve (12 tick @60ms): pattern di vibrazione del
+            // trotto proporzionale, non quello da 14 tick dei tiri normali.
+            vibrateRoll(ADV_ROLL_TICKS);
             const isAdvantage = mode === 'advantage';
             const mod = getModifier();
             const r1 = randomDie(20);
@@ -4015,7 +4090,7 @@
             item.className = 'history-item';
             let text;
             if (sides < 0) { text = (extra || '') + ' → ' + roll; }
-            else { text = 'D' + sides + ': ' + roll; }
+            else { text = 'd' + sides + ': ' + roll; }
             if (mod > 0) text += '+' + mod;
             if (mod < 0) text += mod;
             if (mod !== 0) text += '=' + total;
@@ -4094,13 +4169,13 @@
         // navigator.vibrate(0) preventivo cancella qualsiasi vibrazione in
         // corso (es. crit precedente ancora in coda) per garantire un pattern
         // pulito ad ogni nuovo roll.
-        function vibrateRoll() {
+        function vibrateRoll(ticks) {
             if (!hapticEnabled) return;
             if (!navigator.vibrate) return;
             if (prefersReducedMotion()) return;
             if (document.hidden) return;
             navigator.vibrate(0);
-            navigator.vibrate(ROLL_VIBRATE_PATTERN);
+            navigator.vibrate(buildRollVibratePattern(ticks || ROLL_TICKS));
         }
 
         function spawnFxFlame(container, dx) {

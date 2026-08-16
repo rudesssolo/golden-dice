@@ -323,6 +323,80 @@ function testMultiDiceCollapse() {
     assert.equal(timers.length, 1);
 }
 
+function testReviewFixes() {
+    // M1 — FX palette: gli effetti che passano per la sequenza generica
+    // fiamme/fumo DEVONO definire fx, altrimenti var(--flame-c*) è undefined
+    // e gli elementi .fx-flame/.fx-smoke risultano invisibili.
+    const effectsSource = section(html, 'const EFFECTS = {', 'function hexToRgba');
+    const effectsContext = {};
+    vm.createContext(effectsContext);
+    vm.runInContext(`${effectsSource}; this.effects = EFFECTS;`, effectsContext);
+    const genericEffects = ['fire', 'acid', 'force', 'poison', 'necrotic', 'psychic', 'radiant', 'fireball'];
+    for (const name of genericEffects) {
+        const fx = effectsContext.effects[name].fx;
+        assert.ok(fx && fx.c1 && fx.c2 && fx.c3 && fx.smoke, `missing fx palette: ${name}`);
+    }
+
+    // M1 (regression): i tre effetti precedentemente scoperti.
+    for (const name of ['necrotic', 'psychic', 'radiant']) {
+        assert.deepEqual(Object.keys(effectsContext.effects[name].fx).sort(), ['c1', 'c2', 'c3', 'smoke']);
+    }
+
+    // D1 — nessun CDN: niente Google Fonts; i font sono self-hosted e in cache SW.
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+    assert.match(html, /url\('\.\/fonts\/medievalsharp-latin\.woff2'\)/);
+    assert.match(serviceWorkerSource, /\.\/fonts\/medievalsharp-latin\.woff2/);
+    assert.match(serviceWorkerSource, /\.\/fonts\/cinzel-latin\.woff2/);
+
+    // M2 — le ricerche usano il dizionario EN per il fallback (occorsenze: 2).
+    assert.equal(
+        (html.match(/const enFallback = key && I18N\.en \? I18N\.en\[key\] \|\| '' : '';/g) || []).length,
+        2
+    );
+
+    // M3 — pannello Preferiti: messaggio vuoto specifico per tab, sia EN che IT.
+    assert.match(html, /favEmptySpells/);
+    assert.match(html, /favEmptyWeapons/);
+    assert.match(html, /empty\.setAttribute\('data-i18n', emptyKey\)/);
+
+    // B3 — aria-label dei bottoni ± localizzabile.
+    assert.match(html, /data-i18n-aria-label="decreaseModifier"/);
+    assert.match(html, /data-i18n-aria-label="increaseModifier"/);
+    assert.match(html, /decreaseModifier: "Decrease modifier"/);
+    assert.match(html, /decreaseModifier: "Diminuisci modificatore"/);
+
+    // B4 — un solo punto che mostra il toast installSuccess (evento appinstalled).
+    assert.equal((html.match(/showToast\(t\('installSuccess'\)\)/g) || []).length, 1);
+
+    // B5 — dopo l'aggiunta di un preferito si riporta il focus sulla stessa voce.
+    assert.match(html, /#overlayFavoritesPanel \.p-name\[data-i18n="/);
+
+    // B6/B-init — pattern vibrazione proporzionale ai tick, non costante unica.
+    assert.doesNotMatch(html, /ROLL_VIBRATE_PATTERN/);
+    assert.match(html, /function vibrateRoll\(ticks\)/);
+    assert.match(html, /vibrateRoll\(ADV_ROLL_TICKS\)/);
+    const patternSource = section(html, 'function buildRollVibratePattern(', '// Limite del modificatore');
+    const patternContext = {};
+    vm.createContext(patternContext);
+    vm.runInContext(`${patternSource}; this.build = buildRollVibratePattern;`, patternContext);
+    const p14 = patternContext.build(14);
+    const p12 = patternContext.build(12);
+    assert.equal(p14.length, 14 * 2);
+    assert.equal(p12.length, 12 * 2);
+    assert.equal(p12.reduce((a, b) => a + b, 0), 690); // < 720ms dello shuffle ADV
+    assert.equal(p14[p14.length - 1], 20);
+
+    // B1 — notazione dado unificata su `d` minuscola.
+    assert.doesNotMatch(html, /qty \+ 'D' \+ term\.sides/);
+    assert.doesNotMatch(html, /'D' \+ sides/);
+    assert.doesNotMatch(html, /\{0\}D\{1\}/);
+    assert.doesNotMatch(html, /\$\{qty\}D\$\{sides\}/);
+
+    // B2 — particelle proporzionali al massimale, non alla media.
+    assert.match(html, /Math\.min\(sides, Math\.round\(sum \/ \(qty \* sides\) \* sides\)\)/);
+    assert.match(html, /Math\.min\(refSides, Math\.round\(sum \/ maxSum \* refSides\)\)/);
+}
+
 function testHapticPreference() {
     const source = section(html, 'function vibrateCrit(', '// vibrateRoll()');
     const calls = [];
@@ -540,6 +614,7 @@ async function main() {
     testTitleSparkAnimation();
     testNoPostRollCooldown();
     testMultiDiceCollapse();
+    testReviewFixes();
     testHapticPreference();
     testHapticToggleReducedMotion();
     testInstallSuccessNotification();
