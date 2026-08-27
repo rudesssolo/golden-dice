@@ -1699,8 +1699,6 @@
                 spells: "Spells",
                 weapons: "Weapons",
                 diceQuantity: "Dice Quantity",
-                decreaseModifier: "Decrease modifier",
-                increaseModifier: "Increase modifier",
                 settings: "⚙️ Settings",
                 closeDialog: "Close dialog",
                 characterLevel: "Character level",
@@ -1714,21 +1712,6 @@
                 clear: "🗑️ Clear",
                 noRolls: "No rolls yet",
                 historyCleared: "🗑️ History cleared",
-                spellFireBolt: "Fire Bolt",
-                spellRayOfFrost: "Ray of Frost",
-                spellAcidSplash: "Acid Splash",
-                spellEldritchBlast: "Eldritch Blast",
-                spellMagicMissile: "Magic Missile",
-                spellCureWounds: "Cure Wounds",
-                spellBurningHands: "Burning Hands",
-                spellGuidingBolt: "Guiding Bolt",
-                spellInflictWounds: "Inflict Wounds",
-                spellThunderwave: "Thunderwave",
-                spellShatter: "Shatter",
-                spellSpiritualWeapon: "Spiritual Weapon",
-                spellFireball: "Fireball",
-                spellLightningBolt: "Lightning Bolt",
-                spellConeOfCold: "Cone of Cold",
                 sectionCantrips: "Cantrips",
                 sectionLevel1: "1st Level",
                 sectionLevel2: "2nd Level",
@@ -1843,8 +1826,6 @@
                 spells: "Magia",
                 weapons: "Armi",
                 diceQuantity: "Quantità Dadi",
-                decreaseModifier: "Diminuisci modificatore",
-                increaseModifier: "Aumenta modificatore",
                 settings: "⚙️ Impostazioni",
                 closeDialog: "Chiudi finestra",
                 characterLevel: "Livello personaggio",
@@ -1858,21 +1839,6 @@
                 clear: "🗑️ Svuota",
                 noRolls: "Nessun tiro ancora",
                 historyCleared: "🗑️ Cronologia svuotata",
-                spellFireBolt: "Dardo di Fuoco",
-                spellRayOfFrost: "Raggio di Gelo",
-                spellAcidSplash: "Fiotto Acido",
-                spellEldritchBlast: "Deflagrazione Occulta",
-                spellMagicMissile: "Dardo Incantato",
-                spellCureWounds: "Cura Ferite",
-                spellBurningHands: "Mani Brucianti",
-                spellGuidingBolt: "Dardo Tracciante",
-                spellInflictWounds: "Infliggi Ferite",
-                spellThunderwave: "Onda Tonante",
-                spellShatter: "Frantumare",
-                spellSpiritualWeapon: "Arma Spirituale",
-                spellFireball: "Palla di Fuoco",
-                spellLightningBolt: "Fulmine",
-                spellConeOfCold: "Cono di Gelo",
                 sectionCantrips: "Trucchetti",
                 sectionLevel1: "1° Livello",
                 sectionLevel2: "2° Livello",
@@ -2232,6 +2198,69 @@
             }
         }
 
+        // Costruisce una .preset-card via DOM API (niente innerHTML): ogni
+        // testo dinamico passa da textContent/attributi, quindi nessun dato
+        // finisce in un contesto HTML. Struttura: stella preferiti (.p-fav) +
+        // bottone di roll (.preset-roll) con icona/nome/formula (+ tipo danno
+        // per le armi) + eventuale bottone "2 mani" (.versatile-roll).
+        // La stella parte neutra (☆, aria-pressed=false): updateFavoriteUI()
+        // la sincronizza dopo l'inserimento nel DOM.
+        function buildPresetCard(config) {
+            const card = document.createElement('div');
+            card.className = 'preset-card';
+
+            const favButton = document.createElement('button');
+            favButton.type = 'button';
+            favButton.className = 'p-fav';
+            favButton.setAttribute('aria-pressed', 'false');
+            favButton.textContent = '☆';
+            card.appendChild(favButton);
+
+            const rollButton = document.createElement('button');
+            rollButton.type = 'button';
+            rollButton.className = 'preset-roll';
+
+            const icon = document.createElement('span');
+            icon.className = config.iconClass;
+            icon.textContent = config.icon;
+            rollButton.appendChild(icon);
+
+            const name = document.createElement('span');
+            name.className = 'p-name';
+            name.setAttribute('data-i18n', config.nameKey);
+            name.textContent = config.nameText;
+            rollButton.appendChild(name);
+
+            const formula = document.createElement('span');
+            formula.className = 'p-formula';
+            if (config.spellFormulaId) {
+                formula.setAttribute('data-spell-formula', config.spellFormulaId);
+            }
+            formula.textContent = config.formula;
+            rollButton.appendChild(formula);
+
+            if (config.damageKey) {
+                const damage = document.createElement('span');
+                damage.className = 'p-damage';
+                damage.setAttribute('data-i18n', config.damageKey);
+                rollButton.appendChild(damage);
+            }
+
+            rollButton.addEventListener('click', config.onRoll);
+            card.appendChild(rollButton);
+
+            if (config.versatile) {
+                const versatileButton = document.createElement('button');
+                versatileButton.type = 'button';
+                versatileButton.className = 'versatile-roll';
+                versatileButton.setAttribute('data-versatile-weapon', config.versatile.weaponId);
+                versatileButton.textContent = config.versatile.label;
+                versatileButton.addEventListener('click', config.versatile.onRoll);
+                card.appendChild(versatileButton);
+            }
+            return card;
+        }
+
         // Genera dinamicamente le sezioni "Trucchetti".."9° Livello" e le
         // relative .preset-card dentro #overlayMagiaPanel, leggendo da SPELLS.
         // Sostituisce le 15 card scritte a mano in HTML con una pipeline
@@ -2259,22 +2288,49 @@
                 const grid = document.createElement('div');
                 grid.className = 'preset-grid';
                 for (const s of list) {
-                    const card = document.createElement('div');
-                    card.className = 'preset-card';
-                    card.innerHTML =
-                        `<button class="p-fav" type="button" aria-pressed="false">☆</button>` +
-                        `<button class="preset-roll" type="button">` +
-                            `<span class="p-icon">${s.icon}</span>` +
-                            `<span class="p-name" data-i18n="spell_${s.id}">${s.name.en}</span>` +
-                            `<span class="p-formula" data-spell-formula="${s.id}">${formatSpellFormula(s)}</span>` +
-                        `</button>`;
-                    card.querySelector('.preset-roll').addEventListener('click', function() {
-                        rollSpellPreset(s.id);
-                    });
-                    grid.appendChild(card);
+                    grid.appendChild(buildPresetCard({
+                        iconClass: 'p-icon',
+                        icon: s.icon,
+                        nameKey: 'spell_' + s.id,
+                        nameText: s.name.en,
+                        spellFormulaId: s.id,
+                        formula: formatSpellFormula(s),
+                        onRoll: function() { rollSpellPreset(s.id); }
+                    }));
                 }
                 panel.appendChild(grid);
             }
+        }
+
+        // Normalizza una stringa di ricerca: lowercase + rimozione diacritici
+        // (NFD + strip combining marks). Così "fuoco" matcha anche "Fuoco"
+        // e "fùoco". Condivisa da ricerca incantesimi e armi.
+        function normalizeSearchText(value) {
+            return (value || '').toString().toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        // Filtra le .preset-card di un pannello per nome, confrontando la
+        // query normalizzata con il nome localizzato E il fallback inglese
+        // preso dal dizionario I18N.en: applyI18n ha già sovrascritto il
+        // textContent con la lingua corrente, quindi textContent non basta
+        // (in IT una ricerca per nome inglese fallirebbe). Restituisce il
+        // numero di card visibili. La logica di hide delle sezioni resta
+        // nei singoli pannelli: la gerarchia di Magia (sezione→grid) è
+        // diversa da quella di Armi (macro→sub→grid).
+        function filterPresetCardsByQuery(panel, query) {
+            let visibleCount = 0;
+            panel.querySelectorAll('.preset-card').forEach(function(card) {
+                const nameEl = card.querySelector('.p-name');
+                const key = nameEl && nameEl.getAttribute('data-i18n');
+                const localized = key ? t(key) : '';
+                const enFallback = key && I18N.en ? I18N.en[key] || '' : '';
+                const hay = normalizeSearchText(localized) + ' ' + normalizeSearchText(enFallback);
+                const visible = query === '' || hay.indexOf(query) !== -1;
+                card.style.display = visible ? '' : 'none';
+                if (visible) visibleCount++;
+            });
+            return visibleCount;
         }
 
         // Filtra le card in #overlayMagiaPanel per nome (lingua corrente).
@@ -2289,35 +2345,15 @@
             const panel = document.getElementById('overlayMagiaPanel');
             if (!input || !panel) return;
             const empty = document.getElementById('spellSearchEmpty');
-            // Normalizza: lowercase + rimozione diacritici (NFD + strip
-            // combining marks). Così "fuoco" matcha anche "Fuoco" e "fùoco".
-            const norm = function(s) {
-                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-            };
             const apply = function() {
-                const q = norm(input.value.trim());
+                const q = normalizeSearchText(input.value.trim());
                 const labels = panel.querySelectorAll('.preset-section-label');
                 const grids  = panel.querySelectorAll('.preset-grid');
                 // Reset visibility prima del filtro
                 labels.forEach(function(el){ el.style.display = ''; });
                 grids.forEach(function(el){ el.style.display = ''; });
-                // Filtra le singole card
-                const cards = panel.querySelectorAll('.preset-card');
-                let visibleCount = 0;
-                cards.forEach(function(card) {
-                    const nameEl = card.querySelector('.p-name');
-                    const key = nameEl && nameEl.getAttribute('data-i18n');
-                    // Fallback inglese VERO dal dizionario I18N.en (nomi spell_*
-                    // seedati da seedSpellI18n). NON usare nameEl.textContent:
-                    // applyI18n l'ha già sovrascritto nella lingua corrente,
-                    // quindi in IT una ricerca per nome inglese fallirebbe.
-                    const localized = key ? t(key) : '';
-                    const enFallback = key && I18N.en ? I18N.en[key] || '' : '';
-                    const hay = norm(localized) + ' ' + norm(enFallback);
-                    const visible = q === '' || hay.indexOf(q) !== -1;
-                    card.style.display = visible ? '' : 'none';
-                    if (visible) visibleCount++;
-                });
+                // Filtra le singole card (helper condiviso con le armi)
+                const visibleCount = filterPresetCardsByQuery(panel, q);
                 // Nascondi le sezioni la cui grid è interamente nascosta.
                 // Label e grid sono appaiati in ordine di inserimento da
                 // renderSpellPresets(), quindi accoppiamo per indice.
@@ -2424,31 +2460,21 @@
                     const grid = document.createElement('div');
                     grid.className = 'preset-grid';
                     for (const w of list) {
-                        const card = document.createElement('div');
-                        card.className = 'preset-card';
-                        const iconClass = w.iconLg ? 'p-icon icon-lg' : 'p-icon';
                         const dmgKey = 'damage' + w.damage.charAt(0).toUpperCase() + w.damage.slice(1);
-                        card.innerHTML =
-                            `<button class="p-fav" type="button" aria-pressed="false">☆</button>` +
-                            `<button class="preset-roll" type="button">` +
-                                `<span class="${iconClass}">${w.icon}</span>` +
-                                `<span class="p-name" data-i18n="weapon_${w.id}">${w.id}</span>` +
-                                `<span class="p-formula">${formatWeaponFormula(w, false)}</span>` +
-                                `<span class="p-damage" data-i18n="${dmgKey}"></span>` +
-                            `</button>` +
-                            (w.versatileSides
-                                ? `<button class="versatile-roll" type="button" data-versatile-weapon="${w.id}">${t('twoHanded', formatWeaponFormula(w, true))}</button>`
-                                : '');
-                        card.querySelector('.preset-roll').addEventListener('click', function() {
-                            rollWeaponPreset(w.id, false);
-                        });
-                        const versatileButton = card.querySelector('.versatile-roll');
-                        if (versatileButton) {
-                            versatileButton.addEventListener('click', function() {
-                                rollWeaponPreset(w.id, true);
-                            });
-                        }
-                        grid.appendChild(card);
+                        grid.appendChild(buildPresetCard({
+                            iconClass: w.iconLg ? 'p-icon icon-lg' : 'p-icon',
+                            icon: w.icon,
+                            nameKey: 'weapon_' + w.id,
+                            nameText: w.id,
+                            formula: formatWeaponFormula(w, false),
+                            damageKey: dmgKey,
+                            versatile: w.versatileSides ? {
+                                weaponId: w.id,
+                                label: t('twoHanded', formatWeaponFormula(w, true)),
+                                onRoll: function() { rollWeaponPreset(w.id, true); }
+                            } : null,
+                            onRoll: function() { rollWeaponPreset(w.id, false); }
+                        }));
                     }
                     panel.appendChild(grid);
                 }
@@ -2464,34 +2490,15 @@
             const panel = document.getElementById('overlayArmiPanel');
             if (!input || !panel) return;
             const empty = document.getElementById('weaponSearchEmpty');
-            // Normalizza: lowercase + rimozione diacritici (NFD + strip
-            // combining marks). Stessa logica di setupSpellSearch.
-            const norm = function(s) {
-                return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-            };
             const apply = function() {
-                const q = norm(input.value.trim());
+                const q = normalizeSearchText(input.value.trim());
                 const labels = panel.querySelectorAll('.preset-section-label');
                 const grids  = panel.querySelectorAll('.preset-grid');
                 // Reset visibility prima del filtro
                 labels.forEach(function(el){ el.style.display = ''; });
                 grids.forEach(function(el){ el.style.display = ''; });
-                // Filtra le singole card per nome
-                const cards = panel.querySelectorAll('.preset-card');
-                let visibleCount = 0;
-                cards.forEach(function(card) {
-                    const nameEl = card.querySelector('.p-name');
-                    const key = nameEl && nameEl.getAttribute('data-i18n');
-                    // Fallback inglese VERO dal dizionario I18N.en (weapon_* sono
-                    // statici), NON dal textContent della card: è già localizzato
-                    // dalla lingua corrente (vedi setupSpellSearch).
-                    const localized = key ? t(key) : '';
-                    const enFallback = key && I18N.en ? I18N.en[key] || '' : '';
-                    const hay = norm(localized) + ' ' + norm(enFallback);
-                    const visible = q === '' || hay.indexOf(q) !== -1;
-                    card.style.display = visible ? '' : 'none';
-                    if (visible) visibleCount++;
-                });
+                // Filtra le singole card per nome (helper condiviso con la magia)
+                const visibleCount = filterPresetCardsByQuery(panel, q);
                 // Marca ogni grid come "nascosta" se tutte le sue card sono nascoste.
                 for (const grid of grids) {
                     const cs = grid.querySelectorAll('.preset-card');
@@ -2702,45 +2709,33 @@
             for (const id of sortedIds) {
                 const s = sourceList.find(function(x) { return x.id === id; });
                 if (!s) continue;
-                const card = document.createElement('div');
-                card.className = 'preset-card';
                 if (isSpells) {
-                    const formula = formatSpellFormula(s);
-                    card.innerHTML =
-                        `<button class="p-fav" type="button" aria-pressed="true">★</button>` +
-                        `<button class="preset-roll" type="button">` +
-                            `<span class="p-icon">${s.icon}</span>` +
-                            `<span class="p-name" data-i18n="${idPrefix}${s.id}">${currentLang === 'en' ? s.name.en : s.name.it}</span>` +
-                            `<span class="p-formula" data-spell-formula="${s.id}">${formula}</span>` +
-                        `</button>`;
-                    card.querySelector('.preset-roll').addEventListener('click', function() {
-                        rollSpellPreset(s.id);
-                    });
+                    grid.appendChild(buildPresetCard({
+                        iconClass: 'p-icon',
+                        icon: s.icon,
+                        nameKey: idPrefix + s.id,
+                        nameText: currentLang === 'en' ? s.name.en : s.name.it,
+                        spellFormulaId: s.id,
+                        formula: formatSpellFormula(s),
+                        onRoll: function() { rollSpellPreset(s.id); }
+                    }));
                 } else {
-                    const iconClass = s.iconLg ? 'p-icon icon-lg' : 'p-icon';
                     const dmgKey = 'damage' + s.damage.charAt(0).toUpperCase() + s.damage.slice(1);
-                    card.innerHTML =
-                        `<button class="p-fav" type="button" aria-pressed="true">★</button>` +
-                        `<button class="preset-roll" type="button">` +
-                            `<span class="${iconClass}">${s.icon}</span>` +
-                            `<span class="p-name" data-i18n="${idPrefix}${s.id}">${t(idPrefix + s.id)}</span>` +
-                            `<span class="p-formula">${formatWeaponFormula(s, false)}</span>` +
-                            `<span class="p-damage" data-i18n="${dmgKey}"></span>` +
-                        `</button>` +
-                        (s.versatileSides
-                            ? `<button class="versatile-roll" type="button" data-versatile-weapon="${s.id}">${t('twoHanded', formatWeaponFormula(s, true))}</button>`
-                            : '');
-                    card.querySelector('.preset-roll').addEventListener('click', function() {
-                        rollWeaponPreset(s.id, false);
-                    });
-                    const versatileButton = card.querySelector('.versatile-roll');
-                    if (versatileButton) {
-                        versatileButton.addEventListener('click', function() {
-                            rollWeaponPreset(s.id, true);
-                        });
-                    }
+                    grid.appendChild(buildPresetCard({
+                        iconClass: s.iconLg ? 'p-icon icon-lg' : 'p-icon',
+                        icon: s.icon,
+                        nameKey: idPrefix + s.id,
+                        nameText: t(idPrefix + s.id),
+                        formula: formatWeaponFormula(s, false),
+                        damageKey: dmgKey,
+                        versatile: s.versatileSides ? {
+                            weaponId: s.id,
+                            label: t('twoHanded', formatWeaponFormula(s, true)),
+                            onRoll: function() { rollWeaponPreset(s.id, true); }
+                        } : null,
+                        onRoll: function() { rollWeaponPreset(s.id, false); }
+                    }));
                 }
-                grid.appendChild(card);
             }
             panel.appendChild(grid);
             // Popola ☆/★ sulle nuove card.
@@ -3044,7 +3039,7 @@
             }
 
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-                          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                          (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
             alert(t(isIOS ? 'iosInstallInstructions' : 'browserInstallInstructions'));
         }
 
@@ -3185,7 +3180,16 @@
         const particlesContainer = document.getElementById('particles');
         const modifierInput = document.getElementById('modifier');
         let isRolling = false;
-        let currentQty = 1;
+        // Quantità dadi persistita come lingua/vibrazione/preferiti. Valido
+        // solo 1..12 (le opzioni dell'overlay Quantità), altrimenti default 1.
+        const QTY_STORAGE_KEY = 'golden-dice-qty';
+        let currentQty = (function() {
+            try {
+                const saved = parseInt(localStorage.getItem(QTY_STORAGE_KEY), 10);
+                if (saved >= 1 && saved <= 12) return saved;
+            } catch (e) { /* localStorage non disponibile */ }
+            return 1;
+        })();
         // Stato dell'ultimo tiro effettuato, usato per il "ripeti ultimo tiro"
         // attivato dal click sul #diceDisplay. null = nessun tiro precedente
         // (tipico solo all'apertura, prima del primo roll). Due forme possibili:
@@ -3675,6 +3679,7 @@
         }
         function setQty(n) {
             currentQty = n;
+            try { localStorage.setItem(QTY_STORAGE_KEY, String(n)); } catch (e) { /* ignore */ }
             document.getElementById('qtyBtn').textContent = '×' + n;
             closeModal('overlayQty');
         }
@@ -4140,11 +4145,11 @@
         }
 
         function showToast(msg) {
-            const t = document.createElement('div');
-            t.className = 'toast';
-            t.textContent = msg;
-            document.body.appendChild(t);
-            setTimeout(() => t.remove(), 2000);
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
         }
 
         function vibrateCrit(isSuccess) {
@@ -4575,16 +4580,11 @@
             // La card è stata scelta dentro una modale: chiudila anche nello
             // storico, così Back non trova una voce residua dell'overlay.
             closeActiveModal();
-            // Determina il modificatore
-            let finalMod = mod;
-            if (useGlobal) finalMod = getModifier();
-            // Lancia il tiro. Per useGlobal=true passiamo `undefined` invece di
-            // finalMod: in rollDice(), modOverride===undefined fa scattare
-            // modIsGlobal=true nel lastRoll, così la ripetizione (click sul
-            // display) riprende il mod *corrente* al momento del reroll
-            // (opzione A: cambiamo mod prima del click → la ripetizione lo
-            // riflette). Per useGlobal=false, mod è esplicito e congelato.
-            rollDice(sides, qty, useGlobal ? undefined : finalMod, effect || '');
+            // Per useGlobal=true passiamo `undefined`: rollDice rilegge
+            // getModifier() al momento del tiro e lastRoll registra
+            // modIsGlobal=true, così la ripetizione (click sul display)
+            // riprende il mod corrente. Per useGlobal=false è congelato.
+            rollDice(sides, qty, useGlobal ? undefined : mod, effect || '');
         }
         // Click fuori dall'overlay per chiudere
         document.addEventListener('click', function(e) {
@@ -4710,6 +4710,8 @@
         // Formatta l'input del modificatore al boot (es. "0" → "0", "-3" → "-3",
         // "5" → "+5") così la notazione è coerente fin da subito.
         updateModDisplay();
+        // Ripristina l'etichetta ×N della quantità persistita.
+        document.getElementById('qtyBtn').textContent = '×' + currentQty;
 
         // La voce iniziale dell'app non rappresenta alcuna modale. Questo
         // impedisce che uno stato di sessione ripristinato dal browser venga

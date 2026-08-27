@@ -165,7 +165,7 @@ function testAccessibilityAndMotion() {
     assert.match(html, /e\.key !== 'Tab'/);
     assert.doesNotMatch(html, /function makePresetCardsAccessible/);
     assert.doesNotMatch(html, /aria-label="Toggle favorite"/);
-    assert.match(html, /class="preset-roll"/);
+    assert.match(html, /className = 'preset-roll'/);
     assert.match(html, /\.preset-card\s*\{[\s\S]*?display:\s*flex;/);
     assert.match(html, /\.versatile-roll\s*\{[\s\S]*?border-top:/);
     assert.doesNotMatch(html, /\.preset-roll\s*\{[\s\S]*?min-height:\s*100%/);
@@ -348,11 +348,13 @@ function testReviewFixes() {
     assert.match(serviceWorkerSource, /\.\/fonts\/medievalsharp-latin\.woff2/);
     assert.match(serviceWorkerSource, /\.\/fonts\/cinzel-latin\.woff2/);
 
-    // M2 — le ricerche usano il dizionario EN per il fallback (occorsenze: 2).
+    // M2 — le ricerche usano il dizionario EN per il fallback (helper
+    // condiviso filterPresetCardsByQuery: 1 occorrenza).
     assert.equal(
         (html.match(/const enFallback = key && I18N\.en \? I18N\.en\[key\] \|\| '' : '';/g) || []).length,
-        2
+        1
     );
+    assert.match(html, /function filterPresetCardsByQuery\(/);
 
     // M3 — pannello Preferiti: messaggio vuoto specifico per tab, sia EN che IT.
     assert.match(html, /favEmptySpells/);
