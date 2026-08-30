@@ -36,7 +36,9 @@
 
 ## 🚀 Come si usa
 
-Versione online: **https://rudesssolo.github.io/golden-dice/**
+Versioni online:
+- GitHub Pages: **https://rudesssolo.github.io/golden-dice/**
+- GitLab Pages: **https://golden-dice-9d4cfe.gitlab.io/**
 
 ### Sul PC
 Basta aprire il file `golden-dice.html` con un browser moderno (Chrome, Firefox, Edge, Safari).
