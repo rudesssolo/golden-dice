@@ -1,6 +1,6 @@
 # 🎲 Golden Dice
 
-> A dice roller for **Dungeons & Dragons**, fully **offline**, in a single HTML file.
+> A dependency-free **Dungeons & Dragons** dice roller that works fully offline.
 > English UI, mobile- and tablet-optimized, with animations, haptic feedback and roll history.
 
 > 🇮🇹 [Versione italiana disponibile qui](README.it.md)
@@ -67,15 +67,20 @@ python3 -m http.server 8000
 | Styling | Pure CSS3 (CSS variables, animations, gradients, flexbox) |
 | Logic | Vanilla JavaScript (ES6+), no libraries |
 | Build | ❌ Not required |
-| Assets | Inline SVG, emoji, optional Google Fonts with local fallbacks |
+| Assets | Inline SVG, emoji, and self-hosted WOFF2 fonts |
 
-**No frameworks, bundler, or build dependencies.** The app remains usable offline through local font fallbacks; Google Fonts only enhance typography when network access is available. All application logic lives in a single HTML file.
+**No frameworks, bundler, build dependencies, or third-party CDNs.** Fonts are bundled locally and cached with the application shell. All application logic lives in a single HTML file.
 
 Run the regression suite with:
 
 ```bash
 node tests/run-tests.js
 ```
+
+The suite executes behavioral checks for dice logic, rendered preset cards,
+accessibility regressions, and service-worker caching. When an application-shell
+asset changes, update the revision embedded in `service-worker.js`; the suite
+will fail until it matches the current asset digest.
 
 ---
 

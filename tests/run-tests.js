@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -9,6 +10,48 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'golden-dice.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+
+class FakeElement {
+    constructor(tagName = 'div') {
+        this.tagName = tagName.toUpperCase();
+        this.children = [];
+        this.attributes = {};
+        this.dataset = {};
+        this.style = {};
+        this.className = '';
+        this.textContent = '';
+        this._innerHTML = '';
+    }
+
+    appendChild(child) {
+        this.children.push(child);
+        child.parentNode = this;
+        return child;
+    }
+
+    setAttribute(name, value) {
+        this.attributes[name] = String(value);
+        if (name.startsWith('data-')) {
+            const key = name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+            this.dataset[key] = String(value);
+        }
+    }
+
+    getAttribute(name) {
+        return this.attributes[name] ?? null;
+    }
+
+    addEventListener() {}
+
+    set innerHTML(value) {
+        this._innerHTML = String(value);
+        if (value === '') this.children = [];
+    }
+
+    get innerHTML() {
+        return this._innerHTML;
+    }
+}
 
 function section(source, startMarker, endMarker) {
     const start = source.indexOf(startMarker);
@@ -25,7 +68,26 @@ function testSyntaxAndMetadata() {
     new vm.Script(serviceWorkerSource);
     assert.equal(manifest.lang, 'en');
     assert.match(manifest.description, /dice roller/i);
-    assert.match(serviceWorkerSource, /golden-dice-v7/);
+    const revision = serviceWorkerSource.match(/const APP_SHELL_REVISION = 'sha256-([a-f0-9]{16})';/);
+    assert.ok(revision, 'service worker must embed the application-shell digest');
+    const shellFiles = [
+        'index.html',
+        'golden-dice.html',
+        'manifest.webmanifest',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+        'icons/apple-touch-icon.png',
+        'fonts/medievalsharp-latin.woff2',
+        'fonts/cinzel-latin.woff2'
+    ];
+    const digest = crypto.createHash('sha256');
+    for (const file of shellFiles) {
+        digest.update(file);
+        digest.update('\0');
+        digest.update(fs.readFileSync(path.join(root, file)));
+        digest.update('\0');
+    }
+    assert.equal(revision[1], digest.digest('hex').slice(0, 16));
 }
 
 function testSpellDataAndScaling() {
@@ -115,6 +177,122 @@ function testWeaponsAndTotals() {
     assert.equal(totalContext.totalApi.randomDie(20), 20);
 }
 
+function testPresetRendering() {
+    function createDocument(panelId) {
+        const panel = new FakeElement('div');
+        return {
+            panel,
+            document: {
+                createElement: tagName => new FakeElement(tagName),
+                getElementById: id => id === panelId ? panel : null,
+                querySelectorAll: () => []
+            }
+        };
+    }
+
+    const spellDom = createDocument('overlayMagiaPanel');
+    const spellContext = {
+        document: spellDom.document,
+        t: key => `[${key}]`,
+        rollSpellPreset() {}
+    };
+    vm.createContext(spellContext);
+    const spellSource = section(
+        html,
+        'const SPELLS = [',
+        '// Normalizza una stringa di ricerca:'
+    );
+    vm.runInContext(`${spellSource}
+        renderSpellPresets();
+        this.expectedCardCount = SPELLS.length;`, spellContext);
+    const spellCards = spellDom.panel.children
+        .filter(element => element.className === 'preset-grid')
+        .flatMap(grid => grid.children);
+    assert.equal(spellCards.length, spellContext.expectedCardCount);
+    assert.ok(spellCards.length > 0);
+    assert.ok(spellCards.every(card => card.dataset.presetKind === 'spell'));
+
+    const weaponDom = createDocument('overlayArmiPanel');
+    const weaponContext = {
+        document: weaponDom.document,
+        t: (key, value) => value === undefined ? `[${key}]` : `[${key}:${value}]`,
+        rollWeaponPreset() {}
+    };
+    vm.createContext(weaponContext);
+    const cardBuilderSource = section(
+        html,
+        'function buildPresetCard(config)',
+        '// Genera dinamicamente le sezioni "Trucchetti"'
+    );
+    const weaponRenderSource = section(
+        html,
+        'const WEAPONS = [',
+        '// Filtra le card in #overlayArmiPanel'
+    );
+    vm.runInContext(`${cardBuilderSource}
+        ${weaponRenderSource}
+        renderWeaponPresets();
+        this.expectedCardCount = WEAPONS.length;`, weaponContext);
+    const weaponCards = weaponDom.panel.children
+        .filter(element => element.className === 'preset-grid')
+        .flatMap(grid => grid.children);
+    assert.equal(weaponCards.length, weaponContext.expectedCardCount);
+    assert.ok(weaponCards.length > 0);
+    assert.ok(weaponCards.every(card => card.dataset.presetKind === 'weapon'));
+
+    const favoritesPanel = new FakeElement('div');
+    const favoritesEmpty = new FakeElement('div');
+    let activeTab = 'spells';
+    const favoriteSpells = [
+        { id: 'alpha', icon: '✨' },
+        { id: 'beta', icon: '🔥' }
+    ];
+    const favoriteWeapons = [
+        { id: 'club', icon: '🪵' },
+        { id: 'spear', icon: '🔱' }
+    ];
+    const favoriteContext = {
+        document: {
+            createElement: tagName => new FakeElement(tagName),
+            getElementById(id) {
+                if (id === 'overlayFavoritesPanel') return favoritesPanel;
+                if (id === 'favoritesEmpty') return favoritesEmpty;
+                return null;
+            },
+            querySelector: selector => selector.includes('.is-active') ? {
+                getAttribute: () => activeTab
+            } : null,
+            querySelectorAll: () => []
+        },
+        favorites: {
+            spells: new Set(favoriteSpells.map(item => item.id)),
+            weapons: new Set(favoriteWeapons.map(item => item.id))
+        },
+        SPELLS: favoriteSpells,
+        WEAPONS: favoriteWeapons,
+        t: key => key,
+        formatSpellFormula: () => '1d6',
+        rollSpellPreset() {},
+        buildPresetCard: config => ({ config }),
+        buildWeaponPresetCard: weapon => ({ weapon }),
+        applyI18n() {},
+        updateFavoriteUI() {}
+    };
+    vm.createContext(favoriteContext);
+    const favoritesSource = section(
+        html,
+        'function renderFavoritesPanel()',
+        '// setupFavTabs()'
+    );
+    vm.runInContext(`${favoritesSource}
+        this.renderFavorites = renderFavoritesPanel;`, favoriteContext);
+    favoriteContext.renderFavorites();
+    assert.equal(favoritesPanel.children[0].children.length, favoriteSpells.length);
+    activeTab = 'weapons';
+    favoriteContext.renderFavorites();
+    assert.equal(favoritesPanel.children[0].children.length, favoriteWeapons.length);
+}
+
 function testRerollProvenance() {
     const source = section(
         html,
@@ -154,6 +332,100 @@ function testRerollProvenance() {
     assert.equal(context.calls[1].modOverride, undefined);
     assert.equal(context.lastRoll.qty, 5);
     assert.equal(context.lastRoll.mod, 7);
+
+    context.lastRoll = null;
+    context.currentQty = 12;
+    vm.runInContext('rerollOrInitial();', context);
+    assert.equal(context.calls[2].sides, 20);
+    assert.equal(context.calls[2].qtyOverride, 1);
+}
+
+function testQuantityControls() {
+    const qtyButton = new FakeElement('button');
+    const grid = new FakeElement('div');
+    const stored = [];
+    const context = {
+        localStorage: {
+            getItem: () => '5',
+            setItem: (key, value) => stored.push({ key, value })
+        },
+        document: {
+            createElement: tagName => new FakeElement(tagName),
+            getElementById(id) {
+                if (id === 'qtyBtn') return qtyButton;
+                if (id === 'qtyOptionsGrid') return grid;
+                return null;
+            }
+        },
+        t: (key, value) => `${key}:${value}`,
+        closeModal() {}
+    };
+    vm.createContext(context);
+    const initialization = section(
+        html,
+        "const QTY_STORAGE_KEY = 'golden-dice-qty';",
+        '// Stato dell\'ultimo tiro effettuato'
+    );
+    const controls = section(
+        html,
+        'function updateQtyUI()',
+        'function adjustFontSize('
+    );
+    vm.runInContext(`${initialization}
+        ${controls}
+        renderQtyOptions();
+        updateQtyUI();
+        this.getQty = function() { return currentQty; };
+        this.chooseQty = setQty;`, context);
+
+    assert.equal(context.getQty(), 5);
+    assert.equal(qtyButton.textContent, '×5');
+    assert.equal(grid.children.length, 12);
+    assert.deepEqual(
+        grid.children.map(button => Number(button.dataset.qtyOption)),
+        Array.from({ length: 12 }, (_, index) => index + 1)
+    );
+    context.chooseQty(13);
+    assert.equal(context.getQty(), 5);
+    assert.equal(stored.length, 0);
+    context.chooseQty(8);
+    assert.equal(context.getQty(), 8);
+    assert.equal(qtyButton.textContent, '×8');
+    assert.deepEqual(stored, [{ key: 'golden-dice-qty', value: '8' }]);
+}
+
+function testPresetSelectionWhileRolling() {
+    let closes = 0;
+    const rolls = [];
+    const context = {
+        isRolling: true,
+        SPELLS: [{ id: 'fireBolt', sides: 10, qty: 1, effect: 'fire' }],
+        WEAPONS: [{ id: 'longsword', sides: 8, versatileSides: 10, qty: 1, range: 'melee' }],
+        closeActiveModal: () => { closes += 1; },
+        getSpellTerms: spell => [{ sides: spell.sides, qty: spell.qty }],
+        getSpellModifier: () => 0,
+        rollFormulaDice: (...args) => rolls.push(args),
+        rollDice: (...args) => rolls.push(args)
+    };
+    vm.createContext(context);
+    const source = section(
+        html,
+        'function rollSpellPreset(spellId)',
+        '// Click fuori dall\'overlay per chiudere'
+    );
+    vm.runInContext(`${source}
+        this.rollSpell = rollSpellPreset;
+        this.rollWeapon = rollWeaponPreset;`, context);
+
+    context.rollSpell('fireBolt');
+    context.rollWeapon('longsword', false);
+    assert.equal(closes, 0);
+    assert.equal(rolls.length, 0);
+
+    context.isRolling = false;
+    context.rollSpell('fireBolt');
+    assert.equal(closes, 1);
+    assert.equal(rolls.length, 1);
 }
 
 function testAccessibilityAndMotion() {
@@ -171,6 +443,11 @@ function testAccessibilityAndMotion() {
     assert.doesNotMatch(html, /\.preset-roll\s*\{[\s\S]*?min-height:\s*100%/);
     assert.match(html, /data-i18n-aria-label="decreaseModifier"/);
     assert.match(html, /data-i18n-aria-label="increaseModifier"/);
+    assert.match(html, /data-i18n-aria-label="currentModifier"/);
+    assert.match(html, /'a\[href\], button:not\(\[disabled\]\)/);
+    assert.match(html, /\.toast\s*\{[\s\S]*?z-index:\s*400;/);
+    assert.match(html, /\.preset-section-label\s*\{[\s\S]*?color:\s*var\(--text-dim\)/);
+    assert.match(html, /\.settings-label\s*\{[\s\S]*?color:\s*var\(--text-dim\)/);
     assert.match(html, /decreaseModifier:\s*"Decrease modifier"/);
     assert.match(html, /decreaseModifier:\s*"Diminuisci modificatore"/);
     assert.match(html, /increaseModifier:\s*"Increase modifier"/);
@@ -355,6 +632,16 @@ function testReviewFixes() {
         1
     );
     assert.match(html, /function filterPresetCardsByQuery\(/);
+    assert.match(html, /function setupPresetSearch\(/);
+
+    // Le card condividono dati strutturati e una sola factory per le armi.
+    assert.doesNotMatch(html, /nameText\s*:/);
+    assert.doesNotMatch(html, /weaponId\s*:/);
+    assert.equal(
+        (html.match(/'damage' \+ weapon\.damage\.charAt\(0\)\.toUpperCase\(\) \+ weapon\.damage\.slice\(1\)/g) || []).length,
+        1
+    );
+    assert.equal((html.match(/buildWeaponPresetCard\([ws]\)/g) || []).length, 2);
 
     // M3 — pannello Preferiti: messaggio vuoto specifico per tab, sia EN che IT.
     assert.match(html, /favEmptySpells/);
@@ -458,6 +745,55 @@ function testInstallSuccessNotification() {
     context.notify();
     assert.equal(toastCount, 1);
     assert.equal((html.match(/notifyInstallSuccess\(\);/g) || []).length, 2);
+}
+
+async function testInstallStateAndSecurity() {
+    const listeners = {};
+    const alerts = [];
+    const title = new FakeElement('span');
+    const description = new FakeElement('span');
+    const installButton = {
+        disabled: false,
+        querySelector(selector) {
+            if (selector === '.lang-code') return title;
+            if (selector === '.lang-name') return description;
+            return null;
+        }
+    };
+    const context = {
+        installedThisSession: false,
+        deferredInstallPrompt: null,
+        installSuccessNotified: false,
+        window: {
+            isSecureContext: false,
+            location: { protocol: 'http:' },
+            navigator: { standalone: false },
+            matchMedia: () => ({ matches: false }),
+            addEventListener(type, handler) { listeners[type] = handler; }
+        },
+        navigator: { userAgent: 'Desktop', maxTouchPoints: 0 },
+        document: { getElementById: id => id === 'installAppBtn' ? installButton : null },
+        t: key => key,
+        alert: message => alerts.push(message),
+        showToast() {},
+        console
+    };
+    vm.createContext(context);
+    const source = section(
+        html,
+        'function isAppInstalled()',
+        '// setHaptic(enabled)'
+    );
+    vm.runInContext(`${source}
+        this.install = installApp;`, context);
+
+    await context.install();
+    assert.deepEqual(alerts, ['secureInstallRequired']);
+    listeners.appinstalled();
+    assert.equal(context.installedThisSession, true);
+    assert.equal(installButton.disabled, true);
+    assert.equal(title.textContent, 'appInstalled');
+    assert.equal(description.textContent, 'appInstalledDesc');
 }
 
 function testPwaUpdateConsent() {
@@ -611,7 +947,10 @@ async function main() {
     testSyntaxAndMetadata();
     testSpellDataAndScaling();
     testWeaponsAndTotals();
+    testPresetRendering();
     testRerollProvenance();
+    testQuantityControls();
+    testPresetSelectionWhileRolling();
     testAccessibilityAndMotion();
     testTitleSparkAnimation();
     testNoPostRollCooldown();
@@ -620,6 +959,7 @@ async function main() {
     testHapticPreference();
     testHapticToggleReducedMotion();
     testInstallSuccessNotification();
+    await testInstallStateAndSecurity();
     testPwaUpdateConsent();
     await testServiceWorker();
     console.log('Golden Dice regression suite: all tests passed');

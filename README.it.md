@@ -2,7 +2,7 @@
 
 > 🇬🇧 [English version available here](README.md)
 
-> Lanciatore di dadi per Dungeons & Dragons, **completamente offline**, in un singolo file HTML.
+> Lanciatore di dadi per Dungeons & Dragons senza dipendenze e **completamente offline**.
 > Interfaccia bilingue inglese/italiano, ottimizzata per mobile e tablet, con animazioni, feedback aptico e cronologia dei tiri.
 
 ![Stato](https://img.shields.io/badge/stato-attivo-success)
@@ -67,15 +67,20 @@ python3 -m http.server 8000
 | Stile | CSS3 puro (variabili CSS, animazioni, gradient, flexbox) |
 | Logica | JavaScript vanilla (ES6+), nessuna libreria |
 | Build | ❌ Non necessario |
-| Asset | SVG inline, emoji, Google Fonts opzionali con fallback locali |
+| Asset | SVG inline, emoji e font WOFF2 inclusi nel repository |
 
-**Nessun framework, bundler o dipendenza di build.** L’app resta utilizzabile offline grazie ai fallback locali dei font; i Google Fonts migliorano solo la tipografia quando la rete è disponibile. Tutta la logica dell’app sta in un singolo file HTML.
+**Nessun framework, bundler, dipendenza di build o CDN di terze parti.** I font sono inclusi localmente e memorizzati insieme alla shell dell’applicazione. Tutta la logica dell’app sta in un singolo file HTML.
 
 Esegui la suite di regressione con:
 
 ```bash
 node tests/run-tests.js
 ```
+
+La suite esegue verifiche comportamentali sulla logica dei dadi, sulle card
+preset renderizzate, sull’accessibilità e sulla cache del service worker. Quando
+cambia un asset della shell applicativa, aggiorna la revisione incorporata in
+`service-worker.js`: la suite fallirà finché non corrisponderà al digest corrente.
 
 ---
 
