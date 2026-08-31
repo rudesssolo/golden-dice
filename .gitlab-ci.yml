@@ -1,5 +1,5 @@
 # Pubblica il sito statico su GitLab Pages:
-# https://rudesssolo.gitlab.io/golden-dice/
+# https://golden-dice-9d4cfe.gitlab.io/
 image: alpine:latest
 
 pages:
