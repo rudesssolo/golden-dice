@@ -340,6 +340,128 @@ function testRerollProvenance() {
     assert.equal(context.calls[2].qtyOverride, 1);
 }
 
+// Il reroll di un preset incantesimo deve ricalcolare la formula dagli slider
+// correnti (Character level / Higher-level slot), non ripetere i termini
+// congelati al momento del tiro: alzare lo slot dopo un tiro e premere il
+// display ripeteva 8d6 invece di 11d6.
+function testSpellRerollUsesCurrentScaling() {
+    const spellsSource = section(html, 'const SPELLS = [', 'function renderSpellPresets()');
+    const presetSource = section(
+        html,
+        'function rollSpellPreset(spellId)',
+        "// Click fuori dall'overlay per chiudere"
+    );
+    const rerollSource = section(
+        html,
+        'function rerollOrInitial()',
+        "display.addEventListener('click', rerollOrInitial)"
+    );
+    const context = {
+        isRolling: false,
+        currentQty: 1,
+        globalModifier: 0,
+        lastRoll: null,
+        calls: [],
+        getModifier: () => context.globalModifier,
+        closeActiveModal() {},
+        rollDice(sides, qtyOverride, modOverride, effect, spellId) {
+            const qty = qtyOverride !== undefined ? qtyOverride : context.currentQty;
+            const mod = modOverride !== undefined ? modOverride : context.getModifier();
+            context.calls.push({ fn: 'rollDice', sides, qty, mod, effect });
+            context.lastRoll = {
+                kind: 'dice', sides, qty, mod,
+                qtyIsGlobal: qtyOverride === undefined,
+                modIsGlobal: modOverride === undefined,
+                effect: effect || '',
+                spellId: spellId || ''
+            };
+        },
+        rollFormulaDice(terms, modOverride, effect, spellId) {
+            const mod = modOverride !== undefined ? modOverride : context.getModifier();
+            context.calls.push({
+                fn: 'rollFormulaDice',
+                terms: terms.map(term => ({ qty: term.qty, sides: term.sides })),
+                mod, effect
+            });
+            context.lastRoll = {
+                kind: 'formula',
+                terms: terms.map(term => ({ qty: term.qty, sides: term.sides })),
+                mod,
+                modIsGlobal: modOverride === undefined,
+                effect: effect || '',
+                spellId: spellId || ''
+            };
+        }
+    };
+    vm.createContext(context);
+    vm.runInContext(`${spellsSource}
+        ${presetSource}
+        ${rerollSource}
+        this.api = {
+            rollSpell: rollSpellPreset,
+            reroll: rerollOrInitial,
+            setScale(level, slot) {
+                currentCharacterLevel = level;
+                currentSlotIncrease = slot;
+            },
+            spell: id => SPELLS.find(entry => entry.id === id)
+        };`, context);
+    const api = context.api;
+
+    // Trucchetto: il moltiplicatore per livello deve essere riapplicato.
+    api.setScale(1, 0);
+    api.rollSpell('fireBolt');
+    assert.deepEqual(context.calls[0], { fn: 'rollDice', sides: 10, qty: 1, mod: 0, effect: 'fire' });
+    api.setScale(5, 0);
+    context.calls.length = 0;
+    api.reroll();
+    assert.equal(context.calls[0].qty, 2, 'cantrip multiplier must follow character level');
+
+    // Upcast: la quantità deve seguire lo slot corrente, non il tiro originale.
+    api.setScale(1, 0);
+    context.calls.length = 0;
+    api.rollSpell('fireball');
+    assert.equal(context.calls.length, 1);
+    assert.equal(context.lastRoll.spellId, 'fireball');
+    api.setScale(1, 3);
+    context.calls.length = 0;
+    api.reroll();
+    assert.equal(context.calls[0].qty, 11, 'upcast must be recalculated at reroll');
+
+    // Formula multi-termine: anche i termini congelati vanno ricalcolati.
+    api.setScale(1, 0);
+    context.calls.length = 0;
+    api.rollSpell('scorchingRay');
+    assert.equal(context.lastRoll.spellId, 'scorchingRay');
+    assert.equal(context.calls[0].terms.length, 3);
+    api.setScale(1, 1);
+    context.calls.length = 0;
+    api.reroll();
+    assert.equal(context.calls[0].terms.length, 4, 'appended term must be recalculated');
+
+    // Un tiro NON da preset (nessuno spellId) continua a ripetere i valori
+    // congelati: la fix non deve cambiare il comportamento dei bottoni dado.
+    context.lastRoll = {
+        kind: 'dice', sides: 8, qty: 3, mod: 0,
+        qtyIsGlobal: false, modIsGlobal: false, effect: '', spellId: ''
+    };
+    context.currentQty = 9;
+    context.calls.length = 0;
+    api.reroll();
+    assert.equal(context.calls[0].qty, 3, 'non-preset reroll must keep the frozen quantity');
+
+    // I preset arma non passano spellId: restano sul percorso mod-globale.
+    context.lastRoll = {
+        kind: 'dice', sides: 8, qty: 1, mod: 4,
+        qtyIsGlobal: false, modIsGlobal: true, effect: 'melee-hit', spellId: ''
+    };
+    context.globalModifier = -2;
+    context.calls.length = 0;
+    api.reroll();
+    assert.equal(context.calls[0].mod, -2, 'weapon reroll must read the current modifier');
+    assert.equal(context.calls[0].qty, 1, 'weapon reroll must keep the frozen quantity');
+}
+
 function testQuantityControls() {
     const qtyButton = new FakeElement('button');
     const grid = new FakeElement('div');
@@ -943,12 +1065,134 @@ async function testServiceWorker() {
     assert.equal(outcome.result, fallback);
 }
 
+// M1 — i timer FX schedulati non devono appendere figli a un contenitore già
+// rimosso: un nuovo tiro richiama clearFxContainer(), ma le callback in
+// differita restavano vive per ~4s a popolare un nodo orfano.
+function testFxHelpersSkipDetachedContainer() {
+    const source = section(html, 'function spawnFxFlame(', 'function startEffectSequence(effect)');
+    const makeContainer = isConnected => ({
+        isConnected,
+        children: [],
+        appendChild(node) { this.children.push(node); return node; }
+    });
+    const detached = makeContainer(false);
+    const attached = makeContainer(true);
+    const context = {
+        document: {
+            createElement: () => ({
+                className: '',
+                style: { setProperty() {} },
+                dataset: {}
+            })
+        },
+        setTimeout: () => 0
+    };
+    vm.createContext(context);
+    vm.runInContext(
+        `${source}; this.api = { flame: spawnFxFlame, smoke: spawnFxSmoke };`,
+        context
+    );
+    context.api.flame(detached, 0);
+    context.api.smoke(detached, 0);
+    assert.equal(detached.children.length, 0, 'detached container must stay empty');
+    context.api.flame(attached, 0);
+    context.api.smoke(attached, 0);
+    assert.equal(attached.children.length, 2, 'attached container still receives FX');
+}
+
+// M2 — la ricerca degli overlay va azzerata alla riapertura, altrimenti la
+// lista ricompare filtrata senza motivo apparente.
+function testPresetSearchResetsOnOpen() {
+    const source = section(html, 'function isModalOverlayId(id)', 'function closeModal(overlayId)');
+    let inputEvents = 0;
+    const input = {
+        value: 'fuoco',
+        dispatchEvent(event) { if (event && event.type === 'input') inputEvents += 1; }
+    };
+    const overlay = {
+        id: 'overlayMagia',
+        classList: { add() {}, contains: () => false },
+        setAttribute() {},
+        querySelectorAll: selector => (selector === 'input.preset-search' ? [input] : []),
+        querySelector: () => null
+    };
+    const context = {
+        MODAL_OVERLAY_IDS: ['overlayMagia'],
+        document: { getElementById: () => overlay },
+        renderFavoritesPanel() {},
+        setTimeout() {},
+        Event: class { constructor(type) { this.type = type; } }
+    };
+    vm.createContext(context);
+    vm.runInContext(`${source}; this.show = showModal;`, context);
+
+    context.show('overlayMagia');
+    assert.equal(input.value, '', 'search must be cleared when the overlay opens');
+    assert.equal(inputEvents, 1, 'filter must be reapplied after clearing');
+
+    inputEvents = 0;
+    context.show('overlayMagia');
+    assert.equal(inputEvents, 0, 'an already empty search must not fire events');
+}
+
+// M3 — un solo toast per volta: crit/fumble e conferme arrivavano sovrapposti.
+function testToastIsReplacedNotStacked() {
+    const source = section(html, 'let activeToast = null;', 'function vibrateCrit(');
+    let pending = null;
+    const body = [];
+    const context = {
+        document: {
+            createElement: () => ({
+                className: '',
+                textContent: '',
+                remove() {
+                    const index = body.indexOf(this);
+                    if (index >= 0) body.splice(index, 1);
+                }
+            }),
+            body: { appendChild(node) { body.push(node); } }
+        },
+        setTimeout(callback) { pending = callback; return 1; },
+        clearTimeout() { pending = null; }
+    };
+    vm.createContext(context);
+    vm.runInContext(`${source}; this.toast = showToast;`, context);
+
+    context.toast('crit20');
+    context.toast('favAdded');
+    assert.equal(body.length, 1, 'only one toast may be visible');
+    assert.equal(body[0].textContent, 'favAdded', 'the newest message wins');
+
+    pending();
+    assert.equal(body.length, 0, 'the toast disappears once its timer fires');
+
+    context.toast('afterTimeout');
+    assert.equal(body.length, 1, 'a new toast works after the previous expired');
+}
+
+// M4 — l'input del modificatore è readonly: l'onchange era ineseguibile.
+function testModifierInputHasNoDeadHandler() {
+    const input = html.match(/<input type="text" id="modifier"[\s\S]*?>/);
+    assert.ok(input, 'modifier input must exist');
+    assert.match(input[0], /readonly/, 'modifier stays read-only');
+    assert.doesNotMatch(
+        input[0],
+        /onchange=/,
+        'a read-only input never fires change: the handler was dead code'
+    );
+    assert.ok(
+        /modifierInput\.value = formatMod\(/.test(html),
+        'formatting must still happen through changeMod()/updateModDisplay()'
+    );
+}
+
 async function main() {
     testSyntaxAndMetadata();
     testSpellDataAndScaling();
     testWeaponsAndTotals();
     testPresetRendering();
     testRerollProvenance();
+    testSpellRerollUsesCurrentScaling();
     testQuantityControls();
     testPresetSelectionWhileRolling();
     testAccessibilityAndMotion();
@@ -962,6 +1206,10 @@ async function main() {
     await testInstallStateAndSecurity();
     testPwaUpdateConsent();
     await testServiceWorker();
+    testFxHelpersSkipDetachedContainer();
+    testPresetSearchResetsOnOpen();
+    testToastIsReplacedNotStacked();
+    testModifierInputHasNoDeadHandler();
     console.log('Golden Dice regression suite: all tests passed');
 }
 

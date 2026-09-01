@@ -1411,11 +1411,11 @@
             <!-- Input read-only: il mod è modificabile SOLO tramite i bottoni ±.
                  type=text (non number) permette di mostrare il + davanti ai
                  positivi (es. "+5", "-3", "0"). parseInt in changeMod/getModifier
-                 gestisce correttamente il segno + iniziale. onchange comunque
-                 presente per coerenza e per refreshare la formattazione se
-                 qualcosa esternamente scrive dentro l'input. -->
+                 gestisce correttamente il segno + iniziale. Nessun onchange:
+                 l'attributo readonly impedisce all'utente di generare
+                 l'evento, e changeMod() formatta già il valore ad ogni click. -->
             <input type="text" id="modifier" value="0" readonly
-                   inputmode="none" onchange="updateModDisplay()"
+                   inputmode="none"
                    aria-label="Current modifier" data-i18n-aria-label="currentModifier">
             <button class="mod-step" onclick="changeMod(1)"
                     aria-label="Increase modifier" data-i18n-aria-label="increaseModifier">+</button>
@@ -3084,11 +3084,26 @@
             return MODAL_OVERLAY_IDS.includes(id);
         }
 
+        // Il campo di ricerca (incantesimi/armi) conserva il testo fra una
+        // chiusura e l'altra: riaprendo l'overlay le card resterebbero filtrate
+        // senza una ragione visibile, con la lista apparentemente "bucata".
+        // Azzerarlo all'apertura e riapplicare il filtro rimette in ordine la
+        // gerarchia (card, sezioni e stato vuoto) prima che l'utente veda nulla.
+        function resetPresetSearch(overlay) {
+            const inputs = overlay.querySelectorAll('input.preset-search');
+            inputs.forEach(function(input) {
+                if (!input.value) return;
+                input.value = '';
+                input.dispatchEvent(new Event('input'));
+            });
+        }
+
         function showModal(overlayId) {
             const overlay = document.getElementById(overlayId);
             if (!overlay || !isModalOverlayId(overlayId)) return;
             overlay.classList.add('open');
             overlay.setAttribute('aria-hidden', 'false');
+            resetPresetSearch(overlay);
             if (overlayId === 'overlayFavorites') renderFavoritesPanel();
             setTimeout(function() {
                 if (!overlay.classList.contains('open')) return;
@@ -3186,9 +3201,14 @@
         // Stato dell'ultimo tiro effettuato, usato per il "ripeti ultimo tiro"
         // attivato dal click sul #diceDisplay. null = nessun tiro precedente
         // (tipico solo all'apertura, prima del primo roll). Due forme possibili:
-        //   { kind: 'dice', sides, qty,  mod,  modIsGlobal, qtyIsGlobal, effect }
-        //   { kind: 'formula', terms, mod, modIsGlobal, effect }
+        //   { kind: 'dice', sides, qty,  mod,  modIsGlobal, qtyIsGlobal, effect, spellId }
+        //   { kind: 'formula', terms, mod, modIsGlobal, effect, spellId }
         //   { kind: 'd20',  mode,                       effect }
+        // spellId: presente solo se il tiro nasce da un preset incantesimo. Lo
+        // usiamo per ricalcolare formula e modificatore dagli slider correnti
+        // (Character level / Higher-level slot) invece di ripetere i termini
+        // congelati, altrimenti il reroll ignorerebbe le modifiche apportate
+        // dopo il tiro.
         // modIsGlobal/qtyIsGlobal: true se al momento del roll il mod/qty era
         // "corrente" (non esplicito) — preset con useGlobal=true, oppure tiri
         // dai bottoni .dice-btn.dN che non passano qty/mod. In rerollOrInitial()
@@ -3724,7 +3744,7 @@
             diceShape.innerHTML = dieSVGInner(sides);
         }
 
-        function rollDice(sides, qtyOverride, modOverride, effect) {
+        function rollDice(sides, qtyOverride, modOverride, effect, spellId) {
             if (isRolling) return;
             isRolling = true;
             clearFxContainer();
@@ -3775,7 +3795,8 @@
                         lastRoll = { kind: 'dice', sides, qty, mod,
                                      modIsGlobal: modOverride === undefined,
                                      qtyIsGlobal: qtyOverride === undefined,
-                                     effect: effect || '' };
+                                     effect: effect || '',
+                                     spellId: spellId || '' };
                         isRolling = false;
                     }
                 }, tickMs);
@@ -3858,7 +3879,8 @@
                             lastRoll = { kind: 'dice', sides, qty, mod,
                                          modIsGlobal: modOverride === undefined,
                                          qtyIsGlobal: qtyOverride === undefined,
-                                         effect: effect || '' };
+                                         effect: effect || '',
+                                         spellId: spellId || '' };
                             isRolling = false;
                         });
                     }, motionDuration(MULTI_RESULT_HOLD_MS));
@@ -3875,7 +3897,7 @@
         // Tira formule con più termini mantenendo separati i gruppi meccanici:
         // Acid Arrow 4d4+2d4, Ice Storm 2d8+4d6, Flame Strike 4d6+4d6,
         // Scorching Ray 2d6+2d6+2d6 e Meteor Swarm 20d6+20d6.
-        function rollFormulaDice(terms, modOverride, effect) {
+        function rollFormulaDice(terms, modOverride, effect, spellId) {
             if (isRolling) return;
             const normalized = terms.map(function(term) {
                 return { qty: term.qty, sides: term.sides };
@@ -4008,7 +4030,8 @@
                                 terms: normalized,
                                 mod,
                                 modIsGlobal: modOverride === undefined,
-                                effect: effect || ''
+                                effect: effect || '',
+                                spellId: spellId || ''
                             };
                             isRolling = false;
                         }
@@ -4172,12 +4195,27 @@
             }
         }
 
+        // Un solo toast alla volta: crit/fumble e conferme (preferiti,
+        // cronologia) possono arrivare a poche centinaia di ms l'uno
+        // dall'altro, e i messaggi si impilavano al centro dello schermo.
+        // Sostituiamo quello ancora visibile, riavviando la sua uscita.
+        let activeToast = null;
+        let activeToastTimer = null;
         function showToast(msg) {
+            if (activeToastTimer) clearTimeout(activeToastTimer);
+            if (activeToast) activeToast.remove();
             const toast = document.createElement('div');
             toast.className = 'toast';
             toast.textContent = msg;
             document.body.appendChild(toast);
-            setTimeout(() => toast.remove(), 2000);
+            activeToast = toast;
+            activeToastTimer = setTimeout(function() {
+                toast.remove();
+                if (activeToast === toast) {
+                    activeToast = null;
+                    activeToastTimer = null;
+                }
+            }, 2000);
         }
 
         function vibrateCrit(isSuccess) {
@@ -4212,6 +4250,7 @@
         }
 
         function spawnFxFlame(container, dx) {
+            if (!isFxLive(container)) return;
             const f = document.createElement('span');
             f.className = 'fx-flame';
             f.style.left = (10 + Math.random() * 80) + '%';
@@ -4219,7 +4258,17 @@
             container.appendChild(f);
             setTimeout(() => f.remove(), 2000);
         }
+        // Un nuovo tiro richiama clearFxContainer(), e il cleanup di fine
+        // sequenza rimuove il contenitore: i setTimeout già schedulati
+        // continuerebbero comunque ad appendere figli a un nodo orfano (lavoro
+        // DOM invisibile e timer attivi per altri ~4s). Ogni helper FX che
+        // viene eseguito in differita controlla prima che il contenitore sia
+        // ancora agganciato al documento.
+        function isFxLive(container) {
+            return Boolean(container) && container.isConnected !== false;
+        }
         function spawnFxSmoke(container, dx) {
+            if (!isFxLive(container)) return;
             const s = document.createElement('span');
             s.className = 'fx-smoke';
             s.style.left = (15 + Math.random() * 70) + '%';
@@ -4283,6 +4332,7 @@
         }
 
         function spawnFxHeart(container) {
+            if (!isFxLive(container)) return;
             const symbols = ['❤️', '💗', '💖', '💕'];
             const el = document.createElement('div');
             el.className = 'fx-heart';
@@ -4322,6 +4372,7 @@
         }
 
         function spawnFxBolt(container) {
+            if (!isFxLive(container)) return;
             const bolt = document.createElement('div');
             bolt.className = 'fx-bolt';
             // Posizione orizzontale casuale (10%–90%) per non uscire dal display
@@ -4356,6 +4407,7 @@
         }
 
         function spawnFxSnowflake(container) {
+            if (!isFxLive(container)) return;
             const symbols = ['❄', '❅', '❆', '✻', '✦'];
             const flake = document.createElement('div');
             flake.className = 'fx-snow';
@@ -4403,6 +4455,7 @@
         }
 
         function spawnFxShockwave(container) {
+            if (!isFxLive(container)) return;
             const wave = document.createElement('div');
             wave.className = 'fx-shockwave';
             // Leggero delay casuale per non sovrapporre perfettamente le onde
@@ -4582,14 +4635,18 @@
             const modOverride = spell.useGlobalMod
                 ? undefined
                 : getSpellModifier(spell);
+            // spellId viaggia fino a lastRoll: al reroll la formula viene
+            // ricalcolata dagli slider correnti (getSpellTerms/getSpellModifier)
+            // invece di ripetere i termini congelati al momento del tiro.
             if (terms.length > 1) {
-                rollFormulaDice(terms, modOverride, spell.effect || '');
+                rollFormulaDice(terms, modOverride, spell.effect || '', spellId);
             } else {
                 rollDice(
                     terms[0].sides,
                     terms[0].qty,
                     modOverride,
-                    spell.effect || ''
+                    spell.effect || '',
+                    spellId
                 );
             }
         }
@@ -4695,13 +4752,20 @@
         //   - mod/qty → se nel tiro originale erano "globali" (preset arma,
         //     bottone dado diretto, vantaggio/svantaggio) si riprendono
         //     *correnti* (getModifier() / currentQty) al momento del reroll;
-        //     altrimenti si usa il valore congelato (preset magia con
-        //     useGlobal=false, es. Palla di Fuoco → mod resta 0).
+        //     altrimenti si usa il valore congelato (tiri diretti dai bottoni
+        //     dado). I preset incantesimo fanno eccezione: passano da
+        //     rollSpellPreset(spellId) e ricalcolano la formula dagli slider.
         function rerollOrInitial() {
             if (isRolling) return;
             if (lastRoll) {
                 const r = lastRoll;
-                if (r.kind === 'dice') {
+                if (r.spellId) {
+                    // Preset incantesimo: si riparte dall'id, non dai termini
+                    // salvati, così Character level e Higher-level slot correnti
+                    // decidono la formula (es. Palla di Fuoco 8d6 → 11d6 dopo
+                    // un upcast a +3). rollSpellPreset riscrive lastRoll.
+                    rollSpellPreset(r.spellId);
+                } else if (r.kind === 'dice') {
                     // L'effetto è soltanto visivo: Black Tentacles e Blade
                     // Barrier riusano melee-hit ma non devono ricevere il
                     // modificatore globale riservato alle armi.
