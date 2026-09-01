@@ -440,9 +440,6 @@
         .dice-btn.d12 .icon { color: var(--d12); }
         .dice-btn.d20 .icon { color: var(--d20); }
         .dice-btn.d100 .icon { color: var(--d100); }
-        .dice-btn.fireball .icon { color: #ff6600; font-size: 2rem; line-height: 1; filter: drop-shadow(0 0 8px rgba(255,102,0,0.8)) drop-shadow(0 0 16px rgba(255,80,0,0.5)); }
-        .dice-btn.fireball { border-color: rgba(255, 102, 0, 0.35); position: relative; overflow: visible; }
-        .dice-btn.fireball:active { border-color: #ff6600; box-shadow: 0 0 18px rgba(255, 102, 0, 0.5); }
         .fx-container {
             position: absolute;
             inset: 0;
@@ -886,7 +883,14 @@
             border-radius: 20px; font-weight: 700; font-size: 0.9rem;
             z-index: 400; pointer-events: none;
             animation: toastIn 0.3s ease-out, toastOut 0.3s 1.5s ease-in forwards;
+            transition: opacity 0.18s ease-in;
         }
+        /* Uscita rapida del toast sostituito: se arriva un nuovo messaggio
+           mentre il vecchio è ancora a piena opacità (l'animazione toastOut
+           parte solo a 1.5s), la transizione lo porta a 0 in 180ms. Una
+           volta che toastOut è partita (da 1.5s in poi) vince l'animazione,
+           ma a quel punto il toast è già in uscita per conto suo. */
+        .toast.toast-gone { opacity: 0; }
         @keyframes toastIn {
             from { opacity:0; transform: translateX(-50%) translateY(-20px); }
             to { opacity:1; transform: translateX(-50%) translateY(0); }
@@ -1459,7 +1463,7 @@
             <span class="name">D20</span>
         </button>
         <button class="dice-btn d100" onclick="rollDice(100)">
-            <svg class="icon" viewBox="0 0 32 32"><circle cx="16" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="16" y="23" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor" font-family="system-ui,sans-serif">%</text></svg>
+            <svg class="icon" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="16" y="23" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor" font-family="system-ui,sans-serif">%</text></svg>
             <span class="name">D100</span>
         </button>
         <button class="dice-btn magia" onclick="togglePresets('magia')">
@@ -1796,6 +1800,7 @@
                 damageSlashing: "slashing",
                 rolling: "🎲 Rolling…",
                 rollingMulti: "🎲 {0}d{1} rolling…",
+                rollingFormula: "🎲 {0} rolling…",
                 rollingMode: "🎲 {0}…",
                 crit20: "🎉 CRITICAL! Natural 20!",
                 fumble1: "💀 Critical Failure!",
@@ -1925,6 +1930,7 @@
                 damageSlashing: "tagliente",
                 rolling: "🎲 In corso…",
                 rollingMulti: "🎲 {0}d{1} in corso…",
+                rollingFormula: "🎲 {0} in corso…",
                 rollingMode: "🎲 {0}…",
                 crit20: "🎉 CRITICO! 20 Naturale!",
                 fumble1: "💀 Fallimento Critico!",
@@ -2291,7 +2297,11 @@
                         icon: s.icon,
                         spellFormulaId: s.id,
                         formula: formatSpellFormula(s),
-                        onRoll: function() { rollSpellPreset(s.id); }
+                        // La chiusura della modale vive qui, nel gesto che ha
+                        // scelto la card, e non dentro rollSpellPreset: quella
+                        // funzione serve anche al reroll dal display, che non
+                        // deve chiudere nulla né alterare la history.
+                        onRoll: function() { closeActiveModal(); rollSpellPreset(s.id); }
                     }));
                 }
                 panel.appendChild(grid);
@@ -2329,12 +2339,18 @@
             return visibleCount;
         }
 
+        // Applier della ricerca, per campo: setupPresetSearch registra qui la
+        // funzione che riapplica filtro+sezioni+stato vuoto, così reset e
+        // cambio lingua possono richiamarla per nome invece di sintetizzare
+        // eventi 'input' (non-bubbling: non raggiungerebbero un eventuale
+        // listener delegato su un antenato del campo).
+        const presetSearchAppliers = new Map();
         function setupPresetSearch(inputId, panelId, emptyId, updateSections) {
             const input = document.getElementById(inputId);
             const panel = document.getElementById(panelId);
             if (!input || !panel) return;
             const empty = document.getElementById(emptyId);
-            input.addEventListener('input', function() {
+            function applyPresetFilter() {
                 const query = normalizeSearchText(input.value.trim());
                 const labels = panel.querySelectorAll('.preset-section-label');
                 const grids = panel.querySelectorAll('.preset-grid');
@@ -2345,7 +2361,9 @@
                 if (empty) {
                     empty.style.display = visibleCount === 0 && query !== '' ? '' : 'none';
                 }
-            });
+            }
+            input.addEventListener('input', applyPresetFilter);
+            presetSearchAppliers.set(input, applyPresetFilter);
         }
 
         // Filtra le card in #overlayMagiaPanel per nome (lingua corrente).
@@ -2716,7 +2734,11 @@
                         icon: s.icon,
                         spellFormulaId: s.id,
                         formula: formatSpellFormula(s),
-                        onRoll: function() { rollSpellPreset(s.id); }
+                        // La chiusura della modale vive qui, nel gesto che ha
+                        // scelto la card, e non dentro rollSpellPreset: quella
+                        // funzione serve anche al reroll dal display, che non
+                        // deve chiudere nulla né alterare la history.
+                        onRoll: function() { closeActiveModal(); rollSpellPreset(s.id); }
                     }));
                 } else {
                     grid.appendChild(buildWeaponPresetCard(s));
@@ -2922,8 +2944,10 @@
             document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
                 el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
             });
-            // Aggiorna il titolo della pagina (tab del browser)
-            document.title = t('appTitle');
+            // Aggiorna il titolo della pagina (tab del browser). L'emoji 🎲
+            // vive qui e non nella chiave i18n perché appTitle alimenta anche
+            // l'<h1> tramite buildAppTitleHTML(), che deve restare solo testo.
+            document.title = '🎲 ' + t('appTitle');
             // Aggiorna l'attributo lang del <html>
             document.documentElement.setAttribute('lang', currentLang);
             // Evidenzia la lingua attiva nel pannello impostazioni
@@ -2967,9 +2991,11 @@
             currentLang = lang;
             try { localStorage.setItem(I18N_STORAGE_KEY, lang); } catch (e) { /* ignore */ }
             applyI18n();
-            ['spellSearch', 'weaponSearch'].forEach(function(id) {
-                const input = document.getElementById(id);
-                if (input && input.value) input.dispatchEvent(new Event('input'));
+            // La ricerca filtra per nome localizzato: dopo un cambio lingua i
+            // nomi delle card cambiano, quindi il filtro va riapplicato (solo
+            // sui campi con una query attiva) tramite l'applier registrato.
+            presetSearchAppliers.forEach(function(apply, input) {
+                if (input.value) apply();
             });
         }
 
@@ -3094,7 +3120,8 @@
             inputs.forEach(function(input) {
                 if (!input.value) return;
                 input.value = '';
-                input.dispatchEvent(new Event('input'));
+                const apply = presetSearchAppliers.get(input);
+                if (apply) apply();
             });
         }
 
@@ -3107,7 +3134,12 @@
             if (overlayId === 'overlayFavorites') renderFavoritesPanel();
             setTimeout(function() {
                 if (!overlay.classList.contains('open')) return;
-                const preferred = overlay.querySelector('input, select, .preset-close');
+                // Il ✕ è il primo figlio del pannello: un selettore unico in
+                // ordine documento gli darebbe sempre il focus, lasciando il
+                // campo di ricerca inaccessibile da tastiera. Si privilegia
+                // quindi la ricerca, poi gli altri campi, infine la chiusura.
+                const preferred = overlay.querySelector('#spellSearch, #weaponSearch') ||
+                                  overlay.querySelector('input, select, .preset-close');
                 if (preferred) preferred.focus();
             }, 0);
         }
@@ -3200,23 +3232,32 @@
         })();
         // Stato dell'ultimo tiro effettuato, usato per il "ripeti ultimo tiro"
         // attivato dal click sul #diceDisplay. null = nessun tiro precedente
-        // (tipico solo all'apertura, prima del primo roll). Due forme possibili:
-        //   { kind: 'dice', sides, qty,  mod,  modIsGlobal, qtyIsGlobal, effect, spellId }
-        //   { kind: 'formula', terms, mod, modIsGlobal, effect, spellId }
-        //   { kind: 'd20',  mode,                       effect }
-        // spellId: presente solo se il tiro nasce da un preset incantesimo. Lo
-        // usiamo per ricalcolare formula e modificatore dagli slider correnti
-        // (Character level / Higher-level slot) invece di ripetere i termini
-        // congelati, altrimenti il reroll ignorerebbe le modifiche apportate
-        // dopo il tiro.
+        // (tipico solo all'apertura, prima del primo roll). Forme possibili:
+        //   { kind: 'dice',    sides, qty, mod, modIsGlobal, qtyIsGlobal, effect }
+        //   { kind: 'formula', terms, mod, modIsGlobal, effect }
+        //   { kind: 'd20',     mode, effect }
+        //   { kind: 'spell',   spellId, effect }
+        // kind è l'unico discriminante del reroll (rerollOrInitial() dispatcha
+        // solo su di esso). 'spell' contrassegna i tiri nati da un preset
+        // incantesimo: il reroll riparte da spellId e ricalcola formula e
+        // modificatore dagli slider correnti (Character level / Higher-level
+        // slot) invece di ripetere i termini congelati — vale anche per i
+        // preset con useGlobalMod=false (es. Palla di Fuoco), perché un
+        // upcast dopo il tiro (8d6 → 11d6) deve essere raccolto dal "ripeti".
         // modIsGlobal/qtyIsGlobal: true se al momento del roll il mod/qty era
-        // "corrente" (non esplicito) — preset con useGlobal=true, oppure tiri
-        // dai bottoni .dice-btn.dN che non passano qty/mod. In rerollOrInitial()
-        // questi campi vengono riespansi al click: se true, si riprende
-        // getModifier()/currentQty correnti; se false, si usa il valore
-        // congelato in lastRoll. Per i preset con useGlobal=false (es. Palla
-        // di Fuoco) modIsGlobal=false → il mod resta congelato.
+        // "corrente" (non esplicito) — preset arma con useGlobal=true, oppure
+        // tiri dai bottoni .dice-btn.dN che non passano qty/mod. In
+        // rerollOrInitial() questi campi vengono riespansi al click: se true,
+        // si riprende getModifier()/currentQty correnti; se false, si usa il
+        // valore congelato in lastRoll.
         let lastRoll = null;
+        // Provenienza "preset incantesimo" del tiro in corso: rollSpellPreset
+        // la imposta subito prima di delegare alle primitive condivise
+        // (rollDice/rollFormulaDice), che la consumano in ingresso e la
+        // riversano in lastRoll come kind='spell' a fine animazione. Così
+        // l'origine è registrata in un solo punto — quello che la conosce —
+        // senza parametri posizionali extra sulle primitive.
+        let pendingSpellId = '';
 
         // --- Costanti condivise (prima duplicate in più punti del file) ---
 
@@ -3643,9 +3684,10 @@
         // (10ms on, 50ms off) per essere percepibile ma non fastidioso: simula
         // il rumore ritmico del dado che "corre" prima di fermarsi. L'ultimo
         // impulso è 20ms per segnalare la "frenata". La lunghezza segue i tick
-        // di shuffle del tiro chiamante (ROLL_TICKS=14 → 840ms per dadi singoli,
-        // multi-dado e formule; ADV_ROLL_TICKS=12 → 720ms per vantaggio/
-        // svantaggio), così la vibrazione termina sempre con lo shuffle, senza
+        // di shuffle del tiro chiamante: ticks×10ms + (ticks−1)×50ms + 20ms
+        // di frenata (ROLL_TICKS=14 → 810ms per dadi singoli, multi-dado e
+        // formule; ADV_ROLL_TICKS=12 → 690ms per vantaggio/svantaggio), così
+        // la vibrazione termina sempre con lo shuffle, senza
         // i 120ms residui del vecchio pattern unico. Se il tiro termina in
         // crit/fumble, vibrateCrit() lo sovrascrive con il pattern marcato.
         // Specifica W3C: la vibrazione è no-op silenziosamente su desktop e
@@ -3661,8 +3703,10 @@
         }
 
         // Limite del modificatore: range [-99, +99] simmetrico (i modificatori
-        // negativi sono comuni in D&D). Il clamp è applicato sia in input
-        // diretto (onchange) sia quando si usano i bottoni +/-.
+        // negativi sono comuni in D&D). Il campo è readonly: il clamp è
+        // applicato sia leggendone il valore (getModifier) sia riscrivendolo
+        // dopo i bottoni +/- (formatMod, usato da changeMod e
+        // updateModDisplay) — le uniche vie di input.
         const MOD_MIN = -99, MOD_MAX = 99;
         function clampMod(v) {
             v = parseInt(v, 10);
@@ -3744,8 +3788,14 @@
             diceShape.innerHTML = dieSVGInner(sides);
         }
 
-        function rollDice(sides, qtyOverride, modOverride, effect, spellId) {
+        function rollDice(sides, qtyOverride, modOverride, effect) {
             if (isRolling) return;
+            // Consuma subito la provenienza "preset incantesimo" (se il tiro
+            // parte da rollSpellPreset): verrà riversata in lastRoll a fine
+            // animazione come kind='spell'. Ogni altro chiamante la lascia
+            // vuota, e il consumo sincrono impedisce che sopravviva al tiro.
+            const spellOrigin = pendingSpellId;
+            pendingSpellId = '';
             isRolling = true;
             clearFxContainer();
             vibrateRoll();
@@ -3792,11 +3842,12 @@
                         label.textContent = lbl;
                         spawnParticles(sides, roll);
                         addHistory(sides, roll, mod, total);
-                        lastRoll = { kind: 'dice', sides, qty, mod,
-                                     modIsGlobal: modOverride === undefined,
-                                     qtyIsGlobal: qtyOverride === undefined,
-                                     effect: effect || '',
-                                     spellId: spellId || '' };
+                        lastRoll = spellOrigin
+                            ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                            : { kind: 'dice', sides, qty, mod,
+                                modIsGlobal: modOverride === undefined,
+                                qtyIsGlobal: qtyOverride === undefined,
+                                effect: effect || '' };
                         isRolling = false;
                     }
                 }, tickMs);
@@ -3876,11 +3927,12 @@
                             // questo, dopo un preset multi-dado (Palla di Fuoco,
                             // Onda Tonante, ...) il click sul display ripeterebbe
                             // l'ultimo tiro "vecchio" o cadrebbe sul default D20.
-                            lastRoll = { kind: 'dice', sides, qty, mod,
-                                         modIsGlobal: modOverride === undefined,
-                                         qtyIsGlobal: qtyOverride === undefined,
-                                         effect: effect || '',
-                                         spellId: spellId || '' };
+                            lastRoll = spellOrigin
+                                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                                : { kind: 'dice', sides, qty, mod,
+                                    modIsGlobal: modOverride === undefined,
+                                    qtyIsGlobal: qtyOverride === undefined,
+                                    effect: effect || '' };
                             isRolling = false;
                         });
                     }, motionDuration(MULTI_RESULT_HOLD_MS));
@@ -3897,8 +3949,12 @@
         // Tira formule con più termini mantenendo separati i gruppi meccanici:
         // Acid Arrow 4d4+2d4, Ice Storm 2d8+4d6, Flame Strike 4d6+4d6,
         // Scorching Ray 2d6+2d6+2d6 e Meteor Swarm 20d6+20d6.
-        function rollFormulaDice(terms, modOverride, effect, spellId) {
+        function rollFormulaDice(terms, modOverride, effect) {
             if (isRolling) return;
+            // Come in rollDice: consuma subito la provenienza "preset
+            // incantesimo" e riversala in lastRoll a fine animazione.
+            const spellOrigin = pendingSpellId;
+            pendingSpellId = '';
             const normalized = terms.map(function(term) {
                 return { qty: term.qty, sides: term.sides };
             });
@@ -3945,7 +4001,7 @@
             });
 
             display.parentNode.insertBefore(container, display.nextSibling);
-            label.textContent = '🎲 ' + formatDiceTerms(normalized) + '…';
+            label.textContent = t('rollingFormula', formatDiceTerms(normalized));
 
             let iterations = 0;
             const iv = setInterval(function() {
@@ -4025,14 +4081,15 @@
                             const refSides = normalized[0].sides;
                             spawnParticles(refSides, Math.max(1, Math.min(refSides, Math.round(sum / maxSum * refSides))), display);
                             addHistory(-normalized[0].sides, sum, mod, total, details);
-                            lastRoll = {
-                                kind: 'formula',
-                                terms: normalized,
-                                mod,
-                                modIsGlobal: modOverride === undefined,
-                                effect: effect || '',
-                                spellId: spellId || ''
-                            };
+                            lastRoll = spellOrigin
+                                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                                : {
+                                    kind: 'formula',
+                                    terms: normalized,
+                                    mod,
+                                    modIsGlobal: modOverride === undefined,
+                                    effect: effect || ''
+                                };
                             isRolling = false;
                         }
                     );
@@ -4198,24 +4255,27 @@
         // Un solo toast alla volta: crit/fumble e conferme (preferiti,
         // cronologia) possono arrivare a poche centinaia di ms l'uno
         // dall'altro, e i messaggi si impilavano al centro dello schermo.
-        // Sostituiamo quello ancora visibile, riavviando la sua uscita.
+        // Quello ancora visibile esce con un breve fade-out dedicato
+        // (.toast-gone, 180ms) invece di sparire a piena opacità: la sua
+        // uscita CSS naturale parte solo a 1.5s, quindi il messaggio
+        // sostituito può essere appena comparso.
         let activeToast = null;
-        let activeToastTimer = null;
         function showToast(msg) {
-            if (activeToastTimer) clearTimeout(activeToastTimer);
-            if (activeToast) activeToast.remove();
+            if (activeToast && activeToast.isConnected) {
+                activeToast.classList.add('toast-gone');
+                const replaced = activeToast;
+                setTimeout(function() { replaced.remove(); }, 180);
+            }
             const toast = document.createElement('div');
             toast.className = 'toast';
             toast.textContent = msg;
             document.body.appendChild(toast);
             activeToast = toast;
-            activeToastTimer = setTimeout(function() {
-                toast.remove();
-                if (activeToast === toast) {
-                    activeToast = null;
-                    activeToastTimer = null;
-                }
-            }, 2000);
+            // A 2s l'animazione toastOut (0.3s a partire da 1.5s) è ormai
+            // conclusa e il nodo è invisibile: rimozione secca. remove() su
+            // un nodo già rimosso è un no-op, quindi sostituzioni e timer
+            // non hanno bisogno di altro bookkeeping.
+            setTimeout(function() { toast.remove(); }, 2000);
         }
 
         function vibrateCrit(isSuccess) {
@@ -4265,7 +4325,10 @@
         // viene eseguito in differita controlla prima che il contenitore sia
         // ancora agganciato al documento.
         function isFxLive(container) {
-            return Boolean(container) && container.isConnected !== false;
+            // Stessa forma forte di collapseMultiDice(): un nodo è vivo solo
+            // se esiste ed è davvero agganciato al documento (un mock senza
+            // isConnected è "morto", non "vivo per default").
+            return Boolean(container && container.isConnected);
         }
         function spawnFxSmoke(container, dx) {
             if (!isFxLive(container)) return;
@@ -4630,24 +4693,24 @@
         function rollSpellPreset(spellId) {
             const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
             if (!spell || isRolling) return;
-            closeActiveModal();
+            // Niente closeActiveModal() qui: questa funzione serve anche al
+            // "ripeti" dal display (rerollOrInitial), che non deve chiudere
+            // modali né toccare la cronologia del browser. La chiusura vive
+            // nei gestori click delle card, dove l'utente ha davvero scelto
+            // qualcosa dalla modale.
             const terms = getSpellTerms(spell);
             const modOverride = spell.useGlobalMod
                 ? undefined
                 : getSpellModifier(spell);
-            // spellId viaggia fino a lastRoll: al reroll la formula viene
-            // ricalcolata dagli slider correnti (getSpellTerms/getSpellModifier)
-            // invece di ripetere i termini congelati al momento del tiro.
+            // La provenienza viaggia via pendingSpellId fino a lastRoll
+            // (kind='spell'): al reroll la formula viene ricalcolata dagli
+            // slider correnti (getSpellTerms/getSpellModifier) invece di
+            // ripetere i termini congelati al momento del tiro.
+            pendingSpellId = spell.id;
             if (terms.length > 1) {
-                rollFormulaDice(terms, modOverride, spell.effect || '', spellId);
+                rollFormulaDice(terms, modOverride, spell.effect || '');
             } else {
-                rollDice(
-                    terms[0].sides,
-                    terms[0].qty,
-                    modOverride,
-                    spell.effect || '',
-                    spellId
-                );
+                rollDice(terms[0].sides, terms[0].qty, modOverride, spell.effect || '');
             }
         }
 
@@ -4759,7 +4822,7 @@
             if (isRolling) return;
             if (lastRoll) {
                 const r = lastRoll;
-                if (r.spellId) {
+                if (r.kind === 'spell') {
                     // Preset incantesimo: si riparte dall'id, non dai termini
                     // salvati, così Character level e Higher-level slot correnti
                     // decidono la formula (es. Palla di Fuoco 8d6 → 11d6 dopo
@@ -4778,6 +4841,10 @@
                         r.effect
                     );
                 } else if (r.kind === 'formula') {
+                    // Formula senza provenienza incantesimo: oggi
+                    // rollFormulaDice è invocata solo da rollSpellPreset (che
+                    // marca kind='spell'), quindi questo braccio è il
+                    // percorso generico per eventuali formule future.
                     rollFormulaDice(
                         r.terms,
                         r.modIsGlobal ? undefined : r.mod,

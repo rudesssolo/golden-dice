@@ -77,7 +77,3 @@ yarn-debug.log*
 yarn-error.log*
 package-lock.json
 yarn.lock
-
-# ============== Note ==============
-# La cartella .old-versions/ è INCLUSA intenzionalmente nel repo
-# per preservare la cronologia dello sviluppo del progetto.

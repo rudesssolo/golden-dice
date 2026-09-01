@@ -61,6 +61,121 @@ function section(source, startMarker, endMarker) {
     return source.slice(start, end);
 }
 
+// Estrazione a delimitatori bilanciati: parte dalla FINE del marker (es.
+// 'function rollSpellPreset(') e restituisce il blocco fino alla parentesi/
+// graffa corrispondente, ignorando stringhe, template literal, escape e
+// commenti. Rispetto a section() con due marker non dipende più dai commenti
+// in prosa come fine sezione (riformularli rompeva la suite) e non ingloba
+// più per sbaglio le funzioni vicine.
+function extractBalanced(source, startMarker) {
+    const start = source.indexOf(startMarker);
+    assert.ok(start >= 0, `Missing marker: ${startMarker}`);
+    const openers = { '(': ')', '[': ']', '{': '}' };
+    const stack = [];
+    let root = null;
+    let i = start + startMarker.length;
+    while (i < source.length) {
+        const ch = source[i];
+        const next = source[i + 1];
+        if (ch === '\\') { i += 2; continue; }
+        if (ch === '/' && next === '/') {
+            const newline = source.indexOf('\n', i);
+            if (newline < 0) break;
+            i = newline + 1;
+            continue;
+        }
+        if (ch === '/' && next === '*') {
+            const end = source.indexOf('*/', i);
+            if (end < 0) break;
+            i = end + 2;
+            continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') {
+            i += 1;
+            while (i < source.length && source[i] !== ch) {
+                if (source[i] === '\\') i += 1;
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if (openers[ch]) {
+            stack.push(openers[ch]);
+            root = root || openers[ch];
+        } else if (ch === ')' || ch === ']' || ch === '}') {
+            if (stack.length === 0) {
+                // Delimitatore orfano prima dell'apertura del blocco (es. la
+                // ')' che chiude la firma, già inclusa nel marker): si ignora.
+                i += 1;
+                continue;
+            }
+            assert.equal(ch, stack.pop(), `Unbalanced '${ch}' in: ${startMarker}`);
+            if (stack.length === 0) return source.slice(start, i + 1);
+        }
+        i += 1;
+    }
+    assert.fail(`Unbalanced block in: ${startMarker}`);
+}
+
+// Concatenazione di estrazioni bilanciate, una per intestazione.
+function functionsOf(source, ...headers) {
+    return headers.map(header => extractBalanced(source, header)).join('\n');
+}
+
+// Context vm condiviso per i test di reroll: le stub rollDice/rollFormulaDice
+// riproducono la semantica delle primitive reali — consumano pendingSpellId
+// in ingresso e scrivono lastRoll con la stessa forma (kind='spell' minimo,
+// oppure la forma completa per kind='dice'/'formula') — così le due suite di
+// reroll non divergono più sulla forma di lastRoll.
+function createRerollContext(overrides = {}) {
+    const context = {
+        isRolling: false,
+        currentQty: 1,
+        globalModifier: 0,
+        pendingSpellId: '',
+        lastRoll: null,
+        calls: [],
+        lastCall: null,
+        getModifier: () => context.globalModifier,
+        closeActiveModal() {},
+        rollD20Pair() {},
+        rollDice(sides, qtyOverride, modOverride, effect) {
+            const spellOrigin = context.pendingSpellId;
+            context.pendingSpellId = '';
+            const qty = qtyOverride !== undefined ? qtyOverride : context.currentQty;
+            const mod = modOverride !== undefined ? modOverride : context.getModifier();
+            context.lastCall = { sides, qtyOverride, modOverride, effect };
+            context.calls.push({ fn: 'rollDice', sides, qty, mod, effect: effect || '' });
+            context.lastRoll = spellOrigin
+                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                : {
+                    kind: 'dice', sides, qty, mod,
+                    qtyIsGlobal: qtyOverride === undefined,
+                    modIsGlobal: modOverride === undefined,
+                    effect: effect || ''
+                };
+        },
+        rollFormulaDice(terms, modOverride, effect) {
+            const spellOrigin = context.pendingSpellId;
+            context.pendingSpellId = '';
+            const normalized = terms.map(term => ({ qty: term.qty, sides: term.sides }));
+            const mod = modOverride !== undefined ? modOverride : context.getModifier();
+            context.lastCall = { terms: normalized, modOverride, effect };
+            context.calls.push({ fn: 'rollFormulaDice', terms: normalized, mod, effect: effect || '' });
+            context.lastRoll = spellOrigin
+                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                : {
+                    kind: 'formula',
+                    terms: normalized,
+                    mod,
+                    modIsGlobal: modOverride === undefined,
+                    effect: effect || ''
+                };
+        }
+    };
+    return Object.assign(context, overrides);
+}
+
 function testSyntaxAndMetadata() {
     const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length > 0);
@@ -158,7 +273,12 @@ function testWeaponsAndTotals() {
     assert.equal(weaponContext.weaponApi.formula(longsword, false), '1d8+mod');
     assert.equal(weaponContext.weaponApi.formula(longsword, true), '1d10+mod');
 
-    const totalSource = section(html, 'function calculateTotal(', '// Pattern di vibrazione');
+    const totalSource = functionsOf(
+        html,
+        'function calculateTotal(',
+        'function formatSignedModifier(',
+        'function randomDie('
+    );
     const totalContext = {
         crypto: {
             getRandomValues(buffer) {
@@ -200,7 +320,7 @@ function testPresetRendering() {
     const spellSource = section(
         html,
         'const SPELLS = [',
-        '// Normalizza una stringa di ricerca:'
+        'function normalizeSearchText('
     );
     vm.runInContext(`${spellSource}
         renderSpellPresets();
@@ -222,12 +342,12 @@ function testPresetRendering() {
     const cardBuilderSource = section(
         html,
         'function buildPresetCard(config)',
-        '// Genera dinamicamente le sezioni "Trucchetti"'
+        'function renderSpellPresets()'
     );
     const weaponRenderSource = section(
         html,
         'const WEAPONS = [',
-        '// Filtra le card in #overlayArmiPanel'
+        'function setupWeaponSearch('
     );
     vm.runInContext(`${cardBuilderSource}
         ${weaponRenderSource}
@@ -282,7 +402,7 @@ function testPresetRendering() {
     const favoritesSource = section(
         html,
         'function renderFavoritesPanel()',
-        '// setupFavTabs()'
+        'function setupFavTabs('
     );
     vm.runInContext(`${favoritesSource}
         this.renderFavorites = renderFavoritesPanel;`, favoriteContext);
@@ -294,33 +414,17 @@ function testPresetRendering() {
 }
 
 function testRerollProvenance() {
-    const source = section(
-        html,
-        'function rerollOrInitial()',
-        "display.addEventListener('click', rerollOrInitial)"
-    );
-    const context = {
-        isRolling: false,
+    const source = functionsOf(html, 'function rerollOrInitial(');
+    const context = createRerollContext({
         currentQty: 2,
         globalModifier: 1,
         lastRoll: {
             kind: 'dice', sides: 8, qty: 2, mod: 1,
             qtyIsGlobal: true, modIsGlobal: true, effect: ''
-        },
-        calls: [],
-        getModifier: () => context.globalModifier,
-        rollFormulaDice() {},
-        rollD20Pair() {}
-    };
-    context.rollDice = (sides, qtyOverride, modOverride, effect) => {
-        context.calls.push({ sides, qtyOverride, modOverride, effect });
-        context.lastRoll = {
-            kind: 'dice', sides, effect,
-            qty: qtyOverride === undefined ? context.currentQty : qtyOverride,
-            mod: modOverride === undefined ? context.globalModifier : modOverride,
-            qtyIsGlobal: qtyOverride === undefined,
-            modIsGlobal: modOverride === undefined
-        };
+        }
+    });
+    context.rollSpellPreset = spellId => {
+        context.calls.push({ fn: 'rollSpellPreset', spellId });
     };
     vm.createContext(context);
     vm.runInContext(`${source}; rerollOrInitial();`, context);
@@ -328,16 +432,25 @@ function testRerollProvenance() {
     context.globalModifier = 7;
     vm.runInContext('rerollOrInitial();', context);
     assert.equal(context.calls.length, 2);
-    assert.equal(context.calls[1].qtyOverride, undefined);
-    assert.equal(context.calls[1].modOverride, undefined);
+    assert.equal(context.lastCall.qtyOverride, undefined);
+    assert.equal(context.lastCall.modOverride, undefined);
     assert.equal(context.lastRoll.qty, 5);
     assert.equal(context.lastRoll.mod, 7);
+
+    // kind='spell': il reroll riparte dall'id del preset, non dai termini.
+    context.lastRoll = { kind: 'spell', spellId: 'fireBolt', effect: 'fire' };
+    vm.runInContext('rerollOrInitial();', context);
+    assert.deepEqual(
+        context.calls[2],
+        { fn: 'rollSpellPreset', spellId: 'fireBolt' }
+    );
 
     context.lastRoll = null;
     context.currentQty = 12;
     vm.runInContext('rerollOrInitial();', context);
-    assert.equal(context.calls[2].sides, 20);
-    assert.equal(context.calls[2].qtyOverride, 1);
+    assert.equal(context.calls[3].fn, 'rollDice');
+    assert.equal(context.calls[3].sides, 20);
+    assert.equal(context.lastCall.qtyOverride, 1);
 }
 
 // Il reroll di un preset incantesimo deve ricalcolare la formula dagli slider
@@ -346,53 +459,9 @@ function testRerollProvenance() {
 // display ripeteva 8d6 invece di 11d6.
 function testSpellRerollUsesCurrentScaling() {
     const spellsSource = section(html, 'const SPELLS = [', 'function renderSpellPresets()');
-    const presetSource = section(
-        html,
-        'function rollSpellPreset(spellId)',
-        "// Click fuori dall'overlay per chiudere"
-    );
-    const rerollSource = section(
-        html,
-        'function rerollOrInitial()',
-        "display.addEventListener('click', rerollOrInitial)"
-    );
-    const context = {
-        isRolling: false,
-        currentQty: 1,
-        globalModifier: 0,
-        lastRoll: null,
-        calls: [],
-        getModifier: () => context.globalModifier,
-        closeActiveModal() {},
-        rollDice(sides, qtyOverride, modOverride, effect, spellId) {
-            const qty = qtyOverride !== undefined ? qtyOverride : context.currentQty;
-            const mod = modOverride !== undefined ? modOverride : context.getModifier();
-            context.calls.push({ fn: 'rollDice', sides, qty, mod, effect });
-            context.lastRoll = {
-                kind: 'dice', sides, qty, mod,
-                qtyIsGlobal: qtyOverride === undefined,
-                modIsGlobal: modOverride === undefined,
-                effect: effect || '',
-                spellId: spellId || ''
-            };
-        },
-        rollFormulaDice(terms, modOverride, effect, spellId) {
-            const mod = modOverride !== undefined ? modOverride : context.getModifier();
-            context.calls.push({
-                fn: 'rollFormulaDice',
-                terms: terms.map(term => ({ qty: term.qty, sides: term.sides })),
-                mod, effect
-            });
-            context.lastRoll = {
-                kind: 'formula',
-                terms: terms.map(term => ({ qty: term.qty, sides: term.sides })),
-                mod,
-                modIsGlobal: modOverride === undefined,
-                effect: effect || '',
-                spellId: spellId || ''
-            };
-        }
-    };
+    const presetSource = functionsOf(html, 'function rollSpellPreset(');
+    const rerollSource = functionsOf(html, 'function rerollOrInitial(');
+    const context = createRerollContext();
     vm.createContext(context);
     vm.runInContext(`${spellsSource}
         ${presetSource}
@@ -411,7 +480,11 @@ function testSpellRerollUsesCurrentScaling() {
     // Trucchetto: il moltiplicatore per livello deve essere riapplicato.
     api.setScale(1, 0);
     api.rollSpell('fireBolt');
-    assert.deepEqual(context.calls[0], { fn: 'rollDice', sides: 10, qty: 1, mod: 0, effect: 'fire' });
+    assert.equal(context.calls[0].fn, 'rollDice');
+    assert.equal(context.calls[0].sides, 10);
+    assert.equal(context.calls[0].qty, 1);
+    assert.equal(context.calls[0].mod, 0);
+    assert.equal(context.calls[0].effect, 'fire');
     api.setScale(5, 0);
     context.calls.length = 0;
     api.reroll();
@@ -422,6 +495,7 @@ function testSpellRerollUsesCurrentScaling() {
     context.calls.length = 0;
     api.rollSpell('fireball');
     assert.equal(context.calls.length, 1);
+    assert.equal(context.lastRoll.kind, 'spell');
     assert.equal(context.lastRoll.spellId, 'fireball');
     api.setScale(1, 3);
     context.calls.length = 0;
@@ -439,21 +513,23 @@ function testSpellRerollUsesCurrentScaling() {
     api.reroll();
     assert.equal(context.calls[0].terms.length, 4, 'appended term must be recalculated');
 
-    // Un tiro NON da preset (nessuno spellId) continua a ripetere i valori
-    // congelati: la fix non deve cambiare il comportamento dei bottoni dado.
+    // Un tiro NON da preset (kind='dice' senza provenienza spell) continua a
+    // ripetere i valori congelati: la fix non deve cambiare il comportamento
+    // dei bottoni dado.
     context.lastRoll = {
         kind: 'dice', sides: 8, qty: 3, mod: 0,
-        qtyIsGlobal: false, modIsGlobal: false, effect: '', spellId: ''
+        qtyIsGlobal: false, modIsGlobal: false, effect: ''
     };
     context.currentQty = 9;
     context.calls.length = 0;
     api.reroll();
     assert.equal(context.calls[0].qty, 3, 'non-preset reroll must keep the frozen quantity');
 
-    // I preset arma non passano spellId: restano sul percorso mod-globale.
+    // I preset arma non hanno provenienza spell: restano sul percorso
+    // mod-globale.
     context.lastRoll = {
         kind: 'dice', sides: 8, qty: 1, mod: 4,
-        qtyIsGlobal: false, modIsGlobal: true, effect: 'melee-hit', spellId: ''
+        qtyIsGlobal: false, modIsGlobal: true, effect: 'melee-hit'
     };
     context.globalModifier = -2;
     context.calls.length = 0;
@@ -521,6 +597,7 @@ function testPresetSelectionWhileRolling() {
     const rolls = [];
     const context = {
         isRolling: true,
+        pendingSpellId: '',
         SPELLS: [{ id: 'fireBolt', sides: 10, qty: 1, effect: 'fire' }],
         WEAPONS: [{ id: 'longsword', sides: 8, versatileSides: 10, qty: 1, range: 'melee' }],
         closeActiveModal: () => { closes += 1; },
@@ -530,10 +607,11 @@ function testPresetSelectionWhileRolling() {
         rollDice: (...args) => rolls.push(args)
     };
     vm.createContext(context);
-    const source = section(
+    const source = functionsOf(
         html,
-        'function rollSpellPreset(spellId)',
-        '// Click fuori dall\'overlay per chiudere'
+        'function rollSpellPreset(',
+        'function rollWeaponPreset(',
+        'function rollPreset('
     );
     vm.runInContext(`${source}
         this.rollSpell = rollSpellPreset;
@@ -544,10 +622,16 @@ function testPresetSelectionWhileRolling() {
     assert.equal(closes, 0);
     assert.equal(rolls.length, 0);
 
+    // Fuori da un tiro in corso: il preset incantesimo NON chiude la modale
+    // (la chiusura vive nel gestore click della card, così il reroll dal
+    // display non tocca modali né history), mentre il preset arma sì.
     context.isRolling = false;
     context.rollSpell('fireBolt');
-    assert.equal(closes, 1);
     assert.equal(rolls.length, 1);
+    assert.equal(closes, 0, 'spell preset roll must not close the modal itself');
+    context.rollWeapon('longsword', false);
+    assert.equal(rolls.length, 2);
+    assert.equal(closes, 1, 'weapon preset roll closes its modal');
 }
 
 function testAccessibilityAndMotion() {
@@ -606,7 +690,7 @@ function testMultiDiceCollapse() {
     const densitySource = section(
         html,
         'function sizeMultiDiceGrid(',
-        '/* FLIP semplificato'
+        'function collapseMultiDice('
     );
     const densityContext = {};
     vm.createContext(densityContext);
@@ -626,7 +710,7 @@ function testMultiDiceCollapse() {
     const source = section(
         html,
         'function collapseMultiDice(',
-        '// I tiri generici possono produrre risultati negativi.'
+        'function calculateTotal('
     );
     const timers = [];
     const containerClasses = new Set();
@@ -786,7 +870,7 @@ function testReviewFixes() {
     assert.doesNotMatch(html, /ROLL_VIBRATE_PATTERN/);
     assert.match(html, /function vibrateRoll\(ticks\)/);
     assert.match(html, /vibrateRoll\(ADV_ROLL_TICKS\)/);
-    const patternSource = section(html, 'function buildRollVibratePattern(', '// Limite del modificatore');
+    const patternSource = functionsOf(html, 'function buildRollVibratePattern(');
     const patternContext = {};
     vm.createContext(patternContext);
     vm.runInContext(`${patternSource}; this.build = buildRollVibratePattern;`, patternContext);
@@ -809,7 +893,7 @@ function testReviewFixes() {
 }
 
 function testHapticPreference() {
-    const source = section(html, 'function vibrateCrit(', '// vibrateRoll()');
+    const source = functionsOf(html, 'function vibrateCrit(');
     const calls = [];
     const context = {
         hapticEnabled: false,
@@ -830,7 +914,7 @@ function testHapticPreference() {
 }
 
 function testHapticToggleReducedMotion() {
-    const source = section(html, 'function setHaptic(enabled)', '// Gli overlay');
+    const source = functionsOf(html, 'function setHaptic(');
     const calls = [];
     const context = {
         hapticEnabled: true,
@@ -904,7 +988,7 @@ async function testInstallStateAndSecurity() {
     const source = section(
         html,
         'function isAppInstalled()',
-        '// setHaptic(enabled)'
+        'function setHaptic('
     );
     vm.runInContext(`${source}
         this.install = installApp;`, context);
@@ -1069,7 +1153,12 @@ async function testServiceWorker() {
 // rimosso: un nuovo tiro richiama clearFxContainer(), ma le callback in
 // differita restavano vive per ~4s a popolare un nodo orfano.
 function testFxHelpersSkipDetachedContainer() {
-    const source = section(html, 'function spawnFxFlame(', 'function startEffectSequence(effect)');
+    const source = functionsOf(
+        html,
+        'function spawnFxFlame(',
+        'function isFxLive(',
+        'function spawnFxSmoke('
+    );
     const makeContainer = isConnected => ({
         isConnected,
         children: [],
@@ -1101,14 +1190,20 @@ function testFxHelpersSkipDetachedContainer() {
 }
 
 // M2 — la ricerca degli overlay va azzerata alla riapertura, altrimenti la
-// lista ricompare filtrata senza motivo apparente.
+// lista ricompare filtrata senza motivo apparente. Il filtro viene riapplicato
+// tramite l'applier registrato da setupPresetSearch in presetSearchAppliers,
+// non sintetizzando un evento 'input' (non-bubbling: non raggiungerebbe un
+// listener delegato).
 function testPresetSearchResetsOnOpen() {
-    const source = section(html, 'function isModalOverlayId(id)', 'function closeModal(overlayId)');
-    let inputEvents = 0;
-    const input = {
-        value: 'fuoco',
-        dispatchEvent(event) { if (event && event.type === 'input') inputEvents += 1; }
-    };
+    const source = functionsOf(
+        html,
+        'function isModalOverlayId(',
+        'function resetPresetSearch(',
+        'function showModal('
+    );
+    let applies = 0;
+    const apply = () => { applies += 1; };
+    const input = { value: 'fuoco' };
     const overlay = {
         id: 'overlayMagia',
         classList: { add() {}, contains: () => false },
@@ -1121,49 +1216,66 @@ function testPresetSearchResetsOnOpen() {
         document: { getElementById: () => overlay },
         renderFavoritesPanel() {},
         setTimeout() {},
-        Event: class { constructor(type) { this.type = type; } }
+        presetSearchAppliers: new Map([[input, apply]])
     };
     vm.createContext(context);
     vm.runInContext(`${source}; this.show = showModal;`, context);
 
     context.show('overlayMagia');
     assert.equal(input.value, '', 'search must be cleared when the overlay opens');
-    assert.equal(inputEvents, 1, 'filter must be reapplied after clearing');
+    assert.equal(applies, 1, 'filter must be reapplied after clearing');
 
-    inputEvents = 0;
+    applies = 0;
     context.show('overlayMagia');
-    assert.equal(inputEvents, 0, 'an already empty search must not fire events');
+    assert.equal(applies, 0, 'an already empty search must not re-run the filter');
 }
 
 // M3 — un solo toast per volta: crit/fumble e conferme arrivavano sovrapposti.
+// Il toast sostituito esce con un rapido fade-out (classe .toast-gone e
+// rimozione a 180ms) invece di sparire a piena opacità.
 function testToastIsReplacedNotStacked() {
     const source = section(html, 'let activeToast = null;', 'function vibrateCrit(');
-    let pending = null;
+    const timers = [];
     const body = [];
+    function createToastNode() {
+        const node = {
+            className: '',
+            textContent: '',
+            isConnected: true,
+            classes: [],
+            remove() {
+                node.isConnected = false;
+                const index = body.indexOf(node);
+                if (index >= 0) body.splice(index, 1);
+            }
+        };
+        node.classList = { add: name => node.classes.push(name) };
+        return node;
+    }
     const context = {
         document: {
-            createElement: () => ({
-                className: '',
-                textContent: '',
-                remove() {
-                    const index = body.indexOf(this);
-                    if (index >= 0) body.splice(index, 1);
-                }
-            }),
-            body: { appendChild(node) { body.push(node); } }
+            createElement: createToastNode,
+            body: { appendChild: node => body.push(node) }
         },
-        setTimeout(callback) { pending = callback; return 1; },
-        clearTimeout() { pending = null; }
+        setTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; }
     };
     vm.createContext(context);
     vm.runInContext(`${source}; this.toast = showToast;`, context);
+    const advance = ms => {
+        for (let i = timers.length - 1; i >= 0; i--) {
+            if (timers[i].delay <= ms) timers.splice(i, 1)[0].callback();
+        }
+    };
 
     context.toast('crit20');
     context.toast('favAdded');
-    assert.equal(body.length, 1, 'only one toast may be visible');
+    assert.equal(body.length, 2, 'the replaced toast stays in the DOM during its fade-out');
+    assert.deepEqual(body[0].classes, ['toast-gone'], 'the replaced toast starts its quick fade-out');
+    advance(180);
+    assert.equal(body.length, 1, 'only one toast may be visible after the fade-out');
     assert.equal(body[0].textContent, 'favAdded', 'the newest message wins');
 
-    pending();
+    advance(2000);
     assert.equal(body.length, 0, 'the toast disappears once its timer fires');
 
     context.toast('afterTimeout');

@@ -4,7 +4,7 @@
   "short_name": "Golden Dice",
   "description": "An installable D&D dice roller that works offline.",
   "lang": "en",
-  "start_url": "./",
+  "start_url": "./golden-dice.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
