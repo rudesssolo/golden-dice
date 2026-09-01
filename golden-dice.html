@@ -1200,6 +1200,13 @@
             box-shadow: 0 0 18px rgba(240, 192, 64, 0.25);
         }
         .lang-option.active .lang-name { color: var(--text); }
+        /* Opzione quantità attiva nell'overlay: stesso linguaggio visivo
+           delle opzioni lingua/vibrazione (bordo oro + bagliore). */
+        #qtyOptionsGrid .preset-card.active {
+            border-color: var(--gold);
+            background: rgba(240, 192, 64, 0.12);
+            box-shadow: 0 0 18px rgba(240, 192, 64, 0.25);
+        }
         .install-option {
             width: calc(100% - 12px);
             margin: 0 6px;
@@ -3170,10 +3177,22 @@
             hideAllModals();
             showModal(overlayId);
             if (!history.state || history.state[MODAL_HISTORY_KEY] !== overlayId) {
-                history.pushState(
-                    Object.assign({}, history.state || {}, { [MODAL_HISTORY_KEY]: overlayId }),
-                    '', window.location.href
-                );
+                // Cambio modale→modale: la voce corrente della history
+                // appartiene alla modale che stiamo sostituendo, quindi la si
+                // sovrascrive invece di accumularne una per ogni switch
+                // (altrimenti N aperture = N Back, che riaprirebbero le
+                // modali precedenti in ordine inverso).
+                if (current) {
+                    history.replaceState(
+                        Object.assign({}, history.state || {}, { [MODAL_HISTORY_KEY]: overlayId }),
+                        '', window.location.href
+                    );
+                } else {
+                    history.pushState(
+                        Object.assign({}, history.state || {}, { [MODAL_HISTORY_KEY]: overlayId }),
+                        '', window.location.href
+                    );
+                }
             }
         }
 
@@ -3740,6 +3759,15 @@
             if (!button) return;
             button.textContent = '×' + currentQty;
             button.setAttribute('aria-label', t('diceQuantityValue', currentQty));
+            // Evidenzia l'opzione corrente nell'overlay quantità: senza
+            // questo, le 12 card sono visivamente identiche e non c'è
+            // feedback su quale valore è attivo. Stesso pattern
+            // active/aria-pressed delle opzioni lingua/vibrazione.
+            document.querySelectorAll('#qtyOptionsGrid [data-qty-option]').forEach(function(option) {
+                const isActive = Number(option.getAttribute('data-qty-option')) === currentQty;
+                option.classList.toggle('active', isActive);
+                option.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
         }
 
         function renderQtyOptions() {
@@ -4263,6 +4291,13 @@
         function showToast(msg) {
             if (activeToast && activeToast.isConnected) {
                 activeToast.classList.add('toast-gone');
+                // Un burst ravvicinato può lasciare in DOM più nodi in
+                // fade-out (uno per sostituzione): si tiene solo il più
+                // recente e i più vecchi escono subito — al massimo due nodi
+                // contemporanei, quello in uscita e quello attivo.
+                document.querySelectorAll('.toast.toast-gone').forEach(function(el) {
+                    if (el !== activeToast) el.remove();
+                });
                 const replaced = activeToast;
                 setTimeout(function() { replaced.remove(); }, 180);
             }

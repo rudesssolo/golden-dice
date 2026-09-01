@@ -542,18 +542,38 @@ function testQuantityControls() {
     const qtyButton = new FakeElement('button');
     const grid = new FakeElement('div');
     const stored = [];
+    // updateQtyUI marca l'opzione attiva con classList/aria-pressed: servono
+    // entrambi sui nodi fake perché l'assert sia reale.
+    function createQtyNode(tagName) {
+        const node = new FakeElement(tagName);
+        const classes = new Set();
+        node.classes = classes;
+        node.classList = {
+            add: name => classes.add(name),
+            remove: name => classes.delete(name),
+            toggle(name, force) {
+                const on = force === undefined ? !classes.has(name) : Boolean(force);
+                if (on) classes.add(name); else classes.delete(name);
+            },
+            contains: name => classes.has(name)
+        };
+        return node;
+    }
     const context = {
         localStorage: {
             getItem: () => '5',
             setItem: (key, value) => stored.push({ key, value })
         },
         document: {
-            createElement: tagName => new FakeElement(tagName),
+            createElement: createQtyNode,
             getElementById(id) {
                 if (id === 'qtyBtn') return qtyButton;
                 if (id === 'qtyOptionsGrid') return grid;
                 return null;
-            }
+            },
+            querySelectorAll: selector => selector.includes('[data-qty-option]')
+                ? grid.children.filter(child => child.dataset.qtyOption !== undefined)
+                : []
         },
         t: (key, value) => `${key}:${value}`,
         closeModal() {}
@@ -583,6 +603,13 @@ function testQuantityControls() {
         grid.children.map(button => Number(button.dataset.qtyOption)),
         Array.from({ length: 12 }, (_, index) => index + 1)
     );
+
+    // L'opzione corrente è evidenziata già al boot (active + aria-pressed).
+    const option = n => grid.children.find(child => child.dataset.qtyOption === String(n));
+    assert.ok(option(5).classes.has('active'), 'current qty option is marked active at boot');
+    assert.equal(option(5).getAttribute('aria-pressed'), 'true');
+    assert.equal(option(8).getAttribute('aria-pressed'), 'false');
+
     context.chooseQty(13);
     assert.equal(context.getQty(), 5);
     assert.equal(stored.length, 0);
@@ -590,6 +617,12 @@ function testQuantityControls() {
     assert.equal(context.getQty(), 8);
     assert.equal(qtyButton.textContent, '×8');
     assert.deepEqual(stored, [{ key: 'golden-dice-qty', value: '8' }]);
+
+    // Dopo il cambio la nuova opzione è attiva e la vecchia torna neutra.
+    assert.ok(option(8).classes.has('active'), 'new qty option is marked active after setQty');
+    assert.equal(option(8).getAttribute('aria-pressed'), 'true');
+    assert.ok(!option(5).classes.has('active'), 'previous qty option loses the active mark');
+    assert.equal(option(5).getAttribute('aria-pressed'), 'false');
 }
 
 function testPresetSelectionWhileRolling() {
@@ -1058,6 +1091,7 @@ async function testServiceWorker() {
     const context = {
         URL,
         Promise,
+        Response,
         self: {
             location: {
                 origin: 'https://example.test',
@@ -1137,6 +1171,21 @@ async function testServiceWorker() {
     outcome = await navigate('/app/golden-dice.html', networkResponse);
     assert.equal(outcome.result, networkResponse);
     rejectPut = false;
+
+    // Asset non-navigate non in cache con rete assente: respondWith deve
+    // risolversi con un 504 esplicito, non rigettare (errore di rete opaco).
+    let assetPromise;
+    fetchImplementation = async () => { throw new Error('offline'); };
+    handlers.fetch({
+        request: {
+            method: 'GET',
+            mode: 'no-cors',
+            url: 'https://example.test/app/missing-asset.png'
+        },
+        respondWith(value) { assetPromise = value; }
+    });
+    const offlineAsset = await assetPromise;
+    assert.equal(offlineAsset.status, 504);
 
     const fallback = response(
         200,
@@ -1255,6 +1304,10 @@ function testToastIsReplacedNotStacked() {
     const context = {
         document: {
             createElement: createToastNode,
+            querySelectorAll: selector =>
+                selector === '.toast.toast-gone'
+                    ? body.filter(node => node.classes.includes('toast-gone'))
+                    : [],
             body: { appendChild: node => body.push(node) }
         },
         setTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; }
@@ -1280,6 +1333,16 @@ function testToastIsReplacedNotStacked() {
 
     context.toast('afterTimeout');
     assert.equal(body.length, 1, 'a new toast works after the previous expired');
+
+    // Burst di sostituzioni ravvicinate: al massimo un nodo in uscita oltre a
+    // quello attivo, indipendentemente da quanti toast arrivano <180ms.
+    context.toast('burst1');
+    context.toast('burst2');
+    context.toast('burst3');
+    assert.equal(body.length, 2, 'a burst leaves at most one fading node plus the active one');
+    advance(180);
+    assert.equal(body.length, 1);
+    assert.equal(body[0].textContent, 'burst3', 'the last burst message wins');
 }
 
 // M4 — l'input del modificatore è readonly: l'onchange era ineseguibile.

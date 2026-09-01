@@ -1,6 +1,6 @@
 // Cambiare un asset della shell cambia il digest verificato dalla suite e,
 // di conseguenza, il sorgente del service worker visto dal browser.
-const APP_SHELL_REVISION = 'sha256-b15041a3d371f738';
+const APP_SHELL_REVISION = 'sha256-ff3e029dbd343fdb';
 const CACHE_NAME = 'golden-dice-' + APP_SHELL_REVISION;
 const APP_PAGE = './golden-dice.html';
 const APP_SHELL = [
@@ -80,7 +80,14 @@ self.addEventListener('fetch', event => {
         return caches.open(CACHE_NAME)
           .then(cache => cache.put(event.request, copy))
           .then(() => response, () => response);
-      });
+      })
+      // Offline con asset non in cache: respondWith non deve mai restituire
+      // una promise rejected (per la pagina sarebbe un errore di rete opaco,
+      // senza distinguo). Si risolve con un 504 esplicito.
+      .catch(() => new Response('Offline: asset not cached', {
+        status: 504,
+        statusText: 'Offline'
+      }));
     })
   );
 });
