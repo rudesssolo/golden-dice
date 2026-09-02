@@ -75,5 +75,8 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
-yarn.lock
+
+# ============== Artefatti di build ==============
+# Output della CI GitLab Pages (script `pages:`: mkdir public + cp):
+# va tenuto fuori dal repo per evitare commit accidentali in locale.
+public/

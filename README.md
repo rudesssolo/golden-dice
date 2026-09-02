@@ -1,7 +1,7 @@
 # 🎲 Golden Dice
 
 > A dependency-free **Dungeons & Dragons** dice roller that works fully offline.
-> English UI, mobile- and tablet-optimized, with animations, haptic feedback and roll history.
+> English/Italian UI, mobile- and tablet-optimized, with animations, haptic feedback and roll history.
 
 > 🇮🇹 [Versione italiana disponibile qui](README.it.md)
 
@@ -36,9 +36,8 @@
 
 ## 🚀 How to use
 
-Online versions:
+Online version:
 
-- GitHub Pages: **https://rudesssolo.github.io/golden-dice/**
 - GitLab Pages: **https://golden-dice-9d4cfe.gitlab.io/**
 
 ### On a PC

@@ -677,7 +677,7 @@
             border:1px solid rgba(255,255,255,0.06); max-height:200px; overflow-y:auto;
         }
         .history h3 { font-size:0.75rem; text-transform:uppercase; letter-spacing:2px; color:var(--text-dim); margin-bottom:6px; text-align:center; }
-        .history-list { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+        .history-list { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; list-style:none; }
         .history-item {
             background: rgba(255,255,255,0.05); padding: 4px 10px;
             border-radius: 20px; font-size: 0.8rem; font-weight: 700;
@@ -1671,9 +1671,9 @@
             <h3 data-i18n="history">📜 Cronologia</h3>
             <button class="clear-history-btn" onclick="clearHistory()" data-i18n="clear">🗑️ Svuota</button>
         </div>
-        <div class="history-list" id="historyList">
-            <span class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</span>
-        </div>
+        <ul class="history-list" id="historyList">
+            <li class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</li>
+        </ul>
     </div>
 
     <div class="update-notice" id="updateNotice" role="status" aria-live="polite" hidden>
@@ -3111,7 +3111,10 @@
             'overlayQty', 'overlaySettings'
         ];
         const MODAL_HISTORY_KEY = 'goldenDiceModal';
-        let lastModalTrigger = null;
+        // overlayId -> elemento che ha aperto la modale. La mappa sopravvive a
+        // Back/Forward: riaperta la finestra con Forward, la chiusura successiva
+        // può comunque riportare il focus al trigger originale.
+        const modalTriggers = new Map();
 
         function isModalOverlayId(id) {
             return MODAL_OVERLAY_IDS.includes(id);
@@ -3161,18 +3164,17 @@
             });
         }
 
-        function restoreModalFocus() {
-            if (lastModalTrigger && document.contains(lastModalTrigger)) {
-                lastModalTrigger.focus();
-            }
-            lastModalTrigger = null;
+        function restoreModalFocus(overlayId) {
+            const trigger = overlayId ? modalTriggers.get(overlayId) : null;
+            if (trigger && document.contains(trigger)) trigger.focus();
         }
 
         function openModal(overlayId) {
             if (!isModalOverlayId(overlayId)) return;
             const current = document.querySelector('.preset-overlay.open');
             if (current && current.id === overlayId) return;
-            if (!current) lastModalTrigger = document.activeElement;
+            if (current) modalTriggers.delete(current.id);
+            else modalTriggers.set(overlayId, document.activeElement);
             // Le finestre sono modali: non possono restarne due sovrapposte.
             hideAllModals();
             showModal(overlayId);
@@ -3206,7 +3208,8 @@
             } else {
                 overlay.classList.remove('open');
                 overlay.setAttribute('aria-hidden', 'true');
-                restoreModalFocus();
+                restoreModalFocus(overlayId);
+                modalTriggers.delete(overlayId);
             }
         }
 
@@ -3216,10 +3219,11 @@
         }
 
         window.addEventListener('popstate', function(e) {
+            const closing = document.querySelector('.preset-overlay.open');
             hideAllModals();
             const overlayId = e.state && e.state[MODAL_HISTORY_KEY];
             if (isModalOverlayId(overlayId)) showModal(overlayId);
-            else restoreModalFocus();
+            else restoreModalFocus(closing ? closing.id : null);
         });
 
         function toggleSettings() {
@@ -3700,22 +3704,26 @@
         }
 
         // Pattern di vibrazione per il "trotto" durante lo shuffle. Corto
-        // (10ms on, 50ms off) per essere percepibile ma non fastidioso: simula
-        // il rumore ritmico del dado che "corre" prima di fermarsi. L'ultimo
-        // impulso è 20ms per segnalare la "frenata". La lunghezza segue i tick
-        // di shuffle del tiro chiamante: ticks×10ms + (ticks−1)×50ms + 20ms
-        // di frenata (ROLL_TICKS=14 → 810ms per dadi singoli, multi-dado e
-        // formule; ADV_ROLL_TICKS=12 → 690ms per vantaggio/svantaggio), così
-        // la vibrazione termina sempre con lo shuffle, senza
-        // i 120ms residui del vecchio pattern unico. Se il tiro termina in
-        // crit/fumble, vibrateCrit() lo sovrascrive con il pattern marcato.
+        // (10ms on, pausa = tickMs−10) per essere percepibile ma non fastidioso:
+        // simula il rumore ritmico del dado che "corre" prima di fermarsi.
+        // L'ultimo impulso è 20ms per segnalare la "frenata". La lunghezza
+        // segue i tick di shuffle del tiro chiamante: ticks×10ms +
+        // (ticks−1)×(tickMs−10)ms + 20ms di frenata (tickMs predefinito 60ms:
+        // ROLL_TICKS=14 → 810ms per dadi singoli, multi-dado e formule;
+        // ADV_ROLL_TICKS=12 → 690ms per vantaggio/svantaggio), così la
+        // vibrazione termina sempre con lo shuffle, senza i 120ms residui del
+        // vecchio pattern unico. Il gelo passa un tickMs rallentato (84ms) e
+        // la pausa si allunga in tandem con lo shuffle più lento. Se il tiro
+        // termina in crit/fumble, vibrateCrit() lo sovrascrive con il pattern
+        // marcato.
         // Specifica W3C: la vibrazione è no-op silenziosamente su desktop e
         // iOS Safari (navigator.vibrate assente); vedi vibrateRoll().
-        function buildRollVibratePattern(ticks) {
+        function buildRollVibratePattern(ticks, tickMs) {
+            const pause = Math.max(0, (tickMs || 60) - 10);
             const pattern = [];
             for (let i = 0; i < ticks; i++) {
                 pattern.push(10);
-                if (i < ticks - 1) pattern.push(50); // 60ms per ciclo, come ROLL_TICK_MS
+                if (i < ticks - 1) pattern.push(pause);
             }
             pattern.push(20);
             return pattern;
@@ -3785,7 +3793,9 @@
                 const icon = document.createElement('span');
                 icon.className = 'p-icon';
                 icon.setAttribute('aria-hidden', 'true');
-                icon.textContent = '🎲'.repeat(quantity);
+                // Oltre 4 dadi l'emoji-riga va a capo e affolla la card: il
+                // numero resta l'etichetta primaria (.p-name sotto).
+                icon.textContent = '🎲'.repeat(Math.min(quantity, 4));
                 button.appendChild(icon);
 
                 const name = document.createElement('span');
@@ -3826,7 +3836,6 @@
             pendingSpellId = '';
             isRolling = true;
             clearFxContainer();
-            vibrateRoll();
             const mod = modOverride !== undefined ? modOverride : getModifier();
             const qty = qtyOverride !== undefined ? qtyOverride : currentQty;
             // Rallentamento leggero per gli incantesimi di gelo (Cono di Gelo e
@@ -3836,6 +3845,7 @@
             const tickMs = motionDuration(
                 effect === 'cold' ? Math.round(ROLL_TICK_MS * 1.4) : ROLL_TICK_MS
             );
+            vibrateRoll(ROLL_TICKS, tickMs);
 
             if (qty === 1) {
                 const roll = randomDie(sides);
@@ -3858,7 +3868,12 @@
                         let displayText = mod !== 0 ? total : roll;
                         diceNumber.textContent = displayText;
                         adjustFontSize(diceNumber, displayText);
-                        display.classList.add('result');
+                        // Con un effetto attivo la regola generata .result-<effetto>
+                        // sostituisce l'animation di .result (popIn compreso): il pop
+                        // di ingresso si recupera con la stessa Web Animation del
+                        // percorso multi-dado. Senza effetto, popIn resta in CSS.
+                        if (effect) showMultiResult(display);
+                        else display.classList.add('result');
                         if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); if (effect !== 'melee-hit' && effect !== 'ranged-hit') startEffectSequence(effect); }
                         if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20')); vibrateCrit(true); }
                         if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1')); vibrateCrit(false); }
@@ -4227,7 +4242,7 @@
         function rollDisadvantage() { rollD20Pair('disadvantage'); }
 
         function addHistory(sides, roll, mod, total, extra) {
-            const item = document.createElement('span');
+            const item = document.createElement('li');
             item.className = 'history-item';
             let text;
             if (sides < 0) { text = (extra || '') + ' → ' + roll; }
@@ -4334,14 +4349,16 @@
         // localStorage tramite il toggle "Vibrazione" nelle impostazioni).
         // navigator.vibrate(0) preventivo cancella qualsiasi vibrazione in
         // corso (es. crit precedente ancora in coda) per garantire un pattern
-        // pulito ad ogni nuovo roll.
-        function vibrateRoll(ticks) {
+        // pulito ad ogni nuovo roll. tickMs (opzionale) è il ritmo reale dello
+        // shuffle del tiro chiamante: il pattern lo segue, così gli incantesimi
+        // di gelo (shuffle rallentato) vibrano altrettanto lentamente.
+        function vibrateRoll(ticks, tickMs) {
             if (!hapticEnabled) return;
             if (!navigator.vibrate) return;
             if (prefersReducedMotion()) return;
             if (document.hidden) return;
             navigator.vibrate(0);
-            navigator.vibrate(buildRollVibratePattern(ticks || ROLL_TICKS));
+            navigator.vibrate(buildRollVibratePattern(ticks || ROLL_TICKS, tickMs));
         }
 
         function spawnFxFlame(container, dx) {
@@ -4804,7 +4821,7 @@
         }
 
         function clearHistory() {
-            historyList.innerHTML = '<span class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls"></span>';
+            historyList.innerHTML = '<li class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls"></li>';
             applyI18n();
             showToast(t('historyCleared'));
         }
@@ -4919,6 +4936,16 @@
             if (!active) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
+                // In un campo di ricerca con del testo, Escape svuota la query
+                // (comportamento atteso di type="search"); la chiusura della
+                // finestra avviene alla pressione successiva.
+                const searchInput = e.target.closest('input.preset-search');
+                if (searchInput && searchInput.value) {
+                    searchInput.value = '';
+                    const apply = presetSearchAppliers.get(searchInput);
+                    if (apply) apply();
+                    return;
+                }
                 closeActiveModal();
                 return;
             }

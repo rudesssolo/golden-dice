@@ -901,7 +901,7 @@ function testReviewFixes() {
 
     // B6/B-init — pattern vibrazione proporzionale ai tick, non costante unica.
     assert.doesNotMatch(html, /ROLL_VIBRATE_PATTERN/);
-    assert.match(html, /function vibrateRoll\(ticks\)/);
+    assert.match(html, /function vibrateRoll\(ticks, tickMs\)/);
     assert.match(html, /vibrateRoll\(ADV_ROLL_TICKS\)/);
     const patternSource = functionsOf(html, 'function buildRollVibratePattern(');
     const patternContext = {};
@@ -913,6 +913,10 @@ function testReviewFixes() {
     assert.equal(p12.length, 12 * 2);
     assert.equal(p12.reduce((a, b) => a + b, 0), 690); // < 720ms dello shuffle ADV
     assert.equal(p14[p14.length - 1], 20);
+    // Cold-roll: la pausa del trotto segue il tickMs rallentato (84ms), così
+    // la vibrazione dura quanto lo shuffle "congelato" (14×84ms).
+    const pCold = patternContext.build(14, 84);
+    assert.equal(pCold.reduce((a, b) => a + b, 0), 14 * 10 + 13 * 74 + 20);
 
     // B1 — notazione dado unificata su `d` minuscola.
     assert.doesNotMatch(html, /qty \+ 'D' \+ term\.sides/);
@@ -923,6 +927,17 @@ function testReviewFixes() {
     // B2 — particelle proporzionali al massimale, non alla media.
     assert.match(html, /Math\.min\(sides, Math\.round\(sum \/ \(qty \* sides\) \* sides\)\)/);
     assert.match(html, /Math\.min\(refSides, Math\.round\(sum \/ maxSum \* refSides\)\)/);
+
+    // Follow-up review — cronologia come lista semantica (ul/li, screen
+    // reader annunciano "lista, N voci") e icone delle quantità limitate a
+    // 4 dadi per non far wrappare la riga di emoji nella card.
+    assert.match(html, /<ul class="history-list" id="historyList">/);
+    assert.match(html, /document\.createElement\('li'\)/);
+    assert.match(html, /'🎲'\.repeat\(Math\.min\(quantity, 4\)\)/);
+
+    // Follow-up review — Escape con testo nel campo di ricerca svuota la
+    // query prima di chiudere la modale (comportamento type="search").
+    assert.match(html, /const searchInput = e\.target\.closest\('input\.preset-search'\);/);
 }
 
 function testHapticPreference() {
