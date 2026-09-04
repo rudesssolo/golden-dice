@@ -945,6 +945,60 @@
             25%  { opacity: 0.9; }
             100% { transform: translateY(-120px); opacity: 0; }
         }
+        /* --- Momenti critico/fallimento --- */
+        /* Critico (20 naturale): raggiera dorata che erutta dal dado + flare.
+           Come .fx-rays ma one-shot, più densa e con buco centrale più largo
+           (il dado non deve essere coperto). */
+        .fx-crit-rays {
+            position: absolute; left: 50%; top: 50%;
+            width: 340px; height: 340px; margin: -170px 0 0 -170px;
+            border-radius: 50%;
+            background: repeating-conic-gradient(
+                rgba(255,228,130,0.5) 0deg 7deg,
+                transparent 7deg 18deg);
+            -webkit-mask-image: radial-gradient(circle, transparent 14%, #000 34%, transparent 70%);
+            mask-image: radial-gradient(circle, transparent 14%, #000 34%, transparent 70%);
+            animation: critRays 0.9s cubic-bezier(0.2,0.8,0.3,1) forwards;
+            pointer-events: none;
+        }
+        @keyframes critRays {
+            0%   { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+            25%  { opacity: 1; }
+            100% { transform: scale(1.15) rotate(8deg); opacity: 0; }
+        }
+        .fx-crit-flare {
+            position: absolute; left: 50%; top: 50%;
+            width: 70px; height: 70px; margin: -35px 0 0 -35px;
+            border-radius: 50%;
+            background: radial-gradient(circle,
+                rgba(255,255,240,0.95), rgba(255,210,80,0.7) 45%, transparent 72%);
+            animation: critFlare 0.8s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes critFlare {
+            0%   { transform: scale(0.3); opacity: 1; }
+            100% { transform: scale(3.6); opacity: 0; }
+        }
+        /* Fallimento (1 naturale): flash cupo + vignetta rossa (la vignetta
+           riusa .fx-vignette, qui tinta dal contesto .fx-fumble). */
+        .fx-fumble { --effect-color: #c02020; --effect-glow1: rgba(220,30,30,0.5); }
+        .fx-fumble-flash {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle, rgba(200,20,20,0.26), transparent 75%);
+            animation: fumbleFlash 1s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes fumbleFlash {
+            0%   { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        /* Scintille dorate del critico (glyph ✦/⭐ con bagliore tinto oro). */
+        .particle.crit-spark {
+            color: #ffe9a0;
+            -webkit-text-fill-color: #ffe9a0;
+            filter: drop-shadow(0 0 4px rgba(255,215,0,0.95))
+                    drop-shadow(0 0 10px rgba(255,240,180,0.7));
+        }
         /* Spazi verticali simmetrici sopra/sotto .quick-roll rispetto alle
            righe adiacenti (.modifier-area sopra, .history sotto).
            .history ha margin-top:10px, quindi per avere 10px di spazio
@@ -1213,13 +1267,26 @@
            volta che toastOut è partita (da 1.5s in poi) vince l'animazione,
            ma a quel punto il toast è già in uscita per conto suo. */
         .toast.toast-gone { opacity: 0; }
+        /* Entrata a molla: il toast cala e rimbalza una volta, invece del
+           semplice fade. La curva overshoot (>1) dà lo snap. */
         @keyframes toastIn {
-            from { opacity:0; transform: translateX(-50%) translateY(-20px); }
-            to { opacity:1; transform: translateX(-50%) translateY(0); }
+            0%   { opacity:0; transform: translateX(-50%) translateY(-26px) scale(0.9); }
+            60%  { opacity:1; transform: translateX(-50%) translateY(4px) scale(1.04); }
+            100% { opacity:1; transform: translateX(-50%) translateY(0) scale(1); }
         }
         @keyframes toastOut {
             from { opacity:1; }
             to { opacity:0; }
+        }
+        /* Varianti per tipo: critico (verde) e fallimento (rosso) portano
+           bordo e bagliore coerenti con le classi .crit-success/.crit. */
+        .toast.crit {
+            border: 1px solid rgba(102,255,102,0.55);
+            box-shadow: 0 0 14px rgba(60,255,60,0.25);
+        }
+        .toast.fumble {
+            border: 1px solid rgba(255,102,102,0.55);
+            box-shadow: 0 0 14px rgba(255,60,60,0.25);
         }
         .history::-webkit-scrollbar { width: 4px; }
         .history::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
@@ -4310,8 +4377,8 @@
                         if (effect) showMultiResult(display);
                         else display.classList.add('result');
                         if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); startEffectSequence(effect); }
-                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20')); vibrateCrit(true); }
-                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1')); vibrateCrit(false); }
+                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20'), 'crit'); spawnCritBurst(); vibrateCrit(true); }
+                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1'), 'fumble'); spawnFumbleShroud(); vibrateCrit(false); }
                         let lbl = 'd' + sides;
                         if (mod > 0) lbl += ' +' + mod;
                         if (mod < 0) lbl += ' ' + mod;
@@ -4642,10 +4709,16 @@
 
                         if (picked === 20) {
                             winnerEl.classList.add('crit-success');
-                            showToast(t(isAdvantage ? 'critAdv' : 'critDis'));
+                            showToast(t(isAdvantage ? 'critAdv' : 'critDis'), 'crit');
+                            spawnCritBurst(winnerEl);
                             vibrateCrit(true);
                         }
-                        if (picked === 1) { winnerEl.classList.add('crit'); showToast(t(isAdvantage ? 'doubleOne' : 'fumbleDis')); vibrateCrit(false); }
+                        if (picked === 1) {
+                            winnerEl.classList.add('crit');
+                            showToast(t(isAdvantage ? 'doubleOne' : 'fumbleDis'), 'fumble');
+                            spawnFumbleShroud(winnerEl);
+                            vibrateCrit(false);
+                        }
 
                         let lbl = `${modeLabel} [${r1},${r2}] → ${picked}`;
                         if (mod !== 0) lbl += ` ${formatSignedModifier(mod)} = ${total}`;
@@ -4701,12 +4774,13 @@
             const rect = el.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
-            let symbols, count, baseDist, distJitter;
+            let symbols, count, baseDist, distJitter, extraClass = '';
             if (sides === 20 && roll === 20) {
-                symbols = ['✨','⭐','🌟'];
+                symbols = ['✦','✨','⭐','✷'];
                 count = 50;
                 baseDist = 100;
                 distJitter = 120;
+                extraClass = ' crit-spark';
             } else if (sides === 20 && roll === 1) {
                 symbols = ['💀'];
                 count = 20;
@@ -4720,7 +4794,7 @@
             }
             for (let i = 0; i < count; i++) {
                 const p = document.createElement('span');
-                p.className = 'particle';
+                p.className = 'particle' + extraClass;
                 p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
                 p.style.left = cx + 'px';
                 p.style.top = cy + 'px';
@@ -4741,13 +4815,13 @@
         // uscita CSS naturale parte solo a 1.5s, quindi il messaggio
         // sostituito può essere appena comparso.
         let activeToast = null;
-        function showToast(msg) {
+        function showToast(msg, type) {
             if (activeToast && activeToast.isConnected) {
                 activeToast.classList.add('toast-gone');
                 // Un burst ravvicinato può lasciare in DOM più nodi in
                 // fade-out (uno per sostituzione): si tiene solo il più
                 // recente e i più vecchi escono subito — al massimo due nodi
-                // contemporanei, quello in uscita e quello attivo.
+                // contemporaneamente, quello in uscita e quello attivo.
                 document.querySelectorAll('.toast.toast-gone').forEach(function(el) {
                     if (el !== activeToast) el.remove();
                 });
@@ -4755,7 +4829,8 @@
                 setTimeout(function() { replaced.remove(); }, 180);
             }
             const toast = document.createElement('div');
-            toast.className = 'toast';
+            // type: 'crit' (bordo verde), 'fumble' (bordo rosso), undefined.
+            toast.className = 'toast' + (type ? ' ' + type : '');
             toast.textContent = msg;
             document.body.appendChild(toast);
             activeToast = toast;
@@ -5178,9 +5253,12 @@
             }, 4200);
         }
 
-        function spawnCrackOverlay() {
-            const displayEl = document.getElementById('diceDisplay');
-            let fx = displayEl.querySelector('.fx-container');
+        function spawnCrackOverlay(host) {
+            const displayEl = host || document.getElementById('diceDisplay');
+            // Riusa solo un contenitore shatter preesistente: cercare un
+            // .fx-container qualunque invaderebbe contenitori di altri effetti
+            // (es. lo shroud del fumble, che ospita questo stesso spawner).
+            let fx = displayEl.querySelector('.fx-container.fx-shatter');
             if (!fx) {
                 fx = document.createElement('div');
                 fx.className = 'fx-container fx-shatter';
@@ -5330,6 +5408,47 @@
             streak.style.top = (30 + Math.random() * 40) + '%';
             fx.appendChild(streak);
             setTimeout(() => fx.remove(), 750);
+        }
+
+        // Critico (20 naturale): esplosione di raggi dorati + flare dal dado.
+        // targetEl permette di agganciare il burst alla metà vincitrice di
+        // vantaggio/svantaggio (il display principale è nascosto in quel momento).
+        function spawnCritBurst(targetEl) {
+            if (prefersReducedMotion()) return;
+            const host = targetEl || document.getElementById('diceDisplay');
+            const fx = document.createElement('div');
+            fx.className = 'fx-container fx-crit';
+            host.appendChild(fx);
+            const rays = document.createElement('div');
+            rays.className = 'fx-crit-rays';
+            fx.appendChild(rays);
+            const flare = document.createElement('div');
+            flare.className = 'fx-crit-flare';
+            fx.appendChild(flare);
+            setTimeout(() => fx.remove(), 1200);
+        }
+
+        // Fallimento critico (1 naturale): vignetta rossa che si stringe,
+        // crepe scure sul dado e flash cupo one-shot.
+        function spawnFumbleShroud(targetEl) {
+            if (prefersReducedMotion()) return;
+            const host = targetEl || document.getElementById('diceDisplay');
+            const fx = document.createElement('div');
+            fx.className = 'fx-container fx-fumble';
+            host.appendChild(fx);
+            const flash = document.createElement('div');
+            flash.className = 'fx-fumble-flash';
+            fx.appendChild(flash);
+            const vignette = document.createElement('div');
+            vignette.className = 'fx-vignette';
+            fx.appendChild(vignette);
+            // Crepe ritinte di rosso cupo (lo spawner standard le dorate):
+            // lo stesso host dello shroud (display o metà vincitrice).
+            spawnCrackOverlay(host);
+            host.querySelectorAll('.fx-crack-line').forEach(function(line) {
+                line.style.stroke = '#c02020';
+            });
+            setTimeout(() => fx.remove(), 2400);
         }
 
         function togglePresets(type) {
