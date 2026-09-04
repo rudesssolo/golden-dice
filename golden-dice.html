@@ -308,23 +308,72 @@
             text-shadow: 0 1px 0 rgba(255,240,190,0.30), 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-split-half.rolling { animation: shake 0.15s infinite; }
+        /* Il dado tenuto cresce con uno "stamp" deciso: la conferma. */
         .dice-split-half.winner {
             width: 160px; height: 160px; z-index: 2;
-            animation: critGlow 0.6s ease-in-out infinite alternate;
+            animation: critGlow 0.6s ease-in-out infinite alternate,
+                       confirmStamp 0.45s cubic-bezier(0.175,0.885,0.32,1.275);
         }
         .dice-split-half.winner .split-num { font-size: 4rem; }
-        /* Il dado scartato non svanisce di colpo: si fa da parte (angolo in
-           basso a destra), si inclina e si desatura — la dinamica di
-           vantaggio/svantaggio resta leggibile fino alla fine. */
-        .dice-split-half.loser {
-            position: absolute; right: 2px; bottom: 2px;
-            width: 36px; height: 36px; margin: 0; padding: 0;
-            opacity: 0.55; pointer-events: none; z-index: 1;
-            transform: rotate(-22deg);
-            filter: grayscale(0.85) brightness(0.65);
-            overflow: visible;
+        @keyframes confirmStamp {
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.18); }
+            70%  { transform: scale(0.96); }
+            100% { transform: scale(1); }
         }
-        .dice-split-half.loser .split-num { font-size: 0.95rem; }
+        /* Anello dorato one-shot attorno al dado confermato. */
+        .fx-confirm-ring {
+            position: absolute; left: 50%; top: 50%;
+            width: 60px; height: 60px; margin: -30px 0 0 -30px;
+            border-radius: 50%;
+            border: 3px solid var(--gold);
+            box-shadow: 0 0 16px rgba(240,192,64,0.55);
+            z-index: 3; pointer-events: none;
+            animation: confirmRing 0.7s ease-out forwards;
+        }
+        @keyframes confirmRing {
+            0%   { transform: scale(0.4); opacity: 1; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+        /* Il dado scartato viene DISTRUTTO: congela la posizione (left/top
+           dal JS prima di uscire dal flusso flex), trema per un istante
+           (.doomed) mentre le crepe lo attraversano, poi al botto (.burst)
+           l'originale sparisce di colpo e i frammenti volano via. */
+        .dice-split-half.doomed {
+            position: absolute; z-index: 1;
+            margin: 0; pointer-events: none;
+            animation: doomTremble 0.35s linear;
+        }
+        @keyframes doomTremble {
+            0%, 100% { transform: translate(0, 0); }
+            25%      { transform: translate(-2px, 1px); }
+            50%      { transform: translate(2px, -1px); filter: brightness(1.3); }
+            75%      { transform: translate(-1px, -2px); }
+        }
+        .dice-split-half.burst { opacity: 0; transition: none; }
+        /* Crepe del dado condannato: a 56px il viewBox 160 le riduce a
+           fili invisibili, serve uno stroke compensato per leggerle. */
+        .dice-split-half .fx-crack-line { stroke-width: 5; }
+        /* Frammenti: cloni della faccia del dado ritagliati a spicchi
+           (triangoli con vertice al centro), nel layer #particles così il
+           loro volo sopravvive alla rimozione della coppia a fine tiro.
+           Ogni spicchio vola nella direzione del proprio lato, con rotazione
+           e un accenno di gravità (cade nel finale). */
+        .die-frag {
+            position: absolute;
+            pointer-events: none;
+            animation: fragFly 0.85s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+        }
+        .die-frag.frag-0 { clip-path: polygon(50% 50%, 0 0, 100% 0); }    /* su */
+        .die-frag.frag-1 { clip-path: polygon(50% 50%, 100% 0, 100% 100%); } /* destra */
+        .die-frag.frag-2 { clip-path: polygon(50% 50%, 100% 100%, 0 100%); } /* giù */
+        .die-frag.frag-3 { clip-path: polygon(50% 50%, 0 100%, 0 0); }    /* sinistra */
+        @keyframes fragFly {
+            0%   { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            25%  { opacity: 1; }
+            100% { transform: translate(var(--frag-dx), calc(var(--frag-dy) + 56px))
+                           rotate(var(--frag-rot)) scale(0.72); opacity: 0; }
+        }
         @keyframes shake {
             0%,100% { transform: translate(0, 0) rotate(0deg) scale(1); }
             25% { transform: translate(-2px, 1px) rotate(-12deg) scale(1.05); }
@@ -4659,10 +4708,40 @@
                     const winnerEl = picked === r1 ? die1 : die2;
                     const loserEl = picked === r1 ? die2 : die1;
 
-                    // Show both results briefly, then winner absorbs loser
+                    // Show both results briefly, then the kept die is
+                    // CONFIRMED and the discarded one is DESTROYED. Nello
+                    // svantaggio il distrutto è il più alto, nel vantaggio
+                    // il più basso: stessa meccanica, bersaglio opposto.
                     setTimeout(() => {
-                        loserEl.classList.add('loser');
+                        // Condanna: congela la posizione del dado scartato
+                        // e lo spinge verso il bordo esterno del proprio lato
+                        // — il vincitore cresce al centro e lo coprirebbe se
+                        // restasse al suo posto. Trema mentre le crepe lo
+                        // attraversano: rosse nello svantaggio (butta via il
+                        // tiro migliore), dorate nel vantaggio.
+                        const containerRect = container.getBoundingClientRect();
+                        const loserRect = loserEl.getBoundingClientRect();
+                        const side = loserEl === die1 ? -1 : 1;
+                        loserEl.style.left = (loserRect.left - containerRect.left + side * 48) + 'px';
+                        loserEl.style.top = (loserRect.top - containerRect.top) + 'px';
+                        loserEl.classList.add('doomed');
+                        spawnCrackOverlay(loserEl);
+                        const crackTint = isAdvantage ? '#f0c040' : '#ff3b30';
+                        loserEl.querySelectorAll('.fx-crack-line').forEach(function(line) {
+                            line.style.stroke = crackTint;
+                        });
+                        // Dopo il tremito (350ms) il dado scoppia: l'originale
+                        // sparisce di colpo e i frammenti volano via.
+                        setTimeout(function() {
+                            if (!container.isConnected) return;
+                            spawnDieBurst(loserEl);
+                            loserEl.classList.add('burst');
+                        }, motionDuration(350));
+
+                        // Conferma: il dado tenuto cresce con uno stamp
+                        // deciso e un anello dorato.
                         winnerEl.classList.add('winner');
+                        spawnConfirmRing(winnerEl);
                         winnerEl.querySelector('.split-num').textContent = mod !== 0 ? total : picked;
                         adjustFontSize(winnerEl.querySelector('.split-num'), mod !== 0 ? total : picked);
 
@@ -5336,6 +5415,47 @@
                     setTimeout(() => t.remove(), 1800);
                 }, i * 140);
             });
+        }
+
+        // Anello dorato di conferma attorno al dado tenuto (vantaggio/
+        // svantaggio): one-shot, si espande e svanisce mentre il vincitore
+        // cresce con lo stamp.
+        function spawnConfirmRing(host) {
+            if (prefersReducedMotion()) return;
+            const ring = document.createElement('div');
+            ring.className = 'fx-confirm-ring';
+            host.appendChild(ring);
+            setTimeout(() => ring.remove(), 800);
+        }
+
+        // Distruzione del dado scartato: l'originale viene nascosto dal
+        // chiamante (.burst) e qui nascono 4 cloni a spicchi della faccia,
+        // nel layer #particles (position:fixed) con le coordinate viewport
+        // del dado — così il loro volo sopravvive alla rimozione della
+        // coppia quando il display principale torna in scena.
+        function spawnDieBurst(loserEl) {
+            if (prefersReducedMotion()) return;
+            const rect = loserEl.getBoundingClientRect();
+            const svg = loserEl.querySelector('.die-svg');
+            if (!svg || !rect.width) return;
+            const copy = svg.outerHTML;
+            for (let i = 0; i < 4; i++) {
+                const frag = document.createElement('div');
+                frag.className = 'die-frag frag-' + i;
+                frag.style.left = rect.left + 'px';
+                frag.style.top = rect.top + 'px';
+                frag.style.width = rect.width + 'px';
+                frag.style.height = rect.height + 'px';
+                frag.innerHTML = copy;
+                // Ogni spicchio parte verso il proprio lato con jitter.
+                const angle = -Math.PI / 2 + (Math.PI / 2) * i + (Math.random() - 0.5) * 0.5;
+                const dist = 46 + Math.random() * 46;
+                frag.style.setProperty('--frag-dx', Math.cos(angle) * dist + 'px');
+                frag.style.setProperty('--frag-dy', Math.sin(angle) * dist + 'px');
+                frag.style.setProperty('--frag-rot', (Math.random() * 160 - 80) + 'deg');
+                particlesContainer.appendChild(frag);
+                setTimeout(() => frag.remove(), 900);
+            }
         }
 
         // Arma da mischia: fendente ad arco (SVG, stroke-dash che si disegna).

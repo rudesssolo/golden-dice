@@ -900,8 +900,21 @@ function testGraphicsRefresh() {
     assert.match(html, /\.dice-multi-die\.land\s*\{/);
     assert.match(html, /@keyframes dieLand/);
     assert.match(html, /@keyframes streakFlash/);
-    // Il dado perdente resta visibile, inclinato e desaturato.
-    assert.match(html, /\.dice-split-half\.loser\s*\{[\s\S]*?grayscale\(0\.85\)/);
+    // Vantaggio/svantaggio: il dado scartato viene DISTRUTTO (trema, si
+    // crepa, scoppia in frammenti) e quello tenuto CONFERMATO (stamp +
+    // anello dorato). Nello svantaggio il distrutto è il più alto.
+    assert.match(html, /\.dice-split-half\.doomed\s*\{/);
+    assert.match(html, /@keyframes doomTremble/);
+    assert.match(html, /\.dice-split-half\.burst\s*\{/);
+    assert.match(html, /\.die-frag\.frag-0/);
+    assert.match(html, /@keyframes fragFly/);
+    assert.match(html, /function spawnDieBurst\(/);
+    assert.match(html, /function spawnConfirmRing\(/);
+    assert.match(html, /\.fx-confirm-ring\s*\{/);
+    assert.match(html, /@keyframes confirmStamp/);
+    // Crepe tinte per modalità: rosse nello svantaggio, dorate nel vantaggio.
+    assert.match(html, /const crackTint = isAdvantage \? '#f0c040' : '#ff3b30';/);
+    assert.doesNotMatch(html, /\.dice-split-half\.loser/);
 }
 
 function testReviewFixes() {
