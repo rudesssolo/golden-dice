@@ -840,6 +840,71 @@ function testMultiDiceCollapse() {
     assert.equal(timers.length, 1);
 }
 
+function testGraphicsRefresh() {
+    // WP1 — faccette: ogni forma di dado ha le sue faccette e dieSVGInner
+    // emette tutti e cinque i layer (base/shade/facets/rim/sweep).
+    const diceSource = section(html, 'const DICE_SHAPES = {', 'function hexToRgba');
+    const context = {};
+    vm.createContext(context);
+    vm.runInContext(`${diceSource}; this.shapes = DICE_SHAPES; this.facets = DICE_FACETS; this.inner = dieSVGInner;`, context);
+    const shapeKeys = Object.keys(context.shapes).sort();
+    const facetKeys = Object.keys(context.facets).sort();
+    assert.deepEqual(facetKeys, shapeKeys, 'every die shape must have facets');
+    for (const sides of shapeKeys) {
+        const markup = context.inner(Number(sides));
+        for (const layer of ['die-base', 'die-shade', 'die-facets', 'die-rim', 'die-sweep']) {
+            assert.ok(markup.includes(layer), `die ${sides} missing layer ${layer}`);
+        }
+    }
+    assert.match(html, /\.die-shade :is\(polygon, rect, circle\)\s*\{\s*fill:\s*url\(#shadeGrad\)/);
+    assert.match(html, /\.die-facets\s*\{/);
+    // Gradients a 5 stop: l'82% di raccordo è presente in tutti i goldGrad
+    // (8, uno per tipo + default) più lo shadeGrad volumetrico.
+    assert.equal((html.match(/<stop offset="82%"/g) || []).length, 9);
+    // I bottoni della griglia ricevono la faccia metallica via JS.
+    assert.match(html, /function initDiceButtonFaces\(/);
+    assert.match(html, /initDiceButtonFaces\(\);/);
+
+    // WP3 — particelle disegnate: particleStyle definito per ogni effetto e
+    // nell'insieme ammesso; gli spawner nuovi esistono e i vecchi selettori
+    // morti (.fx-bolt a barra) sono stati rimossi.
+    const effectsSource = section(html, 'const EFFECTS = {', 'function hexToRgba');
+    const effectsContext = {};
+    vm.createContext(effectsContext);
+    vm.runInContext(`${effectsSource}; this.effects = EFFECTS;`, effectsContext);
+    const allowedStyles = ['ember', 'crystal', 'bubble', 'spark', 'ring', 'glyph'];
+    for (const [name, e] of Object.entries(effectsContext.effects)) {
+        assert.ok(allowedStyles.includes(e.particleStyle), `effect ${name} has invalid particleStyle`);
+    }
+    for (const fn of ['spawnFireOrb', 'spawnRadiantRays', 'spawnPsychicRipples',
+                      'spawnDarkTendrils', 'spawnSlashArc', 'spawnArrowStreak',
+                      'spawnCritBurst', 'spawnFumbleShroud']) {
+        assert.match(html, new RegExp(`function ${fn}\\(`), `missing spawner ${fn}`);
+    }
+    assert.doesNotMatch(html, /\.fx-bolt\s*\{/);
+    assert.match(html, /\.fx-bolt-svg\s*\{/);
+    // Le saette sono polylines SVG generate a runtime, non barre CSS.
+    assert.match(html, /fx-bolt-svg/);
+    assert.match(html, /document\.createElementNS\(NS, 'path'\)/);
+
+    // WP4 — toast tipizzati (crit/fumble) e momenti collegati ai call-site.
+    assert.match(html, /function showToast\(msg, type\)/);
+    assert.match(html, /showToast\(t\('crit20'\), 'crit'\)/);
+    assert.match(html, /showToast\(t\('fumble1'\), 'fumble'\)/);
+    assert.match(html, /\.toast\.crit\s*\{/);
+    assert.match(html, /\.toast\.fumble\s*\{/);
+
+    // WP2 — reveal: 5 keyframe con squash in showMultiResult, scia di
+    // convergenza orientata e atterraggio a cascata.
+    assert.match(html, /--collapse-angle/);
+    assert.match(html, /rotate\(var\(--collapse-angle, 0rad\)\)/);
+    assert.match(html, /\.dice-multi-die\.land\s*\{/);
+    assert.match(html, /@keyframes dieLand/);
+    assert.match(html, /@keyframes streakFlash/);
+    // Il dado perdente resta visibile, inclinato e desaturato.
+    assert.match(html, /\.dice-split-half\.loser\s*\{[\s\S]*?grayscale\(0\.85\)/);
+}
+
 function testReviewFixes() {
     // M1 — FX palette: gli effetti che passano per la sequenza generica
     // fiamme/fumo DEVONO definire fx, altrimenti var(--flame-c*) è undefined
@@ -1390,6 +1455,7 @@ async function main() {
     testTitleSparkAnimation();
     testNoPostRollCooldown();
     testMultiDiceCollapse();
+    testGraphicsRefresh();
     testReviewFixes();
     testHapticPreference();
     testHapticToggleReducedMotion();
