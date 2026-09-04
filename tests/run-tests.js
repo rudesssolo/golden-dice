@@ -1008,13 +1008,13 @@ function testReviewFixes() {
 
     // Follow-up review — cronologia come lista semantica (ul/li, screen
     // reader annunciano "lista, N voci") e icone delle quantità: un solo
-    // dado con badge ×N (la riga di emoji cappata a 4 non comunicava la
-    // quantità reale da ×5 in su, e senza cap andava a capo).
+    // dado, quantità dichiarata una sola volta dall'etichetta ×N sotto
+    // (niente badge a fianco: doppia informazione superflua).
     assert.match(html, /<ul class="history-list" id="historyList">/);
     assert.match(html, /document\.createElement\('li'\)/);
     assert.doesNotMatch(html, /'🎲'\.repeat/);
-    assert.match(html, /badge\.textContent = '×' \+ quantity;/);
-    assert.match(html, /\.qty-badge\s*\{/);
+    assert.doesNotMatch(html, /qty-badge/);
+    assert.match(html, /name\.textContent = '×' \+ quantity;/);
 
     // Follow-up review — Escape con testo nel campo di ricerca svuota la
     // query prima di chiudere la modale (comportamento type="search").

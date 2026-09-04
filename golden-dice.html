@@ -1496,19 +1496,8 @@
         .preset-card:active { transform: scale(0.92); border-color: var(--gold); background: #3d2860; }
         .preset-card .p-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
-        /* Quantità: un solo dado con badge ×N all'angolo — informazione
-           completa, mai a capo (le card non clippano: niente overflow). */
-        .preset-card .p-icon.qty-icon { position: relative; font-size: 1.7rem; margin-bottom: 4px; }
-        .qty-badge {
-            position: absolute; right: -6px; bottom: -3px;
-            font-size: 0.62rem; font-weight: 800; line-height: 1;
-            color: #1c0e30;
-            background: linear-gradient(180deg, #ffe08a, var(--gold));
-            border: 1px solid rgba(0,0,0,0.35);
-            border-radius: 9px; padding: 2px 4px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.45);
-            letter-spacing: 0.2px;
-        }
+        /* Quantità: un solo dado, la quantità è tutta nell'etichetta ×N. */
+        .preset-card .p-icon.qty-icon { font-size: 1.7rem; margin-bottom: 4px; }
         .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
         .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
         /* Tipo di danno (perforante / contundente / tagliente): terza riga
@@ -4316,20 +4305,15 @@
                 const icon = document.createElement('span');
                 icon.className = 'p-icon qty-icon';
                 icon.setAttribute('aria-hidden', 'true');
-                // Un solo dado con badge ×N: la riga di emoji cappata a 4 non
-                // comunicava più la quantità reale da ×5 in su, e senza cap la
-                // riga andava a capo. Il badge dà l'informazione completa
-                // senza rischio di wrap.
+                // Un solo dado: la quantità vive tutta nell'etichetta "×N"
+                // sotto (formato ×n, niente doppia informazione). L'aria-label
+                // localizzato resta la fonte accessibile completa.
                 icon.textContent = '🎲';
-                const badge = document.createElement('span');
-                badge.className = 'qty-badge';
-                badge.textContent = '×' + quantity;
-                icon.appendChild(badge);
                 button.appendChild(icon);
 
                 const name = document.createElement('span');
                 name.className = 'p-name';
-                name.textContent = String(quantity);
+                name.textContent = '×' + quantity;
                 button.appendChild(name);
                 grid.appendChild(button);
             }
