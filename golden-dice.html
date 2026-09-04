@@ -211,12 +211,11 @@
         .dice-display:active { transform: scale(0.96); }
         .dice-display:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
         /* --- SVG del dado: struttura condivisa (display singolo, multi, split) ---
-           Ogni dado è composto da cinque layer, emessi da dieSVGInner() nel JS:
-           .die-base   = forma metallica (gradient oro, o metallo tinto per effetto)
-           .die-shade  = stessa forma con il radiale d'ombra (profondità volumetrica)
-           .die-facets = linee di faccetta sugli spigoli interni (illusione 3D)
-           .die-rim    = bordo interno chiaro (bevel: fa leggere il dado come solido)
-           .die-sweep  = stessa forma con la banda di luce speculare animata */
+           Ogni dado è composto da quattro layer, emessi da dieSVGInner() nel JS:
+           .die-base  = forma metallica (gradient oro, o metallo tinto per effetto)
+           .die-shade = stessa forma con il radiale d'ombra (profondità volumetrica)
+           .die-rim   = bordo interno chiaro (bevel: fa leggere il dado come solido)
+           .die-sweep = stessa forma con la banda di luce speculare animata */
         .die-svg {
             position: absolute; inset: 0; width: 100%; height: 100%;
             pointer-events: none;
@@ -234,15 +233,6 @@
         /* Ombreggiatura volumetrica: la stessa forma riempita con shadeGrad
            (trasparente al centro → scuro sui bordi) dà profondità alla faccia. */
         .die-shade :is(polygon, rect, circle) { fill: url(#shadeGrad); stroke: none; }
-        /* Linee di faccetta sugli spigoli interni: suggeriscono il poliedro 3D
-           (triangolo nel d4, pentagono+raggi nel d12, icosaedro nel d20, …). */
-        .die-facets {
-            fill: none;
-            stroke: rgba(255,250,235,0.30);
-            stroke-width: 0.7;
-            stroke-linejoin: round;
-            stroke-linecap: round;
-        }
         /* Filo di luce sullo stesso path della base: perfettamente concentrico
            (niente scaling → niente bordo interno sfasato). Sta sopra lo stroke
            scuro della base e lo illumina in modo uniforme su tutti i lati. */
@@ -259,15 +249,12 @@
         .dice-multi-die.rolling .die-sweep,
         .dice-split-half.rolling .die-sweep { visibility: hidden; }
         @media (prefers-reduced-motion: reduce) { .die-sweep { display: none; } }
-        /* Dadi piccoli (multi e split): stroke più sottile, ombra ridotta,
-           faccette più tenui (a 36-56px il dettaglio pieno diventa rumore) */
+        /* Dadi piccoli (multi e split): stroke più sottile, ombra ridotta */
         .dice-multi-die .die-svg .die-base :is(polygon, rect, circle),
         .dice-split-half .die-svg .die-base :is(polygon, rect, circle) {
             stroke-width: 1.5;
             filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
         }
-        .dice-multi-die .die-facets,
-        .dice-split-half .die-facets { stroke-width: 0.5; opacity: 0.75; }
         /* Varianti oro per tipo: dieSVG()/updateDiceShape() impostano dX-shape */
         .d4-shape   .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d4); }
         .d6-shape   .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d6); }
@@ -534,7 +521,6 @@
             stroke-width: 1.5;
             filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
         }
-        .dice-btn .icon .die-facets { stroke-width: 0.55; }
         .dice-btn .icon .die-sweep { display: none; }
         /* Identità cromatica per tipo di dado: alla pressione il bordo del
            bottone lampeggia nella tinta propria del dado. */
@@ -3707,43 +3693,16 @@
         };
         function getDiceShape(sides) { return DICE_SHAPES[sides] || DICE_SHAPES[20]; }
 
-        // Faccette interne per suggerire il volume del poliedro (layer
-        // .die-facets): triangolo nel d4, bevel del cubo nel d6, gemma nel d8,
-        // aquilone nel d10, pentagono+raggi nel d12, faccia dell'icosaedro nel
-        // d20, anelli da moneta nel d100. Stesso viewBox 32×32 delle forme.
-        const DICE_FACETS = {
-            4:   '<polyline points="8.5,13 16,25 23.5,13 8.5,13"/>',
-            6:   '<rect x="8.5" y="8.5" width="15" height="15" rx="2"/>',
-            8:   '<polyline points="16,6.5 23.5,16 16,25.5 8.5,16 16,6.5"/>'
-               + '<line x1="4" y1="16" x2="28" y2="16"/>',
-            10:  '<polyline points="2,16 16,9 30,16"/>'
-               + '<polyline points="2,16 16,23 30,16"/>',
-            12:  '<polygon points="16,8.3 23.4,13.25 20.7,22.6 11.3,22.6 8.6,13.25"/>'
-               + '<line x1="16" y1="2" x2="16" y2="8.3"/>'
-               + '<line x1="29.5" y1="11" x2="23.4" y2="13.25"/>'
-               + '<line x1="24.5" y1="28" x2="20.7" y2="22.6"/>'
-               + '<line x1="7.5" y1="28" x2="11.3" y2="22.6"/>'
-               + '<line x1="2.5" y1="11" x2="8.6" y2="13.25"/>',
-            20:  '<polygon points="16,11.5 21,20 11,20"/>'
-               + '<line x1="16" y1="11.5" x2="16" y2="3"/>'
-               + '<line x1="21" y1="20" x2="28" y2="9"/>'
-               + '<line x1="21" y1="20" x2="28" y2="23"/>'
-               + '<line x1="11" y1="20" x2="4" y2="9"/>'
-               + '<line x1="11" y1="20" x2="4" y2="23"/>',
-            100: '<circle cx="16" cy="16" r="8.5"/>'
-               + '<circle cx="16" cy="16" r="4.5"/>'
-        };
-        function getDiceFacets(sides) { return DICE_FACETS[sides] || DICE_FACETS[20]; }
-
         // Markup interno condiviso di un dado (display singolo, multi, split):
-        // base metallica + ombreggiatura volumetrica + faccette + bordo interno
-        // chiaro (bevel) + overlay con lo sweep di luce speculare. Tutti i
-        // layer riusano la stessa forma: nessun id duplicato, nessun clipPath.
+        // base metallica + ombreggiatura volumetrica + bordo interno chiaro
+        // (bevel) + overlay con lo sweep di luce speculare. Nessuna linea
+        // interna: il volume viene solo dai gradienti e dall'ombra, così la
+        // faccia resta pulita. Tutti i layer riusano la stessa forma: nessun
+        // id duplicato, nessun clipPath.
         function dieSVGInner(sides) {
             const shape = getDiceShape(sides);
             return `<g class="die-base">${shape}</g>`
                  + `<g class="die-shade">${shape}</g>`
-                 + `<g class="die-facets">${getDiceFacets(sides)}</g>`
                  + `<g class="die-rim">${shape}</g>`
                  + `<g class="die-sweep">${shape}</g>`;
         }

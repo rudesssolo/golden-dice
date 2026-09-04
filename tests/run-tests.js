@@ -841,23 +841,22 @@ function testMultiDiceCollapse() {
 }
 
 function testGraphicsRefresh() {
-    // WP1 — faccette: ogni forma di dado ha le sue faccette e dieSVGInner
-    // emette tutti e cinque i layer (base/shade/facets/rim/sweep).
+    // WP1 — facce pulite: dieSVGInner emette i quattro layer tonali
+    // (base/shade/rim/sweep) e NESSUNA linea interna di faccetta: il volume
+    // viene solo dai gradienti a 5 stop e dall'ombreggiatura.
     const diceSource = section(html, 'const DICE_SHAPES = {', 'function hexToRgba');
     const context = {};
     vm.createContext(context);
-    vm.runInContext(`${diceSource}; this.shapes = DICE_SHAPES; this.facets = DICE_FACETS; this.inner = dieSVGInner;`, context);
+    vm.runInContext(`${diceSource}; this.shapes = DICE_SHAPES; this.inner = dieSVGInner;`, context);
     const shapeKeys = Object.keys(context.shapes).sort();
-    const facetKeys = Object.keys(context.facets).sort();
-    assert.deepEqual(facetKeys, shapeKeys, 'every die shape must have facets');
     for (const sides of shapeKeys) {
         const markup = context.inner(Number(sides));
-        for (const layer of ['die-base', 'die-shade', 'die-facets', 'die-rim', 'die-sweep']) {
+        for (const layer of ['die-base', 'die-shade', 'die-rim', 'die-sweep']) {
             assert.ok(markup.includes(layer), `die ${sides} missing layer ${layer}`);
         }
     }
+    assert.doesNotMatch(html, /die-facets|DICE_FACETS/, 'facet lines were removed for a clean design');
     assert.match(html, /\.die-shade :is\(polygon, rect, circle\)\s*\{\s*fill:\s*url\(#shadeGrad\)/);
-    assert.match(html, /\.die-facets\s*\{/);
     // Gradients a 5 stop: l'82% di raccordo è presente in tutti i goldGrad
     // (8, uno per tipo + default) più lo shadeGrad volumetrico.
     assert.equal((html.match(/<stop offset="82%"/g) || []).length, 9);
