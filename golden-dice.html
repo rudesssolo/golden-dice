@@ -1957,6 +1957,9 @@
         // rilasciato sotto Creative Commons Attribution 4.0 International
         // (https://creativecommons.org/licenses/by/4.0/legalcode). Solo
         // incantesimi con un tiro esplicito di danno o cura, livelli 0-9.
+        // Ogni voce è presente nell'SRD 5.1: incantesimi solo-PHB 2014
+        // (es. Witch Bolt, Ray of Sickness) restano fuori perché non
+        // coperti dalla licenza CC-BY dell'SRD.
         //
         // Forma dati di ogni voce:
         //   id           : chiave stabile, anche i18n (prefisso 'spell_<id>')
@@ -2002,8 +2005,6 @@
             { id: 'thunderwave',       level: 1, icon: '〰️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'thunder',   name: { it: 'Onda Tonante',           en: 'Thunderwave' } },
             // Nuovi 1° livello SRD 5.1:
             { id: 'healingWord',       level: 1, icon: '💗',  sides: 4,  qty: 1, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Parola Guaritrice',      en: 'Healing Word' } },
-            { id: 'rayOfSickness',     level: 1, icon: '🤢',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Raggio Di Malattia',     en: 'Ray of Sickness' } },
-            { id: 'witchBolt',         level: 1, icon: '⚡',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'lightning', name: { it: 'Dardo Stregato',         en: 'Witch Bolt' } },
             // ---- 2° Livello ----
             // Già presenti:
             { id: 'shatter',           level: 2, icon: '💎',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'shatter',   name: { it: 'Frantumare',             en: 'Shatter' } },
@@ -2065,8 +2066,6 @@
             inflictWounds:   { qtyPerStep: 1 },
             thunderwave:     { qtyPerStep: 1 },
             healingWord:     { qtyPerStep: 1 },
-            rayOfSickness:   { qtyPerStep: 1 },
-            witchBolt:       { qtyPerStep: 1 },
             shatter:         { qtyPerStep: 1 },
             spiritualWeapon: { qtyPerStep: 1, step: 2 },
             acidArrow:       { adjustments: [{ termIndex: 0, qtyPerStep: 1 }, { termIndex: 1, qtyPerStep: 1 }] },
@@ -2405,6 +2404,8 @@
         // WEAPONS — 35 armi SRD 5.1 (CC-BY-4.0), 2 famiglie (simple/martial)
         // × 2 tipi (melee/ranged). id = chiave i18n 'weapon_<id>'.
         // Le chiavi i18n sono in I18N (vedi dizionari EN/IT).
+        // Dalla tabella armi SRD 5.1 mancano solo Blowgun (danno fisso 1,
+        // nessun dado) e Net (nessun danno): non hanno nulla da tirare.
         const WEAPONS = [
             // ---- SIMPLE Melee ----
             { id: 'club',         family: 'simple', range: 'melee',  icon: '🪵',  iconLg: false, sides: 4,  qty: 1, damage: 'bludgeoning' },
