@@ -27,9 +27,34 @@ class FakeElement {
     }
 
     appendChild(child) {
+        if (child.parentNode && child.parentNode !== this &&
+            typeof child.parentNode.removeChild === 'function') {
+            child.parentNode.removeChild(child);
+        }
         this.children.push(child);
         child.parentNode = this;
         return child;
+    }
+
+    insertBefore(child, reference) {
+        if (child.parentNode && typeof child.parentNode.removeChild === 'function') {
+            child.parentNode.removeChild(child);
+        }
+        const index = this.children.indexOf(reference);
+        this.children.splice(index < 0 ? this.children.length : index, 0, child);
+        child.parentNode = this;
+        return child;
+    }
+
+    removeChild(child) {
+        const index = this.children.indexOf(child);
+        if (index >= 0) this.children.splice(index, 1);
+        child.parentNode = null;
+        return child;
+    }
+
+    focus() {
+        this.focused = true;
     }
 
     setAttribute(name, value) {
@@ -132,16 +157,14 @@ function functionsOf(source, ...headers) {
 }
 
 // Context vm condiviso per i test di reroll: le stub rollDice/rollFormulaDice
-// riproducono la semantica delle primitive reali — consumano pendingSpellId
-// in ingresso e scrivono lastRoll con la stessa forma (kind='spell' minimo,
-// oppure la forma completa per kind='dice'/'formula') — così le due suite di
-// reroll non divergono più sulla forma di lastRoll.
+// riproducono la semantica delle primitive reali: consumano pendingSpellCast
+// e congelano spell, slot e scelta speciale dentro lastRoll.
 function createRerollContext(overrides = {}) {
     const context = {
         isRolling: false,
         currentQty: 1,
         globalModifier: 0,
-        pendingSpellId: '',
+        pendingSpellCast: null,
         lastRoll: null,
         calls: [],
         lastCall: null,
@@ -149,14 +172,14 @@ function createRerollContext(overrides = {}) {
         closeActiveModal() {},
         rollD20Pair() {},
         rollDice(sides, qtyOverride, modOverride, effect) {
-            const spellOrigin = context.pendingSpellId;
-            context.pendingSpellId = '';
+            const spellCast = context.pendingSpellCast;
+            context.pendingSpellCast = null;
             const qty = qtyOverride !== undefined ? qtyOverride : context.currentQty;
             const mod = modOverride !== undefined ? modOverride : context.getModifier();
             context.lastCall = { sides, qtyOverride, modOverride, effect };
             context.calls.push({ fn: 'rollDice', sides, qty, mod, effect: effect || '' });
-            context.lastRoll = spellOrigin
-                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+            context.lastRoll = spellCast
+                ? { kind: 'spell', ...spellCast, effect: effect || '' }
                 : {
                     kind: 'dice', sides, qty, mod,
                     qtyIsGlobal: qtyOverride === undefined,
@@ -165,14 +188,14 @@ function createRerollContext(overrides = {}) {
                 };
         },
         rollFormulaDice(terms, modOverride, effect) {
-            const spellOrigin = context.pendingSpellId;
-            context.pendingSpellId = '';
+            const spellCast = context.pendingSpellCast;
+            context.pendingSpellCast = null;
             const normalized = terms.map(term => ({ qty: term.qty, sides: term.sides }));
             const mod = modOverride !== undefined ? modOverride : context.getModifier();
             context.lastCall = { terms: normalized, modOverride, effect };
             context.calls.push({ fn: 'rollFormulaDice', terms: normalized, mod, effect: effect || '' });
-            context.lastRoll = spellOrigin
-                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+            context.lastRoll = spellCast
+                ? { kind: 'spell', ...spellCast, effect: effect || '' }
                 : {
                     kind: 'formula',
                     terms: normalized,
@@ -224,71 +247,193 @@ function testSpellDataAndScaling() {
             terms: getSpellTerms,
             modifier: getSpellModifier,
             formula: formatSpellFormula,
-            setScale(characterLevel, slotIncrease, flameStrikeType) {
-                currentCharacterLevel = characterLevel;
-                currentSlotIncrease = slotIncrease;
-                if (flameStrikeType === 'fire' || flameStrikeType === 'radiant') {
-                    currentFlameStrikeUpcastType = flameStrikeType;
-                }
-            }
+            normalize: normalizeSpellCastOptions,
+            hasUpcast: hasSpellDiceUpcast
         };`, context);
 
     const api = context.spellApi;
     const byId = id => api.spells.find(spell => spell.id === id);
+    const cast = (slotLevel, upcastDamageType = 'fire') => ({ slotLevel, upcastDamageType });
     assert.equal(new Set(api.spells.map(spell => spell.id)).size, api.spells.length);
     assert.equal(byId('blight').sides, 8);
     assert.equal(byId('blight').qty, 8);
 
-    api.setScale(5, 0);
-    assert.equal(api.formula(byId('fireBolt')), '2d10');
-    api.setScale(17, 0);
-    assert.equal(api.formula(byId('eldritchBlast')), '1d10 + 1d10 + 1d10 + 1d10');
+    // Nessun livello personaggio: anche opzioni estranee non scalano i trucchetti.
+    assert.equal(api.formula(byId('fireBolt')), '1d10');
+    assert.equal(api.formula(byId('fireBolt'), cast(9)), '1d10');
+    assert.equal(api.formula(byId('eldritchBlast'), cast(9)), '1d10');
 
-    api.setScale(1, 1);
-    assert.equal(api.formula(byId('magicMissile')), '4d4+4');
-    assert.equal(api.formula(byId('acidArrow')), '5d4 + 3d4');
-    assert.equal(api.formula(byId('scorchingRay')), '2d6 + 2d6 + 2d6 + 2d6');
+    // Lo slot è assoluto, non un +N globale.
+    assert.equal(api.formula(byId('magicMissile'), cast(2)), '4d4+4');
+    assert.equal(api.formula(byId('acidArrow'), cast(3)), '5d4 + 3d4');
+    assert.equal(api.formula(byId('scorchingRay'), cast(3)), '2d6 + 2d6 + 2d6 + 2d6');
     assert.deepEqual(
-        Array.from(api.terms(byId('acidArrow')), term => term.labelKey),
+        Array.from(api.terms(byId('acidArrow'), cast(3)), term => term.labelKey),
         ['termAcidImpact', 'termAcidLater']
     );
     assert.deepEqual(
-        Array.from(api.terms(byId('scorchingRay')), term =>
+        Array.from(api.terms(byId('scorchingRay'), cast(3)), term =>
             `${term.labelKey}:${term.labelArgs && term.labelArgs[0]}`),
         ['termFireRay:1', 'termFireRay:2', 'termFireRay:3', 'termFireRay:4']
     );
-    api.setScale(1, 1, 'fire');
-    assert.deepEqual(Array.from(api.terms(byId('flameStrike')), term => term.qty), [5, 4]);
-    api.setScale(1, 1, 'radiant');
-    assert.deepEqual(Array.from(api.terms(byId('flameStrike')), term => term.qty), [4, 5]);
     assert.deepEqual(
-        Array.from(api.terms(byId('flameStrike')), term => term.labelKey),
+        Array.from(api.terms(byId('flameStrike'), cast(6, 'fire')), term => term.qty),
+        [5, 4]
+    );
+    assert.deepEqual(
+        Array.from(api.terms(byId('flameStrike'), cast(6, 'radiant')), term => term.qty),
+        [4, 5]
+    );
+    assert.deepEqual(
+        Array.from(api.terms(byId('flameStrike'), cast(6, 'radiant')), term => term.labelKey),
         ['termFire', 'termRadiant']
     );
-    assert.equal(api.formula(byId('spiritualWeapon')), '1d8+mod');
-    api.setScale(1, 2);
-    assert.equal(api.formula(byId('spiritualWeapon')), '2d8+mod');
-    api.setScale(1, 8);
-    assert.equal(api.formula(byId('blight')), '13d8');
+    assert.equal(api.formula(byId('spiritualWeapon'), cast(2)), '1d8+mod');
+    assert.equal(api.formula(byId('spiritualWeapon'), cast(3)), '1d8+mod');
+    assert.equal(api.formula(byId('spiritualWeapon'), cast(4)), '2d8+mod');
+    assert.equal(api.formula(byId('blight'), cast(9)), '13d8');
+
+    // Valori corrotti o fuori range vengono riportati tra base e 9°.
+    assert.equal(api.normalize(byId('fireball'), cast(1)).slotLevel, 3);
+    assert.equal(api.normalize(byId('fireball'), cast(20)).slotLevel, 9);
+    assert.equal(api.hasUpcast(byId('fireball')), true);
+    assert.equal(api.hasUpcast(byId('chainLightning')), false);
 
     for (const spell of api.spells.filter(spell => Array.isArray(spell.terms))) {
         assert.ok(spell.terms.every(term => term.labelKey), `${spell.id} has an unlabeled term`);
     }
 
-    for (const characterLevel of [1, 5, 11, 17]) {
-        for (let slotIncrease = 0; slotIncrease <= 8; slotIncrease++) {
-            api.setScale(characterLevel, slotIncrease);
-            for (const spell of api.spells) {
-                const terms = api.terms(spell);
-                assert.ok(terms.length > 0, spell.id);
-                terms.forEach(term => {
-                    assert.ok(Number.isInteger(term.qty) && term.qty > 0, spell.id);
-                    assert.ok([4, 6, 8, 10, 12, 20, 100].includes(term.sides), spell.id);
-                });
-                assert.doesNotMatch(api.formula(spell), /NaN|undefined/, spell.id);
-            }
+    for (let slotLevel = 0; slotLevel <= 10; slotLevel++) {
+        for (const spell of api.spells) {
+            const terms = api.terms(spell, cast(slotLevel));
+            assert.ok(terms.length > 0, spell.id);
+            terms.forEach(term => {
+                assert.ok(Number.isInteger(term.qty) && term.qty > 0, spell.id);
+                assert.ok([4, 6, 8, 10, 12, 20, 100].includes(term.sides), spell.id);
+            });
+            assert.doesNotMatch(api.formula(spell, cast(slotLevel)), /NaN|undefined/, spell.id);
         }
     }
+
+    assert.doesNotMatch(html, /id="characterLevel"|currentCharacterLevel|getCantripMultiplier/);
+    assert.doesNotMatch(html, /id="slotIncrease"|currentSlotIncrease/);
+}
+
+function testSpellCastConfigurator() {
+    const configurator = new FakeElement('section');
+    configurator.hidden = true;
+    configurator.scrollIntoView = () => { configurator.scrolled = true; };
+    const magicPanel = new FakeElement('div');
+    const spellList = new FakeElement('div');
+    magicPanel.appendChild(configurator);
+    magicPanel.appendChild(spellList);
+
+    const elements = {
+        spellCastConfigurator: configurator,
+        spellCastSlot: new FakeElement('select'),
+        spellCastDamageType: new FakeElement('select'),
+        spellCastDamageControl: new FakeElement('label'),
+        spellCastFormula: new FakeElement('strong'),
+        spellCastIcon: new FakeElement('span'),
+        spellCastTitle: new FakeElement('h3'),
+        spellCastCancel: new FakeElement('button'),
+        spellCastRoll: new FakeElement('button'),
+        overlayMagiaPanel: spellList
+    };
+    elements.spellCastDamageControl.hidden = true;
+    const overlay = { id: 'overlayMagia' };
+    const trigger = new FakeElement('button');
+    trigger.closest = () => overlay;
+    const rolled = [];
+    let modalCloses = 0;
+    const context = {
+        isRolling: false,
+        document: {
+            activeElement: trigger,
+            createElement: tagName => new FakeElement(tagName),
+            getElementById: id => elements[id] || null,
+            querySelector: selector => selector === '.preset-overlay.open' ? overlay : null,
+            querySelectorAll: () => [],
+            contains: () => true
+        },
+        t(key, ...args) {
+            if (key === 'spellSlotOptionBase') return `level ${args[0]} base`;
+            if (key === 'spellSlotOption') return `level ${args[0]}`;
+            if (key === 'spellCardSlot') return `slot ${args[0]} · ${args[1]}`;
+            return key;
+        },
+        formatDiceTerms(terms) {
+            return terms.map(term => `${term.qty}d${term.sides}${term.labelKey ? ` ${term.labelKey}` : ''}`).join(' + ');
+        },
+        closeActiveModal() { modalCloses += 1; },
+        rollSpellPreset(spellId, options) { rolled.push({ spellId, options }); }
+    };
+    vm.createContext(context);
+    const source = section(html, 'const SPELLS = [', 'function renderSpellPresets()');
+    assert.doesNotMatch(source, /localStorage/, 'spell cast state must remain session-only');
+    vm.runInContext(`${source}
+        setupSpellCastConfigurator();
+        this.api = {
+            open: openSpellCastConfigurator,
+            cardFormula(id) {
+                return formatSpellCardFormula(SPELLS.find(spell => spell.id === id));
+            }
+        };`, context);
+
+    assert.equal(context.api.open('fireball', trigger), true);
+    assert.equal(configurator.hidden, false);
+    assert.equal(configurator.scrolled, true);
+    assert.equal(elements.spellCastSlot.focused, true);
+    assert.equal(elements.spellCastSlot.children.length, 7);
+    assert.equal(elements.spellCastSlot.children[0].value, '3');
+    assert.equal(elements.spellCastSlot.children[6].value, '9');
+    assert.equal(elements.spellCastSlot.value, '3');
+    assert.equal(elements.spellCastFormula.textContent, '8d6');
+    assert.equal(elements.spellCastDamageControl.hidden, true);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+
+    elements.spellCastSlot.value = '6';
+    elements.spellCastSlot.dispatch('change');
+    assert.equal(elements.spellCastFormula.textContent, '11d6');
+    elements.spellCastCancel.dispatch('click');
+    assert.equal(configurator.hidden, true);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+
+    // Annulla non effettua il commit: la riapertura riparte dal livello base.
+    context.api.open('fireball', trigger);
+    assert.equal(elements.spellCastSlot.value, '3');
+    elements.spellCastSlot.value = '6';
+    elements.spellCastSlot.dispatch('change');
+    elements.spellCastRoll.dispatch('click');
+    assert.equal(modalCloses, 1);
+    assert.equal(rolled[0].spellId, 'fireball');
+    assert.equal(rolled[0].options.slotLevel, 6);
+    assert.equal(context.api.cardFormula('fireball'), 'slot 6 · 11d6');
+
+    // La scelta confermata resta in memoria per la sessione.
+    context.api.open('fireball', trigger);
+    assert.equal(elements.spellCastSlot.value, '6');
+
+    // Tutti gli slot legali restano disponibili anche tra due step effettivi.
+    context.api.open('spiritualWeapon', trigger);
+    assert.equal(elements.spellCastSlot.children.length, 8);
+    elements.spellCastSlot.value = '3';
+    elements.spellCastSlot.dispatch('change');
+    assert.equal(elements.spellCastFormula.textContent, '1d8+mod');
+
+    // La scelta speciale compare solo quando Colpo Infuocato è upcastato.
+    context.api.open('flameStrike', trigger);
+    elements.spellCastSlot.value = '6';
+    elements.spellCastSlot.dispatch('change');
+    assert.equal(elements.spellCastDamageControl.hidden, false);
+    elements.spellCastDamageType.value = 'radiant';
+    elements.spellCastDamageType.dispatch('change');
+    assert.equal(
+        elements.spellCastFormula.textContent,
+        '4d6 termFire + 5d6 termRadiant'
+    );
+
+    assert.equal(context.api.open('chainLightning', trigger), false);
 }
 
 function testWeaponsAndTotals() {
@@ -424,8 +569,9 @@ function testPresetRendering() {
         SPELLS: favoriteSpells,
         WEAPONS: favoriteWeapons,
         t: key => key,
-        formatSpellFormula: () => '1d6',
-        rollSpellPreset() {},
+        formatSpellCardFormula: () => '1d6',
+        hasSpellDiceUpcast: () => false,
+        selectSpellPreset() {},
         buildPresetCard: config => ({ config }),
         buildWeaponPresetCard: weapon => ({ weapon }),
         applyI18n() {},
@@ -456,8 +602,8 @@ function testRerollProvenance() {
             qtyIsGlobal: true, modIsGlobal: true, effect: ''
         }
     });
-    context.rollSpellPreset = spellId => {
-        context.calls.push({ fn: 'rollSpellPreset', spellId });
+    context.rollSpellPreset = (spellId, castOptions) => {
+        context.calls.push({ fn: 'rollSpellPreset', spellId, castOptions });
     };
     vm.createContext(context);
     vm.runInContext(`${source}; rerollOrInitial();`, context);
@@ -470,13 +616,16 @@ function testRerollProvenance() {
     assert.equal(context.lastRoll.qty, 5);
     assert.equal(context.lastRoll.mod, 7);
 
-    // kind='spell': il reroll riparte dall'id del preset, non dai termini.
-    context.lastRoll = { kind: 'spell', spellId: 'fireBolt', effect: 'fire' };
+    // kind='spell': slot e scelta speciale sono quelli congelati nel tiro.
+    context.lastRoll = {
+        kind: 'spell', spellId: 'flameStrike', slotLevel: 7,
+        upcastDamageType: 'radiant', effect: 'fire'
+    };
     vm.runInContext('rerollOrInitial();', context);
-    assert.deepEqual(
-        context.calls[2],
-        { fn: 'rollSpellPreset', spellId: 'fireBolt' }
-    );
+    assert.equal(context.calls[2].fn, 'rollSpellPreset');
+    assert.equal(context.calls[2].spellId, 'flameStrike');
+    assert.equal(context.calls[2].castOptions.slotLevel, 7);
+    assert.equal(context.calls[2].castOptions.upcastDamageType, 'radiant');
 
     context.lastRoll = null;
     context.currentQty = 12;
@@ -486,11 +635,9 @@ function testRerollProvenance() {
     assert.equal(context.lastCall.qtyOverride, 1);
 }
 
-// Il reroll di un preset incantesimo deve ricalcolare la formula dagli slider
-// correnti (Character level / Higher-level slot), non ripetere i termini
-// congelati al momento del tiro: alzare lo slot dopo un tiro e premere il
-// display ripeteva 8d6 invece di 11d6.
-function testSpellRerollUsesCurrentScaling() {
+// Il reroll conserva la configurazione del tiro, senza dipendere dallo slot
+// successivamente ricordato dalla card.
+function testSpellRerollUsesFrozenCast() {
     const spellsSource = section(html, 'const SPELLS = [', 'function renderSpellPresets()');
     const presetSource = functionsOf(html, 'function rollSpellPreset(');
     const rerollSource = functionsOf(html, 'function rerollOrInitial(');
@@ -502,49 +649,55 @@ function testSpellRerollUsesCurrentScaling() {
         this.api = {
             rollSpell: rollSpellPreset,
             reroll: rerollOrInitial,
-            setScale(level, slot) {
-                currentCharacterLevel = level;
-                currentSlotIncrease = slot;
+            remember(id, options) {
+                const spell = SPELLS.find(entry => entry.id === id);
+                rememberSpellCast(spell, options);
             },
             spell: id => SPELLS.find(entry => entry.id === id)
         };`, context);
     const api = context.api;
 
-    // Trucchetto: il moltiplicatore per livello deve essere riapplicato.
-    api.setScale(1, 0);
-    api.rollSpell('fireBolt');
+    // Un trucchetto resta alla formula base e registra l'assenza di slot.
+    api.rollSpell('fireBolt', { slotLevel: 9 });
     assert.equal(context.calls[0].fn, 'rollDice');
     assert.equal(context.calls[0].sides, 10);
     assert.equal(context.calls[0].qty, 1);
     assert.equal(context.calls[0].mod, 0);
     assert.equal(context.calls[0].effect, 'fire');
-    api.setScale(5, 0);
+    assert.equal(context.lastRoll.slotLevel, 0);
     context.calls.length = 0;
     api.reroll();
-    assert.equal(context.calls[0].qty, 2, 'cantrip multiplier must follow character level');
+    assert.equal(context.calls[0].qty, 1, 'cantrip reroll stays at the base formula');
 
-    // Upcast: la quantità deve seguire lo slot corrente, non il tiro originale.
-    api.setScale(1, 0);
+    // Il reroll usa lo slot del tiro, non quello ricordato dopo.
     context.calls.length = 0;
-    api.rollSpell('fireball');
+    api.rollSpell('fireball', { slotLevel: 6 });
     assert.equal(context.calls.length, 1);
     assert.equal(context.lastRoll.kind, 'spell');
     assert.equal(context.lastRoll.spellId, 'fireball');
-    api.setScale(1, 3);
+    assert.equal(context.lastRoll.slotLevel, 6);
+    assert.equal(context.calls[0].qty, 11);
+    api.remember('fireball', { slotLevel: 9 });
     context.calls.length = 0;
     api.reroll();
-    assert.equal(context.calls[0].qty, 11, 'upcast must be recalculated at reroll');
+    assert.equal(context.calls[0].qty, 11, 'reroll must keep the frozen slot');
+    assert.equal(context.lastRoll.slotLevel, 6);
 
-    // Formula multi-termine: anche i termini congelati vanno ricalcolati.
-    api.setScale(1, 0);
+    // Le formule multi-termine vengono ricostruite dallo slot congelato.
     context.calls.length = 0;
-    api.rollSpell('scorchingRay');
+    api.rollSpell('scorchingRay', { slotLevel: 5 });
     assert.equal(context.lastRoll.spellId, 'scorchingRay');
-    assert.equal(context.calls[0].terms.length, 3);
-    api.setScale(1, 1);
+    assert.equal(context.calls[0].terms.length, 6);
+    api.remember('scorchingRay', { slotLevel: 9 });
     context.calls.length = 0;
     api.reroll();
-    assert.equal(context.calls[0].terms.length, 4, 'appended term must be recalculated');
+    assert.equal(context.calls[0].terms.length, 6, 'reroll must keep the frozen ray count');
+
+    // Anche la scelta speciale di Colpo Infuocato è parte del tiro.
+    context.calls.length = 0;
+    api.rollSpell('flameStrike', { slotLevel: 7, upcastDamageType: 'radiant' });
+    assert.deepEqual(Array.from(context.calls[0].terms, term => term.qty), [4, 6]);
+    assert.equal(context.lastRoll.upcastDamageType, 'radiant');
 
     // Un tiro NON da preset (kind='dice' senza provenienza spell) continua a
     // ripetere i valori congelati: la fix non deve cambiare il comportamento
@@ -660,13 +813,25 @@ function testQuantityControls() {
 
 function testPresetSelectionWhileRolling() {
     let closes = 0;
+    let configuratorOpens = 0;
     const rolls = [];
     const context = {
         isRolling: true,
-        pendingSpellId: '',
-        SPELLS: [{ id: 'fireBolt', sides: 10, qty: 1, effect: 'fire' }],
+        pendingSpellCast: null,
+        SPELLS: [
+            { id: 'fireBolt', level: 0, sides: 10, qty: 1, effect: 'fire' },
+            { id: 'fireball', level: 3, sides: 6, qty: 8, effect: 'fireball' }
+        ],
         WEAPONS: [{ id: 'longsword', sides: 8, versatileSides: 10, qty: 1, range: 'melee' }],
         closeActiveModal: () => { closes += 1; },
+        closeSpellCastConfigurator() {},
+        hasSpellDiceUpcast: spell => spell.id === 'fireball',
+        openSpellCastConfigurator: () => { configuratorOpens += 1; },
+        getRememberedSpellCast: spell => ({ slotLevel: spell.level, upcastDamageType: 'fire' }),
+        normalizeSpellCastOptions: (spell, options) => ({
+            slotLevel: spell.level === 0 ? 0 : options.slotLevel,
+            upcastDamageType: options.upcastDamageType || 'fire'
+        }),
         getSpellTerms: spell => [{ sides: spell.sides, qty: spell.qty }],
         getSpellModifier: () => 0,
         rollFormulaDice: (...args) => rolls.push(args),
@@ -686,13 +851,18 @@ function testPresetSelectionWhileRolling() {
         this.rollWeapon = rollWeaponPreset;`, context);
 
     context.selectSpell('fireBolt');
+    context.selectSpell('fireball');
     context.rollWeapon('longsword', false);
     assert.equal(closes, 0);
     assert.equal(rolls.length, 0);
+    assert.equal(configuratorOpens, 0);
 
-    // Fuori da un tiro in corso la selezione esplicita della card chiude la
-    // modale; rollSpellPreset resta separata per il reroll dal display.
+    // Una spell scalabile apre il configuratore; un trucchetto tira subito.
     context.isRolling = false;
+    context.selectSpell('fireball');
+    assert.equal(configuratorOpens, 1);
+    assert.equal(rolls.length, 0);
+    assert.equal(closes, 0);
     context.selectSpell('fireBolt');
     assert.equal(rolls.length, 1);
     assert.equal(closes, 1, 'spell card selection closes its modal');
@@ -704,9 +874,9 @@ function testPresetSelectionWhileRolling() {
     assert.equal(closes, 2, 'weapon preset roll closes its modal');
 
     assert.equal(
-        (html.match(/onRoll: function\(\) \{ selectSpellPreset\(s\.id\); \}/g) || []).length,
+        (html.match(/onRoll: function\(\) \{ selectSpellPreset\(s\.id, this\); \}/g) || []).length,
         2,
-        'both spell-card renderers must use the guarded selection flow'
+        'both spell-card renderers pass the source button to the configurator'
     );
 }
 
@@ -1095,55 +1265,12 @@ function testAuditFixes() {
         '4d6 termFire + 2d6 fire (ray 2)'
     );
     assert.match(html, /const normalized = terms\.map\(cloneDiceTerm\);/);
-    assert.match(html, /id="flameStrikeUpcastType"/);
+    assert.match(html, /id="spellCastConfigurator"/);
+    assert.match(html, /id="spellCastSlot"/);
+    assert.match(html, /id="spellCastDamageType"/);
     assert.match(html, /choiceTermIndexes: \{ fire: 0, radiant: 1 \}/);
-
-    function selectControl(value) {
-        return {
-            value,
-            hidden: false,
-            listeners: {},
-            addEventListener(type, listener) { this.listeners[type] = listener; }
-        };
-    }
-    const characterSelect = selectControl('1');
-    const slotSelect = selectControl('0');
-    const flameChoice = selectControl('fire');
-    const flameControl = { hidden: false };
-    let formulaRefreshes = 0;
-    const scaleContext = {
-        currentCharacterLevel: 1,
-        currentSlotIncrease: 0,
-        currentFlameStrikeUpcastType: 'fire',
-        document: {
-            getElementById(id) {
-                return {
-                    characterLevel: characterSelect,
-                    slotIncrease: slotSelect,
-                    flameStrikeUpcastType: flameChoice,
-                    flameStrikeUpcastControl: flameControl
-                }[id] || null;
-            }
-        },
-        refreshSpellFormulas() { formulaRefreshes += 1; }
-    };
-    vm.createContext(scaleContext);
-    vm.runInContext(
-        `${functionsOf(html, 'function setupSpellScaling(')};
-         setupSpellScaling();
-         this.getScale = function() {
-             return [currentSlotIncrease, currentFlameStrikeUpcastType];
-         };`,
-        scaleContext
-    );
-    assert.equal(flameControl.hidden, true);
-    slotSelect.value = '2';
-    slotSelect.listeners.change();
-    assert.equal(flameControl.hidden, false);
-    flameChoice.value = 'radiant';
-    flameChoice.listeners.change();
-    assert.deepEqual(Array.from(scaleContext.getScale()), [2, 'radiant']);
-    assert.equal(formulaRefreshes, 2);
+    assert.doesNotMatch(html, /setupSpellScaling|spell-scale-controls/);
+    assert.match(html, /kind: 'spell',[\s\S]*?slotLevel:[\s\S]*?upcastDamageType:/);
 
     // Il tablist usa un solo tab nel tab order e supporta le frecce.
     function tab(id, kind) {
@@ -1176,6 +1303,7 @@ function testAuditFixes() {
     };
     let renders = 0;
     const tabContext = {
+        closeSpellCastConfigurator() {},
         favorites: { spells: new Set(), weapons: new Set(['club']) },
         document: {
             querySelectorAll: () => tabs,
@@ -1705,10 +1833,11 @@ function testModifierInputHasNoDeadHandler() {
 async function main() {
     testSyntaxAndMetadata();
     testSpellDataAndScaling();
+    testSpellCastConfigurator();
     testWeaponsAndTotals();
     testPresetRendering();
     testRerollProvenance();
-    testSpellRerollUsesCurrentScaling();
+    testSpellRerollUsesFrozenCast();
     testQuantityControls();
     testPresetSelectionWhileRolling();
     testAccessibilityAndMotion();

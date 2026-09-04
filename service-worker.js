@@ -1,6 +1,6 @@
 // Cambiare un asset della shell cambia il digest verificato dalla suite e,
 // di conseguenza, il sorgente del service worker visto dal browser.
-const APP_SHELL_REVISION = 'sha256-1b3bb4cdb0795ec1';
+const APP_SHELL_REVISION = 'sha256-f0dbb9d559080024';
 const CACHE_NAME = 'golden-dice-' + APP_SHELL_REVISION;
 const APP_PAGE = './golden-dice.html';
 const APP_SHELL = [

@@ -1480,30 +1480,95 @@
         .versatile-roll:active {
             background: rgba(240,192,64,0.2);
         }
-        .spell-scale-controls {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+        /* Configuratore contestuale degli upcast. Vive dentro la modale già
+           aperta (Magia o Preferiti), così non crea una seconda modale né una
+           voce aggiuntiva nella cronologia del browser. */
+        .spell-cast-config {
             margin: 0 4px 12px;
+            padding: 12px;
+            border: 1px solid rgba(240,192,64,0.4);
+            border-radius: 14px;
+            background: linear-gradient(145deg, rgba(61,40,96,0.96), rgba(29,17,51,0.98));
+            box-shadow: 0 8px 24px rgba(0,0,0,0.28);
         }
-        .spell-scale-controls label {
+        .spell-cast-config[hidden],
+        .spell-cast-field[hidden] { display: none; }
+        .spell-cast-heading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+        .spell-cast-heading .spell-cast-icon { font-size: 1.35rem; }
+        .spell-cast-heading h3 {
+            margin: 0;
+            font-size: 0.78rem;
+            letter-spacing: 0.8px;
+            text-align: center;
+        }
+        .spell-cast-fields {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+        }
+        .spell-cast-field {
             display: grid;
             gap: 4px;
             color: var(--text-dim);
             font-size: 0.65rem;
             font-weight: 700;
         }
-        .spell-scale-controls select {
+        .spell-cast-field select {
             width: 100%;
-            padding: 6px 8px;
-            border: 1px solid rgba(255,255,255,0.14);
+            padding: 7px 8px;
+            border: 1px solid rgba(255,255,255,0.16);
             border-radius: 9px;
             background: #21143b;
             color: var(--text);
             font: inherit;
         }
-        .spell-scale-controls .spell-term-choice { grid-column: 1 / -1; }
-        .spell-scale-controls .spell-term-choice[hidden] { display: none; }
+        .spell-cast-preview {
+            display: grid;
+            gap: 3px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 9px;
+            background: rgba(0,0,0,0.22);
+            text-align: center;
+        }
+        .spell-cast-preview span {
+            color: var(--text-dim);
+            font-size: 0.58rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .spell-cast-preview strong {
+            color: var(--gold-light);
+            font-size: 0.72rem;
+            line-height: 1.35;
+        }
+        .spell-cast-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .spell-cast-actions button {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-dim);
+            font: inherit;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .spell-cast-actions .spell-cast-roll {
+            border-color: rgba(240,192,64,0.55);
+            background: rgba(240,192,64,0.16);
+            color: var(--gold-light);
+        }
+        .spell-cast-actions button:active { transform: scale(0.96); }
         .preset-card:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
@@ -1961,38 +2026,38 @@
                        placeholder="Search spell…"
                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             </div>
-            <div class="spell-scale-controls">
-                <label>
-                    <span data-i18n="characterLevel">Character level</span>
-                    <select id="characterLevel">
-                        <option value="1">1–4</option>
-                        <option value="5">5–10</option>
-                        <option value="11">11–16</option>
-                        <option value="17">17–20</option>
-                    </select>
-                </label>
-                <label>
-                    <span data-i18n="slotIncrease">Higher-level slot</span>
-                    <select id="slotIncrease">
-                        <option value="0" data-i18n="baseLevel">Base level</option>
-                        <option value="1">+1</option>
-                        <option value="2">+2</option>
-                        <option value="3">+3</option>
-                        <option value="4">+4</option>
-                        <option value="5">+5</option>
-                        <option value="6">+6</option>
-                        <option value="7">+7</option>
-                        <option value="8">+8</option>
-                    </select>
-                </label>
-                <label id="flameStrikeUpcastControl" class="spell-term-choice" hidden>
-                    <span data-i18n="flameStrikeUpcastDamage">Flame Strike extra dice</span>
-                    <select id="flameStrikeUpcastType">
-                        <option value="fire" data-i18n="termFire">fire</option>
-                        <option value="radiant" data-i18n="termRadiant">radiant</option>
-                    </select>
-                </label>
-            </div>
+            <!-- Un solo configuratore, spostato via DOM anche nel pannello
+                 Preferiti quando la spell viene scelta da lì. Rimane dentro
+                 la modale corrente: Escape/Annulla tornano alla card sorgente. -->
+            <section id="spellCastConfigurator" class="spell-cast-config" hidden
+                     aria-labelledby="spellCastTitle">
+                <div class="spell-cast-heading">
+                    <span id="spellCastIcon" class="spell-cast-icon" aria-hidden="true"></span>
+                    <h3 id="spellCastTitle"></h3>
+                </div>
+                <div class="spell-cast-fields">
+                    <label class="spell-cast-field">
+                        <span data-i18n="spellSlotLevel">Spell slot</span>
+                        <select id="spellCastSlot"></select>
+                    </label>
+                    <label id="spellCastDamageControl" class="spell-cast-field" hidden>
+                        <span data-i18n="flameStrikeUpcastDamage">Flame Strike extra dice</span>
+                        <select id="spellCastDamageType">
+                            <option value="fire" data-i18n="termFire">fire</option>
+                            <option value="radiant" data-i18n="termRadiant">radiant</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="spell-cast-preview">
+                    <span data-i18n="spellRollFormula">Roll formula</span>
+                    <strong id="spellCastFormula" aria-live="polite"></strong>
+                </div>
+                <div class="spell-cast-actions">
+                    <button id="spellCastCancel" type="button" data-i18n="cancel">Cancel</button>
+                    <button id="spellCastRoll" class="spell-cast-roll" type="button"
+                            data-i18n="castAndRoll">Cast &amp; roll</button>
+                </div>
+            </section>
             <!-- Le sezioni (Trucchetti, 1°..9° Livello) e tutte le .preset-card
                  sono generate a runtime da renderSpellPresets() leggendo
                  l'array SPELLS. Lo span vuoto appare solo se il filtro
@@ -2176,9 +2241,15 @@
                 diceQuantityValue: "Dice quantity: {0}",
                 settings: "⚙️ Settings",
                 closeDialog: "Close dialog",
-                characterLevel: "Character level",
-                slotIncrease: "Upcast increase",
-                baseLevel: "Base level",
+                spellSlotLevel: "Spell slot",
+                spellSlotOption: "Level {0}",
+                spellSlotOptionBase: "Level {0} (base)",
+                spellCardSlot: "Slot {0} · {1}",
+                spellResultSlot: "{0} · level {1} slot",
+                spellResultCantrip: "{0} · cantrip",
+                spellRollFormula: "Roll formula",
+                cancel: "Cancel",
+                castAndRoll: "Cast & roll",
                 flameStrikeUpcastDamage: "Flame Strike extra dice",
                 termAcidImpact: "acid (impact)",
                 termAcidLater: "acid (next turn)",
@@ -2314,9 +2385,15 @@
                 diceQuantityValue: "Quantità dadi: {0}",
                 settings: "⚙️ Impostazioni",
                 closeDialog: "Chiudi finestra",
-                characterLevel: "Livello personaggio",
-                slotIncrease: "Incremento slot",
-                baseLevel: "Livello base",
+                spellSlotLevel: "Slot incantesimo",
+                spellSlotOption: "{0}° livello",
+                spellSlotOptionBase: "{0}° livello (base)",
+                spellCardSlot: "Slot {0} · {1}",
+                spellResultSlot: "{0} · slot di {1}° livello",
+                spellResultCantrip: "{0} · trucchetto",
+                spellRollFormula: "Formula del tiro",
+                cancel: "Annulla",
+                castAndRoll: "Lancia e tira",
                 flameStrikeUpcastDamage: "Dadi extra di Colpo Infuocato",
                 termAcidImpact: "acido (impatto)",
                 termAcidLater: "acido (turno successivo)",
@@ -2468,16 +2545,16 @@
         // continua a funzionare senza modifiche. Minimizza la duplicazione e
         // il rischio di dimenticare una traduzione.
         //
-        // Lo scaling dei trucchetti e degli slot superiori viene applicato
-        // dalla pipeline SPELL_UPCAST/getSpellTerms in base ai due selettori
-        // presenti nel pannello Magia.
+        // I trucchetti usano sempre la formula base. Gli upcast che cambiano
+        // i dadi sono descritti in SPELL_UPCAST e configurati per singola
+        // spell usando il livello reale dello slot (mai un incremento globale).
         const SPELLS = [
             // ---- Trucchetti (0) ----
             // Già presenti (mantenuti per compat con i 15 originali):
             { id: 'fireBolt',          level: 0, icon: '🔥',  sides: 10, qty: 1, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Dardo Di Fuoco',         en: 'Fire Bolt' } },
             { id: 'rayOfFrost',        level: 0, icon: '❄️',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Raggio Di Gelo',         en: 'Ray of Frost' } },
             { id: 'acidSplash',        level: 0, icon: '🧪',  sides: 6,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'acid',      name: { it: 'Fiotto Acido',           en: 'Acid Splash' } },
-            { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, separateCantripDice: true, mod: 0, useGlobalMod: false, effect: 'eldritch', name: { it: 'Deflagrazione Occulta', en: 'Eldritch Blast' } },
+            { id: 'eldritchBlast',     level: 0, icon: '🌀',  sides: 10, qty: 1, mod: 0, useGlobalMod: false, effect: 'eldritch', name: { it: 'Deflagrazione Occulta', en: 'Eldritch Blast' } },
             // Nuovi trucchetti SRD 5.1:
             { id: 'chillTouch',        level: 0, icon: '🤚',  sides: 8,  qty: 1, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Tocco Gelido',           en: 'Chill Touch' } },
             { id: 'poisonSpray',       level: 0, icon: '🧴',  sides: 12, qty: 1, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Spruzzo Velenoso',       en: 'Poison Spray' } },
@@ -2541,13 +2618,9 @@
             { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } }
         ];
 
-        // Scaling SRD al livello di lancio. currentSlotIncrease è relativo al
-        // livello base dell'incantesimo ed è automaticamente limitato al 9°.
-        // Le regole senza aumento del danno (o che aggiungono solo bersagli)
-        // sono intenzionalmente assenti.
-        let currentCharacterLevel = 1;
-        let currentSlotIncrease = 0;
-        let currentFlameStrikeUpcastType = 'fire';
+        // Scaling SRD dei soli upcast che cambiano la formula tirata. Le regole
+        // che aggiungono soltanto bersagli, area o durata sono intenzionalmente
+        // assenti: Golden Dice continua a essere un roller, non un gestore slot.
         const SPELL_UPCAST = {
             magicMissile:    { qtyPerStep: 1, modPerStep: 1 },
             cureWounds:      { qtyPerStep: 1 },
@@ -2577,17 +2650,47 @@
             disintegrate:    { qtyPerStep: 3 }
         };
 
-        function getCantripMultiplier() {
-            if (currentCharacterLevel >= 17) return 4;
-            if (currentCharacterLevel >= 11) return 3;
-            if (currentCharacterLevel >= 5) return 2;
-            return 1;
+        // Ultima configurazione confermata per ciascuna spell. È volutamente
+        // solo in memoria: un reload riparte sempre dal livello base.
+        const spellCastState = new Map();
+        let activeSpellCastDraft = null;
+        let activeSpellCastTrigger = null;
+
+        function normalizeSpellCastOptions(spell, options) {
+            const source = options || {};
+            if (!spell || spell.level === 0) {
+                return { slotLevel: 0, upcastDamageType: 'fire' };
+            }
+            const requestedLevel = Number(source.slotLevel);
+            const slotLevel = Number.isInteger(requestedLevel)
+                ? Math.max(spell.level, Math.min(9, requestedLevel))
+                : spell.level;
+            return {
+                slotLevel,
+                upcastDamageType: source.upcastDamageType === 'radiant'
+                    ? 'radiant'
+                    : 'fire'
+            };
         }
 
-        function getSpellSlotSteps(spell, rule) {
+        function getRememberedSpellCast(spell) {
+            return normalizeSpellCastOptions(spell, spellCastState.get(spell.id));
+        }
+
+        function rememberSpellCast(spell, options) {
+            const normalized = normalizeSpellCastOptions(spell, options);
+            spellCastState.set(spell.id, normalized);
+            return normalized;
+        }
+
+        function hasSpellDiceUpcast(spell) {
+            return Boolean(spell && spell.level > 0 && spell.level < 9 && SPELL_UPCAST[spell.id]);
+        }
+
+        function getSpellSlotSteps(spell, rule, options) {
             if (!spell || spell.level === 0 || !rule) return 0;
-            const usableIncrease = Math.max(0, Math.min(currentSlotIncrease, 9 - spell.level));
-            return Math.floor(usableIncrease / (rule.step || 1));
+            const cast = normalizeSpellCastOptions(spell, options);
+            return Math.floor((cast.slotLevel - spell.level) / (rule.step || 1));
         }
 
         // Fonde i nomi localizzati di SPELLS dentro I18N.en/it con la chiave
@@ -2613,7 +2716,7 @@
         // Restituisce sempre una formula normalizzata come lista di termini.
         // Le formule semplici continuano a usare qty/sides; quelle miste
         // dichiarano terms (es. Ice Storm: 2d8 + 4d6).
-        function getSpellTerms(spell) {
+        function getSpellTerms(spell, options) {
             let terms;
             if (Array.isArray(spell.terms) && spell.terms.length > 0) {
                 terms = spell.terms.map(cloneDiceTerm);
@@ -2621,22 +2724,13 @@
                 terms = [{ qty: spell.qty, sides: spell.sides }];
             }
 
-            if (spell.level === 0) {
-                const multiplier = getCantripMultiplier();
-                if (spell.separateCantripDice && multiplier > 1) {
-                    return Array.from({ length: multiplier }, function() {
-                        return cloneDiceTerm(terms[0]);
-                    });
-                }
-                return terms.map(function(term) {
-                    const scaled = cloneDiceTerm(term);
-                    scaled.qty *= multiplier;
-                    return scaled;
-                });
-            }
+            // Nessun livello personaggio: i trucchetti restano sempre alla
+            // formula base dichiarata nel catalogo.
+            if (spell.level === 0) return terms;
 
             const rule = SPELL_UPCAST[spell.id];
-            const steps = getSpellSlotSteps(spell, rule);
+            const cast = normalizeSpellCastOptions(spell, options);
+            const steps = getSpellSlotSteps(spell, rule, cast);
             if (!steps) return terms;
             if (rule.appendTerm) {
                 for (let i = 0; i < steps; i++) {
@@ -2647,7 +2741,7 @@
                 return terms;
             }
             const chosenTermIndex = rule.choiceTermIndexes
-                ? rule.choiceTermIndexes[currentFlameStrikeUpcastType]
+                ? rule.choiceTermIndexes[cast.upcastDamageType]
                 : undefined;
             const adjustments = rule.adjustments || [{
                 termIndex: Number.isInteger(chosenTermIndex)
@@ -2662,64 +2756,218 @@
             return terms;
         }
 
-        function getSpellModifier(spell) {
+        function getSpellModifier(spell, options) {
             const base = spell.mod == null ? 0 : spell.mod;
             const rule = SPELL_UPCAST[spell.id];
             return base + (rule && rule.modPerStep
-                ? rule.modPerStep * getSpellSlotSteps(spell, rule)
+                ? rule.modPerStep * getSpellSlotSteps(spell, rule, options)
                 : 0);
         }
 
-        function formatSpellFormula(spell) {
-            let out = getSpellTerms(spell)
-                .map(function(term) { return term.qty + 'd' + term.sides; })
-                .join(' + ');
-            const mod = getSpellModifier(spell);
+        function appendSpellModifier(formula, spell, options) {
+            let out = formula;
+            const mod = getSpellModifier(spell, options);
             if (spell.mod === null || spell.useGlobalMod) out += '+mod';
             else if (mod > 0) out += '+' + mod;
             else if (mod < 0) out += mod;
             return out;
         }
 
-        function refreshSpellFormulas() {
+        function formatSpellFormula(spell, options) {
+            const formula = getSpellTerms(spell, options)
+                .map(function(term) { return term.qty + 'd' + term.sides; })
+                .join(' + ');
+            return appendSpellModifier(formula, spell, options);
+        }
+
+        function formatDetailedSpellFormula(spell, options) {
+            return appendSpellModifier(
+                formatDiceTerms(getSpellTerms(spell, options)),
+                spell,
+                options
+            );
+        }
+
+        function formatSpellCardFormula(spell) {
+            const cast = getRememberedSpellCast(spell);
+            const formula = formatSpellFormula(spell, cast);
+            return hasSpellDiceUpcast(spell)
+                ? t('spellCardSlot', cast.slotLevel, formula)
+                : formula;
+        }
+
+        function formatSpellRollLabel(cast) {
+            if (!cast || !cast.spellId) return '';
+            const spell = SPELLS.find(function(entry) { return entry.id === cast.spellId; });
+            if (!spell) return '';
+            const name = t('spell_' + spell.id);
+            return spell.level === 0
+                ? t('spellResultCantrip', name)
+                : t('spellResultSlot', name, normalizeSpellCastOptions(spell, cast).slotLevel);
+        }
+
+        function makeSpellLastRoll(cast, effect) {
+            return {
+                kind: 'spell',
+                spellId: cast.spellId,
+                slotLevel: cast.slotLevel,
+                upcastDamageType: cast.upcastDamageType,
+                effect: effect || ''
+            };
+        }
+
+        function refreshSpellFormulas(spellId) {
             document.querySelectorAll('[data-spell-formula]').forEach(function(element) {
                 const spell = SPELLS.find(function(entry) {
                     return entry.id === element.getAttribute('data-spell-formula');
                 });
-                if (spell) element.textContent = formatSpellFormula(spell);
+                if (spell && (!spellId || spell.id === spellId)) {
+                    element.textContent = formatSpellCardFormula(spell);
+                }
             });
         }
 
-        function setupSpellScaling() {
-            const characterSelect = document.getElementById('characterLevel');
-            const slotSelect = document.getElementById('slotIncrease');
-            const flameStrikeChoice = document.getElementById('flameStrikeUpcastType');
-            const flameStrikeControl = document.getElementById('flameStrikeUpcastControl');
-            function updateFlameStrikeControl() {
-                if (flameStrikeControl) flameStrikeControl.hidden = currentSlotIncrease === 0;
+        function populateSpellSlotOptions(spell, selectedLevel) {
+            const slotSelect = document.getElementById('spellCastSlot');
+            if (!slotSelect) return;
+            slotSelect.innerHTML = '';
+            for (let level = spell.level; level <= 9; level++) {
+                const option = document.createElement('option');
+                option.value = String(level);
+                option.textContent = t(
+                    level === spell.level ? 'spellSlotOptionBase' : 'spellSlotOption',
+                    level
+                );
+                slotSelect.appendChild(option);
             }
-            if (characterSelect) {
-                characterSelect.addEventListener('change', function() {
-                    currentCharacterLevel = parseInt(characterSelect.value, 10) || 1;
-                    refreshSpellFormulas();
+            slotSelect.value = String(selectedLevel);
+        }
+
+        function syncSpellCastConfigurator() {
+            if (!activeSpellCastDraft) return;
+            const spell = SPELLS.find(function(entry) {
+                return entry.id === activeSpellCastDraft.spellId;
+            });
+            if (!spell) return;
+            const slotSelect = document.getElementById('spellCastSlot');
+            const damageSelect = document.getElementById('spellCastDamageType');
+            const damageControl = document.getElementById('spellCastDamageControl');
+            const formula = document.getElementById('spellCastFormula');
+            const cast = normalizeSpellCastOptions(spell, {
+                slotLevel: slotSelect ? Number(slotSelect.value) : activeSpellCastDraft.slotLevel,
+                upcastDamageType: damageSelect
+                    ? damageSelect.value
+                    : activeSpellCastDraft.upcastDamageType
+            });
+            activeSpellCastDraft = Object.assign({ spellId: spell.id }, cast);
+            const rule = SPELL_UPCAST[spell.id];
+            if (damageControl) {
+                damageControl.hidden = !(rule && rule.choiceTermIndexes && cast.slotLevel > spell.level);
+            }
+            if (formula) formula.textContent = formatDetailedSpellFormula(spell, cast);
+        }
+
+        function placeSpellCastConfigurator(trigger) {
+            const configurator = document.getElementById('spellCastConfigurator');
+            if (!configurator) return null;
+            const triggerOverlay = trigger && typeof trigger.closest === 'function'
+                ? trigger.closest('.preset-overlay')
+                : null;
+            const overlay = triggerOverlay || document.querySelector('.preset-overlay.open');
+            const anchorId = overlay && overlay.id === 'overlayFavorites'
+                ? 'overlayFavoritesPanel'
+                : 'overlayMagiaPanel';
+            const anchor = document.getElementById(anchorId);
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(configurator, anchor);
+            return configurator;
+        }
+
+        function openSpellCastConfigurator(spellId, trigger) {
+            if (isRolling) return false;
+            const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
+            if (!hasSpellDiceUpcast(spell)) return false;
+            const configurator = placeSpellCastConfigurator(trigger);
+            const slotSelect = document.getElementById('spellCastSlot');
+            const damageSelect = document.getElementById('spellCastDamageType');
+            if (!configurator || !slotSelect || !damageSelect) return false;
+
+            const remembered = getRememberedSpellCast(spell);
+            if (activeSpellCastTrigger && activeSpellCastTrigger !== trigger &&
+                typeof activeSpellCastTrigger.setAttribute === 'function') {
+                activeSpellCastTrigger.setAttribute('aria-expanded', 'false');
+            }
+            activeSpellCastDraft = Object.assign({ spellId: spell.id }, remembered);
+            activeSpellCastTrigger = trigger || document.activeElement;
+            if (activeSpellCastTrigger && typeof activeSpellCastTrigger.setAttribute === 'function') {
+                activeSpellCastTrigger.setAttribute('aria-expanded', 'true');
+            }
+            document.getElementById('spellCastIcon').textContent = spell.icon;
+            document.getElementById('spellCastTitle').textContent = t('spell_' + spell.id);
+            populateSpellSlotOptions(spell, remembered.slotLevel);
+            damageSelect.value = remembered.upcastDamageType;
+            configurator.hidden = false;
+            syncSpellCastConfigurator();
+            if (typeof configurator.scrollIntoView === 'function') {
+                configurator.scrollIntoView({ block: 'nearest' });
+            }
+            if (typeof slotSelect.focus === 'function') slotSelect.focus();
+            return true;
+        }
+
+        function closeSpellCastConfigurator(restoreFocus) {
+            const configurator = document.getElementById('spellCastConfigurator');
+            const trigger = activeSpellCastTrigger;
+            if (configurator) configurator.hidden = true;
+            if (trigger && typeof trigger.setAttribute === 'function') {
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+            activeSpellCastDraft = null;
+            activeSpellCastTrigger = null;
+            if (restoreFocus !== false && trigger &&
+                typeof document.contains === 'function' && document.contains(trigger) &&
+                typeof trigger.focus === 'function') {
+                trigger.focus();
+            }
+        }
+
+        function refreshSpellCastConfigurator() {
+            if (!activeSpellCastDraft) return;
+            const spell = SPELLS.find(function(entry) {
+                return entry.id === activeSpellCastDraft.spellId;
+            });
+            if (!spell) return;
+            document.getElementById('spellCastTitle').textContent = t('spell_' + spell.id);
+            populateSpellSlotOptions(spell, activeSpellCastDraft.slotLevel);
+            syncSpellCastConfigurator();
+        }
+
+        function confirmSpellCast() {
+            if (!activeSpellCastDraft || isRolling) return;
+            const spell = SPELLS.find(function(entry) {
+                return entry.id === activeSpellCastDraft.spellId;
+            });
+            if (!spell) return;
+            syncSpellCastConfigurator();
+            const cast = rememberSpellCast(spell, activeSpellCastDraft);
+            refreshSpellFormulas(spell.id);
+            closeSpellCastConfigurator(false);
+            closeActiveModal();
+            rollSpellPreset(spell.id, cast);
+        }
+
+        function setupSpellCastConfigurator() {
+            const slotSelect = document.getElementById('spellCastSlot');
+            const damageSelect = document.getElementById('spellCastDamageType');
+            const cancelButton = document.getElementById('spellCastCancel');
+            const rollButton = document.getElementById('spellCastRoll');
+            if (slotSelect) slotSelect.addEventListener('change', syncSpellCastConfigurator);
+            if (damageSelect) damageSelect.addEventListener('change', syncSpellCastConfigurator);
+            if (cancelButton) {
+                cancelButton.addEventListener('click', function() {
+                    closeSpellCastConfigurator(true);
                 });
             }
-            if (slotSelect) {
-                slotSelect.addEventListener('change', function() {
-                    currentSlotIncrease = Math.max(0, Math.min(8, parseInt(slotSelect.value, 10) || 0));
-                    updateFlameStrikeControl();
-                    refreshSpellFormulas();
-                });
-            }
-            if (flameStrikeChoice) {
-                flameStrikeChoice.addEventListener('change', function() {
-                    currentFlameStrikeUpcastType = flameStrikeChoice.value === 'radiant'
-                        ? 'radiant'
-                        : 'fire';
-                    refreshSpellFormulas();
-                });
-            }
-            updateFlameStrikeControl();
+            if (rollButton) rollButton.addEventListener('click', confirmSpellCast);
         }
 
         // Costruisce una .preset-card via DOM API (niente innerHTML): ogni
@@ -2745,6 +2993,10 @@
             const rollButton = document.createElement('button');
             rollButton.type = 'button';
             rollButton.className = 'preset-roll';
+            if (config.spellConfigurable) {
+                rollButton.setAttribute('aria-controls', 'spellCastConfigurator');
+                rollButton.setAttribute('aria-expanded', 'false');
+            }
 
             const icon = document.createElement('span');
             icon.className = config.iconClass;
@@ -2821,10 +3073,11 @@
                         iconClass: 'p-icon',
                         icon: s.icon,
                         spellFormulaId: s.id,
-                        formula: formatSpellFormula(s),
+                        spellConfigurable: hasSpellDiceUpcast(s),
+                        formula: formatSpellCardFormula(s),
                         // La selezione verifica prima il lock del tiro e chiude
                         // la modale solo quando il nuovo tiro può davvero partire.
-                        onRoll: function() { selectSpellPreset(s.id); }
+                        onRoll: function() { selectSpellPreset(s.id, this); }
                     }));
                 }
                 panel.appendChild(grid);
@@ -3196,6 +3449,7 @@
         // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
         function setFavTab(kind) {
             if (kind !== 'spells' && kind !== 'weapons') return;
+            closeSpellCastConfigurator(false);
             syncFavTabState(kind);
             renderFavoritesPanel();
         }
@@ -3263,9 +3517,10 @@
                         iconClass: 'p-icon',
                         icon: s.icon,
                         spellFormulaId: s.id,
-                        formula: formatSpellFormula(s),
+                        spellConfigurable: hasSpellDiceUpcast(s),
+                        formula: formatSpellCardFormula(s),
                         // Stesso flusso atomico delle card nel pannello Magia.
-                        onRoll: function() { selectSpellPreset(s.id); }
+                        onRoll: function() { selectSpellPreset(s.id, this); }
                     }));
                 } else {
                     grid.appendChild(buildWeaponPresetCard(s));
@@ -3523,6 +3778,10 @@
                     t('diceQuantityValue', button.getAttribute('data-qty-option'))
                 );
             });
+            // Formula e livello slot sono testo dinamico: vanno rigenerati
+            // esplicitamente quando cambia lingua o viene ricostruita una card.
+            refreshSpellFormulas();
+            refreshSpellCastConfigurator();
             updateQtyUI();
             updateFavoriteUI();
             updateInstallUI();
@@ -3683,14 +3942,18 @@
                 // Il ✕ è il primo figlio del pannello: un selettore unico in
                 // ordine documento gli darebbe sempre il focus, lasciando il
                 // campo di ricerca inaccessibile da tastiera. Si privilegia
-                // quindi la ricerca, poi gli altri campi, infine la chiusura.
+                // quindi la ricerca, poi il tab attivo dei Preferiti, gli
+                // altri campi e infine la chiusura. Il tab evita anche di
+                // focalizzare il select nascosto del configuratore condiviso.
                 const preferred = overlay.querySelector('#spellSearch, #weaponSearch') ||
+                                  overlay.querySelector('.overlay-tab[tabindex="0"]') ||
                                   overlay.querySelector('input, select, .preset-close');
                 if (preferred) preferred.focus();
             }, 0);
         }
 
         function hideAllModals() {
+            closeSpellCastConfigurator(false);
             MODAL_OVERLAY_IDS.forEach(id => {
                 const overlay = document.getElementById(id);
                 if (overlay) {
@@ -3737,6 +4000,7 @@
         function closeModal(overlayId) {
             const overlay = document.getElementById(overlayId);
             if (!overlay || !overlay.classList.contains('open')) return;
+            closeSpellCastConfigurator(false);
             // Se la finestra ha creato la voce corrente, torniamo indietro:
             // popstate rimuove la classe .open senza far uscire dall'app.
             if (history.state && history.state[MODAL_HISTORY_KEY] === overlayId) {
@@ -3795,14 +4059,12 @@
         //   { kind: 'dice',    sides, qty, mod, modIsGlobal, qtyIsGlobal, effect }
         //   { kind: 'formula', terms, mod, modIsGlobal, effect }
         //   { kind: 'd20',     mode, effect }
-        //   { kind: 'spell',   spellId, effect }
+        //   { kind: 'spell',   spellId, slotLevel, upcastDamageType, effect }
         // kind è l'unico discriminante del reroll (rerollOrInitial() dispatcha
         // solo su di esso). 'spell' contrassegna i tiri nati da un preset
-        // incantesimo: il reroll riparte da spellId e ricalcola formula e
-        // modificatore dagli slider correnti (Character level / Higher-level
-        // slot) invece di ripetere i termini congelati — vale anche per i
-        // preset con useGlobalMod=false (es. Palla di Fuoco), perché un
-        // upcast dopo il tiro (8d6 → 11d6) deve essere raccolto dal "ripeti".
+        // incantesimo: il reroll riparte da spellId e dalla configurazione di
+        // lancio congelata, così ripete davvero lo stesso slot e la stessa
+        // scelta speciale anche se lo stato di sessione della card cambia.
         // modIsGlobal/qtyIsGlobal: true se al momento del roll il mod/qty era
         // "corrente" (non esplicito) — preset arma con useGlobal=true, oppure
         // tiri dai bottoni .dice-btn.dN che non passano qty/mod. In
@@ -3810,13 +4072,11 @@
         // si riprende getModifier()/currentQty correnti; se false, si usa il
         // valore congelato in lastRoll.
         let lastRoll = null;
-        // Provenienza "preset incantesimo" del tiro in corso: rollSpellPreset
-        // la imposta subito prima di delegare alle primitive condivise
-        // (rollDice/rollFormulaDice), che la consumano in ingresso e la
-        // riversano in lastRoll come kind='spell' a fine animazione. Così
-        // l'origine è registrata in un solo punto — quello che la conosce —
-        // senza parametri posizionali extra sulle primitive.
-        let pendingSpellId = '';
+        // Contesto del preset incantesimo in corso. rollSpellPreset lo imposta
+        // prima di delegare alle primitive, che lo consumano sincronicamente e
+        // lo catturano fino alla fine dell'animazione per risultato, cronologia
+        // e lastRoll. Non può quindi contaminare il tiro successivo.
+        let pendingSpellCast = null;
 
         // --- Costanti condivise (prima duplicate in più punti del file) ---
 
@@ -4431,12 +4691,10 @@
 
         function rollDice(sides, qtyOverride, modOverride, effect) {
             if (isRolling) return;
-            // Consuma subito la provenienza "preset incantesimo" (se il tiro
-            // parte da rollSpellPreset): verrà riversata in lastRoll a fine
-            // animazione come kind='spell'. Ogni altro chiamante la lascia
-            // vuota, e il consumo sincrono impedisce che sopravviva al tiro.
-            const spellOrigin = pendingSpellId;
-            pendingSpellId = '';
+            // Consuma subito il contesto dell'eventuale preset spell. La copia
+            // locale resta disponibile fino al termine dell'animazione.
+            const spellCast = pendingSpellCast;
+            pendingSpellCast = null;
             isRolling = true;
             clearFxContainer();
             const mod = modOverride !== undefined ? modOverride : getModifier();
@@ -4485,11 +4743,12 @@
                         if (mod < 0) lbl += ' ' + mod;
                         if (mod !== 0) lbl += ' = ' + total;
                         else lbl += ' = ' + roll;
-                        label.textContent = lbl;
+                        const spellLabel = formatSpellRollLabel(spellCast);
+                        label.textContent = spellLabel ? spellLabel + ' — ' + lbl : lbl;
                         spawnParticles(sides, roll);
-                        addHistory(sides, roll, mod, total);
-                        lastRoll = spellOrigin
-                            ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                        addHistory(sides, roll, mod, total, undefined, spellLabel);
+                        lastRoll = spellCast
+                            ? makeSpellLastRoll(spellCast, effect)
                             : { kind: 'dice', sides, qty, mod,
                                 modIsGlobal: modOverride === undefined,
                                 qtyIsGlobal: qtyOverride === undefined,
@@ -4562,7 +4821,8 @@
                             if (mod > 0) lbl += ` +${mod} = ${total}`;
                             else if (mod < 0) lbl += ` ${mod} = ${total}`;
                             else lbl += ` = ${sum}`;
-                            label.textContent = lbl;
+                            const spellLabel = formatSpellRollLabel(spellCast);
+                            label.textContent = spellLabel ? spellLabel + ' — ' + lbl : lbl;
 
                             // Totale rimappato su 1..sides in proporzione al
                             // massimale (sum/(qty*sides)): il numero di ✨ riflette
@@ -4570,13 +4830,20 @@
                             // il caso speciale nat20/1 poteva scattare (o mancare)
                             // in modo scorretto rispetto al tiro con dado unico.
                             spawnParticles(sides, Math.max(1, Math.min(sides, Math.round(sum / (qty * sides) * sides))), display);
-                            addHistory(-sides, sum, mod, total, `${qty}d${sides}: [${rollsStr}]`);
+                            addHistory(
+                                -sides,
+                                sum,
+                                mod,
+                                total,
+                                `${qty}d${sides}: [${rollsStr}]`,
+                                spellLabel
+                            );
                             // Fix: settare lastRoll anche nel ramo multi-dado. Senza
                             // questo, dopo un preset multi-dado (Palla di Fuoco,
                             // Onda Tonante, ...) il click sul display ripeterebbe
                             // l'ultimo tiro "vecchio" o cadrebbe sul default D20.
-                            lastRoll = spellOrigin
-                                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                            lastRoll = spellCast
+                                ? makeSpellLastRoll(spellCast, effect)
                                 : { kind: 'dice', sides, qty, mod,
                                     modIsGlobal: modOverride === undefined,
                                     qtyIsGlobal: qtyOverride === undefined,
@@ -4604,10 +4871,10 @@
         // Scorching Ray 2d6+2d6+2d6 e Meteor Swarm 20d6+20d6.
         function rollFormulaDice(terms, modOverride, effect) {
             if (isRolling) return;
-            // Come in rollDice: consuma subito la provenienza "preset
-            // incantesimo" e riversala in lastRoll a fine animazione.
-            const spellOrigin = pendingSpellId;
-            pendingSpellId = '';
+            // Come in rollDice, consuma subito il contesto spell e mantienine
+            // una copia locale fino al risultato finale.
+            const spellCast = pendingSpellCast;
+            pendingSpellCast = null;
             const normalized = terms.map(cloneDiceTerm);
             if (normalized.length < 2 ||
                 normalized.some(function(term) {
@@ -4725,7 +4992,10 @@
                             if (mod > 0) resultLabel += ' +' + mod;
                             else if (mod < 0) resultLabel += ' ' + mod;
                             resultLabel += ' = ' + total;
-                            label.textContent = resultLabel;
+                            const spellLabel = formatSpellRollLabel(spellCast);
+                            label.textContent = spellLabel
+                                ? spellLabel + ' — ' + resultLabel
+                                : resultLabel;
                             // Rimappatura proporzionale al massimale (come nel
                             // multi-dado di rollDice), non la media dei valori.
                             const maxSum = normalized.reduce(function(acc, term) {
@@ -4733,9 +5003,16 @@
                             }, 0);
                             const refSides = normalized[0].sides;
                             spawnParticles(refSides, Math.max(1, Math.min(refSides, Math.round(sum / maxSum * refSides))), display);
-                            addHistory(-normalized[0].sides, sum, mod, total, details);
-                            lastRoll = spellOrigin
-                                ? { kind: 'spell', spellId: spellOrigin, effect: effect || '' }
+                            addHistory(
+                                -normalized[0].sides,
+                                sum,
+                                mod,
+                                total,
+                                details,
+                                spellLabel
+                            );
+                            lastRoll = spellCast
+                                ? makeSpellLastRoll(spellCast, effect)
                                 : {
                                     kind: 'formula',
                                     terms: normalized,
@@ -4888,7 +5165,7 @@
         function rollAdvantage() { rollD20Pair('advantage'); }
         function rollDisadvantage() { rollD20Pair('disadvantage'); }
 
-        function addHistory(sides, roll, mod, total, extra) {
+        function addHistory(sides, roll, mod, total, extra, originLabel) {
             const item = document.createElement('li');
             item.className = 'history-item';
             let text;
@@ -4897,6 +5174,7 @@
             if (mod > 0) text += '+' + mod;
             if (mod < 0) text += mod;
             if (mod !== 0) text += '=' + total;
+            if (originLabel) text = originLabel + ' — ' + text;
             item.textContent = text;
             const placeholder = historyList.querySelector('.history-empty');
             if (placeholder) placeholder.remove();
@@ -5645,28 +5923,43 @@
             else openModal(overlayId);
         }
 
-        function selectSpellPreset(spellId) {
+        function selectSpellPreset(spellId, trigger) {
             if (isRolling) return;
+            const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
+            if (!spell) return;
+            // Solo gli upcast che modificano il tiro richiedono una scelta.
+            // Trucchetti e spell senza scaling dei dadi continuano a un tap.
+            if (hasSpellDiceUpcast(spell)) {
+                openSpellCastConfigurator(spell.id, trigger);
+                return;
+            }
+            closeSpellCastConfigurator(false);
             closeActiveModal();
-            rollSpellPreset(spellId);
+            rollSpellPreset(spell.id, getRememberedSpellCast(spell));
         }
 
-        function rollSpellPreset(spellId) {
+        function rollSpellPreset(spellId, castOptions) {
             const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
             if (!spell || isRolling) return;
             // Niente closeActiveModal() qui: questa funzione serve anche al
             // "ripeti" dal display (rerollOrInitial), che non deve chiudere
             // modali né toccare la cronologia del browser. selectSpellPreset()
             // gestisce invece la selezione esplicita da una card.
-            const terms = getSpellTerms(spell);
+            const cast = normalizeSpellCastOptions(
+                spell,
+                castOptions || getRememberedSpellCast(spell)
+            );
+            const terms = getSpellTerms(spell, cast);
             const modOverride = spell.useGlobalMod
                 ? undefined
-                : getSpellModifier(spell);
-            // La provenienza viaggia via pendingSpellId fino a lastRoll
-            // (kind='spell'): al reroll la formula viene ricalcolata dagli
-            // slider correnti (getSpellTerms/getSpellModifier) invece di
-            // ripetere i termini congelati al momento del tiro.
-            pendingSpellId = spell.id;
+                : getSpellModifier(spell, cast);
+            // Le primitive consumano subito questa configurazione e la
+            // riversano nel risultato, nella cronologia e in lastRoll.
+            pendingSpellCast = {
+                spellId: spell.id,
+                slotLevel: cast.slotLevel,
+                upcastDamageType: cast.upcastDamageType
+            };
             if (terms.length > 1) {
                 rollFormulaDice(terms, modOverride, spell.effect || '');
             } else {
@@ -5765,7 +6058,7 @@
         seedSpellI18n();
         renderSpellPresets();
         setupSpellSearch();
-        setupSpellScaling();
+        setupSpellCastConfigurator();
         // Armi: le chiavi 'weapon_<id>' sono già statiche in I18N (dizionari
         // EN/IT in alto), quindi basta renderWeaponPresets() + setupWeaponSearch().
         // Stesso ordine: PRIMA applyI18n() leggerà i data-i18n delle card
@@ -5793,18 +6086,17 @@
         //     bottone dado diretto, vantaggio/svantaggio) si riprendono
         //     *correnti* (getModifier() / currentQty) al momento del reroll;
         //     altrimenti si usa il valore congelato (tiri diretti dai bottoni
-        //     dado). I preset incantesimo fanno eccezione: passano da
-        //     rollSpellPreset(spellId) e ricalcolano la formula dagli slider.
+        //     dado). I preset incantesimo ripetono spell, slot e scelta
+        //     speciale congelati nell'ultimo tiro.
         function rerollOrInitial() {
             if (isRolling) return;
             if (lastRoll) {
                 const r = lastRoll;
                 if (r.kind === 'spell') {
-                    // Preset incantesimo: si riparte dall'id, non dai termini
-                    // salvati, così Character level e Higher-level slot correnti
-                    // decidono la formula (es. Palla di Fuoco 8d6 → 11d6 dopo
-                    // un upcast a +3). rollSpellPreset riscrive lastRoll.
-                    rollSpellPreset(r.spellId);
+                    rollSpellPreset(r.spellId, {
+                        slotLevel: r.slotLevel,
+                        upcastDamageType: r.upcastDamageType
+                    });
                 } else if (r.kind === 'dice') {
                     // L'effetto è soltanto visivo: Black Tentacles e Blade
                     // Barrier riusano melee-hit ma non devono ricevere il
@@ -5861,6 +6153,12 @@
             if (!active) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
+                // Il configuratore è un sottopannello della modale: la prima
+                // pressione torna alla card senza chiudere l'intero elenco.
+                if (activeSpellCastDraft) {
+                    closeSpellCastConfigurator(true);
+                    return;
+                }
                 // In un campo di ricerca con del testo, Escape svuota la query
                 // (comportamento atteso di type="search"); la chiusura della
                 // finestra avviene alla pressione successiva.
