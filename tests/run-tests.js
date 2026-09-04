@@ -811,7 +811,8 @@ function testMultiDiceCollapse() {
     const display = {
         classList: { add(name) { displayClasses.add(name); } },
         animate(frames, options) {
-            assert.equal(frames.length, 4);
+            // 5 keyframe: pop → squash → rebound → riposo (WP2 reveal)
+            assert.equal(frames.length, 5);
             animationOptions = options;
             return {
                 cancel() { cancelledAnimations += 1; },

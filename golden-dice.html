@@ -326,15 +326,23 @@
             animation: critGlow 0.6s ease-in-out infinite alternate;
         }
         .dice-split-half.winner .split-num { font-size: 4rem; }
+        /* Il dado scartato non svanisce di colpo: si fa da parte (angolo in
+           basso a destra), si inclina e si desatura — la dinamica di
+           vantaggio/svantaggio resta leggibile fino alla fine. */
         .dice-split-half.loser {
-            position: absolute; width: 0; height: 0; margin: 0; padding: 0; overflow: hidden;
-            opacity: 0; pointer-events: none;
+            position: absolute; right: 2px; bottom: 2px;
+            width: 36px; height: 36px; margin: 0; padding: 0;
+            opacity: 0.55; pointer-events: none; z-index: 1;
+            transform: rotate(-22deg);
+            filter: grayscale(0.85) brightness(0.65);
+            overflow: visible;
         }
+        .dice-split-half.loser .split-num { font-size: 0.95rem; }
         @keyframes shake {
-            0%,100% { transform: rotate(0deg) scale(1); }
-            25% { transform: rotate(-12deg) scale(1.05); }
-            50% { transform: rotate(8deg) scale(0.95); }
-            75% { transform: rotate(-5deg) scale(1.03); }
+            0%,100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            25% { transform: translate(-2px, 1px) rotate(-12deg) scale(1.05); }
+            50% { transform: translate(2px, -1px) rotate(8deg) scale(0.95); }
+            75% { transform: translate(-1px, 2px) rotate(-5deg) scale(1.03); }
         }
         @keyframes popIn {
             0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
@@ -396,6 +404,35 @@
             0%   { opacity: 0; transform: scale(0.2) rotate(-45deg); }
             25%  { opacity: 1; transform: scale(1.25) rotate(0deg); }
             100% { opacity: 0; transform: scale(0.5) rotate(35deg); }
+        }
+        /* Anello d'impatto: si espande da dietro il dato al momento del
+           reveal, tinto con il colore dell'effetto quando presente. Stesso
+           meccanismo di ri-trigger del glint (classi tolte a inizio tiro). */
+        .dice-display.result::before,
+        .dice-display.adv-result::before {
+            content: ''; position: absolute; left: 50%; top: 50%;
+            width: 46px; height: 46px; margin: -23px 0 0 -23px;
+            border-radius: 50%;
+            border: 2px solid var(--effect-color, var(--gold));
+            box-shadow: 0 0 14px var(--effect-glow1, rgba(240,192,64,0.35));
+            z-index: 0; pointer-events: none;
+            animation: impactRing 0.6s ease-out forwards;
+        }
+        @keyframes impactRing {
+            0%   { transform: scale(0.25); opacity: 0.9; }
+            100% { transform: scale(3.4); opacity: 0; }
+        }
+        /* Il numero "atterra" con uno squash-and-rebound indipendente dal
+           pop del contenitore: dà peso fisico al risultato. */
+        .dice-display.result .dice-number,
+        .dice-display.adv-result .dice-number {
+            animation: numLand 0.55s cubic-bezier(0.215,0.61,0.355,1);
+        }
+        @keyframes numLand {
+            0%   { transform: scale(1.7); opacity: 0; }
+            50%  { transform: scale(0.94, 0.78); opacity: 1; }
+            72%  { transform: scale(1.04, 1.1); }
+            100% { transform: scale(1); }
         }
         @keyframes goldShine {
             0%, 100% { filter: drop-shadow(0 0 6px rgba(255,215,0,0.25)) brightness(1); }
@@ -795,6 +832,19 @@
             text-shadow: 0 1px 0 rgba(255,240,190,0.30), 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
+        /* Atterraggio a cascata: al termine dello shuffle ogni dado "tocca"
+           con un piccolo squash-and-rebound scaglionato (--land-delay), invece
+           di fermarsi tutto insieme. La regola di collasso (sotto) ha
+           specificity maggiore e la sostituisce quando inizia la convergenza. */
+        .dice-multi-die.land {
+            animation: dieLand 0.4s cubic-bezier(0.175,0.885,0.32,1.275) backwards;
+            animation-delay: var(--land-delay, 0ms);
+        }
+        @keyframes dieLand {
+            0%   { transform: scale(1.25); }
+            55%  { transform: scale(0.88); }
+            100% { transform: scale(1); }
+        }
         .dice-multi-container.dense-grid {
             gap: 5px;
         }
@@ -836,6 +886,24 @@
             animation: multiDiceCollapse var(--multi-collapse-duration, 540ms)
                        cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
             animation-delay: var(--collapse-delay, 0ms);
+        }
+        /* Scia di convergenza: durante il collasso ogni dado trascina una
+           scia luminosa orientata lungo la propria direzione di volo verso
+           il centro (--collapse-angle, calcolata in collapseMultiDice). */
+        .dice-multi-container.collapsing .dice-multi-die::after {
+            content: ''; position: absolute; left: 50%; top: 50%;
+            width: 175%; height: 3px; border-radius: 3px;
+            transform: translate(-50%, -50%) rotate(var(--collapse-angle, 0rad));
+            background: linear-gradient(90deg,
+                transparent, rgba(255,240,190,0.7), transparent);
+            opacity: 0;
+            pointer-events: none;
+            animation: streakFlash var(--multi-collapse-duration, 540ms) ease-out forwards;
+            animation-delay: var(--collapse-delay, 0ms);
+        }
+        @keyframes streakFlash {
+            0%   { opacity: 0.8; }
+            100% { opacity: 0; }
         }
         .dice-multi-container.collapsing::after {
             content: '';
@@ -3751,15 +3819,19 @@
                 const left = rect.left - containerRect.left;
                 const top = rect.top - containerRect.top;
                 const direction = index % 2 === 0 ? -1 : 1;
+                const dx = targetX - left - rect.width / 2;
+                const dy = targetY - top - rect.height / 2;
                 die.style.setProperty('--collapse-left', left + 'px');
                 die.style.setProperty('--collapse-top', top + 'px');
-                die.style.setProperty('--collapse-x', (targetX - left - rect.width / 2) + 'px');
-                die.style.setProperty('--collapse-y', (targetY - top - rect.height / 2) + 'px');
+                die.style.setProperty('--collapse-x', dx + 'px');
+                die.style.setProperty('--collapse-y', dy + 'px');
                 die.style.setProperty('--collapse-delay', Math.min(index * 9, 72) + 'ms');
                 die.style.setProperty(
                     '--collapse-rotate',
                     direction * (18 + (index % 3) * 7) + 'deg'
                 );
+                // Direzione di volo verso il centro: orienta la scia (::after).
+                die.style.setProperty('--collapse-angle', Math.atan2(dy, dx) + 'rad');
             });
 
             // Separa lo stato misurato da quello animato, indispensabile su
@@ -3781,8 +3853,9 @@
             if (multiResultAnimation) multiResultAnimation.cancel();
             multiResultAnimation = displayElement.animate([
                 { transform: 'scale(0.14)', opacity: 0, offset: 0 },
-                { transform: 'scale(1.08)', opacity: 1, offset: 0.48 },
-                { transform: 'scale(0.97)', opacity: 1, offset: 0.72 },
+                { transform: 'scale(1.1)', opacity: 1, offset: 0.45 },
+                { transform: 'scale(0.95, 0.84)', opacity: 1, offset: 0.7 },
+                { transform: 'scale(1.04, 1.08)', opacity: 1, offset: 0.85 },
                 { transform: 'scale(1)', opacity: 1, offset: 1 }
             ], {
                 duration: MULTI_RESULT_REVEAL_MS,
@@ -4051,11 +4124,13 @@
                 iterations++;
                 if (iterations >= motionIterations(ROLL_TICKS)) {
                     clearInterval(iv);
-                    // Final results
+                    // Final results + atterraggio a cascata (delay 30ms/dado)
                     for (let i = 0; i < qty; i++) {
                         results[i] = randomDie(sides);
                         diceEls[i].classList.remove('rolling');
                         numEls[i].textContent = results[i];
+                        diceEls[i].style.setProperty('--land-delay', Math.min(i * 30, 300) + 'ms');
+                        diceEls[i].classList.add('land');
                     }
                     const sum = results.reduce((a, b) => a + b, 0);
                     const total = calculateTotal(sum, mod, Boolean(effect));
@@ -4194,8 +4269,11 @@
                 const sum = subtotals.reduce(function(acc, value) { return acc + value; }, 0);
                 const total = calculateTotal(sum, mod, Boolean(effect));
 
-                visualUnits.forEach(function(unit) {
+                // Atterraggio a cascata (delay 30ms per indice visivo)
+                visualUnits.forEach(function(unit, i) {
                     unit.el.classList.remove('rolling');
+                    unit.el.style.setProperty('--land-delay', Math.min(i * 30, 300) + 'ms');
+                    unit.el.classList.add('land');
                     if (compact) unit.number.textContent = subtotals[unit.termIndex];
                 });
 
