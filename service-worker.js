@@ -1,6 +1,6 @@
 // Cambiare un asset della shell cambia il digest verificato dalla suite e,
 // di conseguenza, il sorgente del service worker visto dal browser.
-const APP_SHELL_REVISION = 'sha256-c1dc1d96243c3bfa';
+const APP_SHELL_REVISION = 'sha256-1b3bb4cdb0795ec1';
 const CACHE_NAME = 'golden-dice-' + APP_SHELL_REVISION;
 const APP_PAGE = './golden-dice.html';
 const APP_SHELL = [
@@ -14,6 +14,9 @@ const APP_SHELL = [
   './fonts/medievalsharp-latin.woff2',
   './fonts/cinzel-latin.woff2'
 ];
+const APP_SHELL_URLS = new Set(
+  APP_SHELL.map(path => new URL(path, self.location.href).href)
+);
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -65,29 +68,36 @@ self.addEventListener('fetch', event => {
             // rete valida in un fallback offline.
             .then(() => response, () => response);
         })
-        .catch(() => caches.match(event.request)
-          .then(cached => cached || caches.match(APP_PAGE)))
+        .catch(() => caches.open(CACHE_NAME).then(cache =>
+          cache.match(event.request)
+            .then(cached => cached || cache.match(APP_PAGE))
+        ))
     );
     return;
   }
 
+  // Non intercettare endpoint o risorse future estranee alla shell statica.
+  // In particolare, risposte dinamiche o personali non devono mai finire
+  // accidentalmente nella cache offline dell'app.
+  if (!APP_SHELL_URLS.has(requestUrl.href)) return;
+
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (!response.ok) return response;
-        const copy = response.clone();
-        return caches.open(CACHE_NAME)
-          .then(cache => cache.put(event.request, copy))
-          .then(() => response, () => response);
+    caches.open(CACHE_NAME).then(cache =>
+      cache.match(event.request).then(cached => {
+        if (cached) return cached;
+        return fetch(event.request).then(response => {
+          if (!response.ok) return response;
+          const copy = response.clone();
+          return cache.put(event.request, copy)
+            .then(() => response, () => response);
+        });
       })
-      // Offline con asset non in cache: respondWith non deve mai restituire
-      // una promise rejected (per la pagina sarebbe un errore di rete opaco,
-      // senza distinguo). Si risolve con un 504 esplicito.
+    )
+      // Offline con un asset della shell non in cache: respondWith deve
+      // risolversi con un 504 esplicito, non rigettare (errore di rete opaco).
       .catch(() => new Response('Offline: asset not cached', {
         status: 504,
         statusText: 'Offline'
-      }));
-    })
+      }))
   );
 });

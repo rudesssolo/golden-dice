@@ -9,6 +9,8 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'golden-dice.html'), 'utf8');
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
+const ciSource = fs.readFileSync(path.join(root, '.gitlab-ci.yml'), 'utf8');
+const verifyGuide = fs.readFileSync(path.join(root, '.claude/skills/verify/SKILL.md'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 
 class FakeElement {
@@ -21,6 +23,7 @@ class FakeElement {
         this.className = '';
         this.textContent = '';
         this._innerHTML = '';
+        this.listeners = {};
     }
 
     appendChild(child) {
@@ -41,7 +44,13 @@ class FakeElement {
         return this.attributes[name] ?? null;
     }
 
-    addEventListener() {}
+    addEventListener(type, listener) {
+        (this.listeners[type] ||= []).push(listener);
+    }
+
+    dispatch(type, event = {}) {
+        for (const listener of this.listeners[type] || []) listener(event);
+    }
 
     set innerHTML(value) {
         this._innerHTML = String(value);
@@ -215,9 +224,12 @@ function testSpellDataAndScaling() {
             terms: getSpellTerms,
             modifier: getSpellModifier,
             formula: formatSpellFormula,
-            setScale(characterLevel, slotIncrease) {
+            setScale(characterLevel, slotIncrease, flameStrikeType) {
                 currentCharacterLevel = characterLevel;
                 currentSlotIncrease = slotIncrease;
+                if (flameStrikeType === 'fire' || flameStrikeType === 'radiant') {
+                    currentFlameStrikeUpcastType = flameStrikeType;
+                }
             }
         };`, context);
 
@@ -236,11 +248,32 @@ function testSpellDataAndScaling() {
     assert.equal(api.formula(byId('magicMissile')), '4d4+4');
     assert.equal(api.formula(byId('acidArrow')), '5d4 + 3d4');
     assert.equal(api.formula(byId('scorchingRay')), '2d6 + 2d6 + 2d6 + 2d6');
+    assert.deepEqual(
+        Array.from(api.terms(byId('acidArrow')), term => term.labelKey),
+        ['termAcidImpact', 'termAcidLater']
+    );
+    assert.deepEqual(
+        Array.from(api.terms(byId('scorchingRay')), term =>
+            `${term.labelKey}:${term.labelArgs && term.labelArgs[0]}`),
+        ['termFireRay:1', 'termFireRay:2', 'termFireRay:3', 'termFireRay:4']
+    );
+    api.setScale(1, 1, 'fire');
+    assert.deepEqual(Array.from(api.terms(byId('flameStrike')), term => term.qty), [5, 4]);
+    api.setScale(1, 1, 'radiant');
+    assert.deepEqual(Array.from(api.terms(byId('flameStrike')), term => term.qty), [4, 5]);
+    assert.deepEqual(
+        Array.from(api.terms(byId('flameStrike')), term => term.labelKey),
+        ['termFire', 'termRadiant']
+    );
     assert.equal(api.formula(byId('spiritualWeapon')), '1d8+mod');
     api.setScale(1, 2);
     assert.equal(api.formula(byId('spiritualWeapon')), '2d8+mod');
     api.setScale(1, 8);
     assert.equal(api.formula(byId('blight')), '13d8');
+
+    for (const spell of api.spells.filter(spell => Array.isArray(spell.terms))) {
+        assert.ok(spell.terms.every(term => term.labelKey), `${spell.id} has an unlabeled term`);
+    }
 
     for (const characterLevel of [1, 5, 11, 17]) {
         for (let slotIncrease = 0; slotIncrease <= 8; slotIncrease++) {
@@ -642,29 +675,39 @@ function testPresetSelectionWhileRolling() {
     vm.createContext(context);
     const source = functionsOf(
         html,
+        'function selectSpellPreset(',
         'function rollSpellPreset(',
         'function rollWeaponPreset(',
         'function rollPreset('
     );
     vm.runInContext(`${source}
+        this.selectSpell = selectSpellPreset;
         this.rollSpell = rollSpellPreset;
         this.rollWeapon = rollWeaponPreset;`, context);
 
-    context.rollSpell('fireBolt');
+    context.selectSpell('fireBolt');
     context.rollWeapon('longsword', false);
     assert.equal(closes, 0);
     assert.equal(rolls.length, 0);
 
-    // Fuori da un tiro in corso: il preset incantesimo NON chiude la modale
-    // (la chiusura vive nel gestore click della card, così il reroll dal
-    // display non tocca modali né history), mentre il preset arma sì.
+    // Fuori da un tiro in corso la selezione esplicita della card chiude la
+    // modale; rollSpellPreset resta separata per il reroll dal display.
     context.isRolling = false;
-    context.rollSpell('fireBolt');
+    context.selectSpell('fireBolt');
     assert.equal(rolls.length, 1);
-    assert.equal(closes, 0, 'spell preset roll must not close the modal itself');
-    context.rollWeapon('longsword', false);
+    assert.equal(closes, 1, 'spell card selection closes its modal');
+    context.rollSpell('fireBolt');
     assert.equal(rolls.length, 2);
-    assert.equal(closes, 1, 'weapon preset roll closes its modal');
+    assert.equal(closes, 1, 'spell reroll must not close a modal');
+    context.rollWeapon('longsword', false);
+    assert.equal(rolls.length, 3);
+    assert.equal(closes, 2, 'weapon preset roll closes its modal');
+
+    assert.equal(
+        (html.match(/onRoll: function\(\) \{ selectSpellPreset\(s\.id\); \}/g) || []).length,
+        2,
+        'both spell-card renderers must use the guarded selection flow'
+    );
 }
 
 function testAccessibilityAndMotion() {
@@ -692,6 +735,14 @@ function testAccessibilityAndMotion() {
     assert.match(html, /increaseModifier:\s*"Increase modifier"/);
     assert.match(html, /increaseModifier:\s*"Aumenta modificatore"/);
     assert.match(html, /function renderSrdAttribution\(/);
+    assert.match(html, /<label class="visually-hidden" for="spellSearch"/);
+    assert.match(html, /<label class="visually-hidden" for="weaponSearch"/);
+    assert.match(html, /\.qty-btn:focus-visible,[\s\S]*?outline:\s*2px solid var\(--gold\)/);
+    assert.match(html, /id="favTabSpells" role="tab"[\s\S]*?aria-controls="overlayFavoritesPanel"/);
+    assert.match(html, /id="favTabWeapons" role="tab"[\s\S]*?aria-controls="overlayFavoritesPanel"/);
+    assert.match(html, /id="toastRegion" role="status" aria-live="polite" aria-atomic="true"/);
+    assert.match(html, /event\.key === 'ArrowRight'/);
+    assert.match(html, /event\.key === 'ArrowLeft'/);
 }
 
 function testTitleSparkAnimation() {
@@ -1021,6 +1072,174 @@ function testReviewFixes() {
     assert.match(html, /const searchInput = e\.target\.closest\('input\.preset-search'\);/);
 }
 
+function testAuditFixes() {
+    // I termini composti conservano e visualizzano il significato meccanico.
+    const formatSource = functionsOf(
+        html,
+        'function formatDiceTerm(',
+        'function formatDiceTerms('
+    );
+    const formatContext = {
+        t(key, ...args) {
+            if (key === 'termFireRay') return `fire (ray ${args[0]})`;
+            return key;
+        }
+    };
+    vm.createContext(formatContext);
+    vm.runInContext(`${formatSource}; this.formatTerms = formatDiceTerms;`, formatContext);
+    assert.equal(
+        formatContext.formatTerms([
+            { qty: 4, sides: 6, labelKey: 'termFire' },
+            { qty: 2, sides: 6, labelKey: 'termFireRay', labelArgs: [2] }
+        ]),
+        '4d6 termFire + 2d6 fire (ray 2)'
+    );
+    assert.match(html, /const normalized = terms\.map\(cloneDiceTerm\);/);
+    assert.match(html, /id="flameStrikeUpcastType"/);
+    assert.match(html, /choiceTermIndexes: \{ fire: 0, radiant: 1 \}/);
+
+    function selectControl(value) {
+        return {
+            value,
+            hidden: false,
+            listeners: {},
+            addEventListener(type, listener) { this.listeners[type] = listener; }
+        };
+    }
+    const characterSelect = selectControl('1');
+    const slotSelect = selectControl('0');
+    const flameChoice = selectControl('fire');
+    const flameControl = { hidden: false };
+    let formulaRefreshes = 0;
+    const scaleContext = {
+        currentCharacterLevel: 1,
+        currentSlotIncrease: 0,
+        currentFlameStrikeUpcastType: 'fire',
+        document: {
+            getElementById(id) {
+                return {
+                    characterLevel: characterSelect,
+                    slotIncrease: slotSelect,
+                    flameStrikeUpcastType: flameChoice,
+                    flameStrikeUpcastControl: flameControl
+                }[id] || null;
+            }
+        },
+        refreshSpellFormulas() { formulaRefreshes += 1; }
+    };
+    vm.createContext(scaleContext);
+    vm.runInContext(
+        `${functionsOf(html, 'function setupSpellScaling(')};
+         setupSpellScaling();
+         this.getScale = function() {
+             return [currentSlotIncrease, currentFlameStrikeUpcastType];
+         };`,
+        scaleContext
+    );
+    assert.equal(flameControl.hidden, true);
+    slotSelect.value = '2';
+    slotSelect.listeners.change();
+    assert.equal(flameControl.hidden, false);
+    flameChoice.value = 'radiant';
+    flameChoice.listeners.change();
+    assert.deepEqual(Array.from(scaleContext.getScale()), [2, 'radiant']);
+    assert.equal(formulaRefreshes, 2);
+
+    // Il tablist usa un solo tab nel tab order e supporta le frecce.
+    function tab(id, kind) {
+        const classes = new Set();
+        const attributes = { 'data-fav-tab': kind };
+        const listeners = {};
+        return {
+            id,
+            classes,
+            attributes,
+            listeners,
+            focused: false,
+            classList: {
+                toggle(name, active) {
+                    if (active) classes.add(name); else classes.delete(name);
+                }
+            },
+            getAttribute(name) { return attributes[name] ?? null; },
+            setAttribute(name, value) { attributes[name] = String(value); },
+            addEventListener(type, listener) { listeners[type] = listener; },
+            focus() { this.focused = true; }
+        };
+    }
+    const spellTab = tab('favTabSpells', 'spells');
+    const weaponTab = tab('favTabWeapons', 'weapons');
+    const tabs = [spellTab, weaponTab];
+    const panel = {
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = String(value); }
+    };
+    let renders = 0;
+    const tabContext = {
+        favorites: { spells: new Set(), weapons: new Set(['club']) },
+        document: {
+            querySelectorAll: () => tabs,
+            querySelector: () => tabs.find(item => item.classes.has('is-active')) || null,
+            getElementById: id => id === 'overlayFavoritesPanel' ? panel : null
+        },
+        renderFavoritesPanel() { renders += 1; }
+    };
+    vm.createContext(tabContext);
+    const tabSource = functionsOf(
+        html,
+        'function syncFavTabState(',
+        'function setFavTab(',
+        'function setupFavTabs('
+    );
+    vm.runInContext(`${tabSource}; setupFavTabs();`, tabContext);
+    assert.equal(spellTab.attributes.tabindex, '-1');
+    assert.equal(weaponTab.attributes.tabindex, '0');
+    assert.equal(weaponTab.attributes['aria-selected'], 'true');
+    assert.equal(panel.attributes['aria-labelledby'], 'favTabWeapons');
+    let prevented = false;
+    weaponTab.listeners.keydown({
+        key: 'ArrowLeft',
+        preventDefault() { prevented = true; }
+    });
+    assert.equal(prevented, true);
+    assert.equal(spellTab.attributes.tabindex, '0');
+    assert.equal(spellTab.focused, true);
+    assert.equal(renders, 1);
+
+    // Un nuovo tiro deve ripulire tutti i contenitori FX, non soltanto il primo.
+    const effects = [
+        { removed: false, remove() { this.removed = true; } },
+        { removed: false, remove() { this.removed = true; } }
+    ];
+    const fxContext = {
+        document: {
+            getElementById: () => ({ querySelectorAll: () => effects })
+        }
+    };
+    vm.createContext(fxContext);
+    vm.runInContext(
+        `${functionsOf(html, 'function clearFxContainer(')}; clearFxContainer();`,
+        fxContext
+    );
+    assert.ok(effects.every(effect => effect.removed));
+
+    // La modalità d20 deve viaggiare anche nella voce di cronologia.
+    assert.match(html, /const pairDetails = `\$\{modeLabel\} \[\$\{r1\},\$\{r2\}\]`;/);
+    assert.match(html, /addHistory\(-20, picked, mod, total, pairDetails\);/);
+
+    // La pipeline blocca il deploy se la suite fallisce.
+    assert.match(ciSource, /image:\s*node:22-alpine/);
+    assert.match(ciSource, /node tests\/run-tests\.js/);
+    assert.match(ciSource, /needs:[\s\S]*?- test/);
+
+    // La procedura E2E non contiene path/versioni locali né selettori ordinali.
+    assert.match(verifyGuide, /PLAYWRIGHT_CHROMIUM_EXECUTABLE/);
+    assert.match(verifyGuide, /data-preset-id=\\?"fireball\\?"/);
+    assert.doesNotMatch(verifyGuide, /home\/gmark|chromium_headless_shell-1234/);
+    assert.doesNotMatch(verifyGuide, /preset-card:nth-child/);
+    assert.match(verifyGuide, /4 layer `\.die-base\/\.die-shade\/\.die-rim\/\.die-sweep`/);
+}
+
 function testHapticPreference() {
     const source = functionsOf(html, 'function vibrateCrit(');
     const calls = [];
@@ -1181,9 +1400,18 @@ function testPwaUpdateConsent() {
 async function testServiceWorker() {
     const handlers = {};
     const puts = [];
+    const openedCaches = [];
     let fetchImplementation;
     let matchImplementation = async () => undefined;
     let rejectPut = false;
+    const appCache = {
+        addAll: async () => {},
+        match: (...args) => matchImplementation(...args),
+        put: async (key, value) => {
+            if (rejectPut) throw new Error('quota');
+            puts.push({ key, value });
+        }
+    };
     const context = {
         URL,
         Promise,
@@ -1198,14 +1426,10 @@ async function testServiceWorker() {
             addEventListener(type, handler) { handlers[type] = handler; }
         },
         caches: {
-            open: async () => ({
-                addAll: async () => {},
-                put: async (key, value) => {
-                    if (rejectPut) throw new Error('quota');
-                    puts.push({ key, value });
-                }
-            }),
-            match: (...args) => matchImplementation(...args),
+            open: async name => {
+                openedCaches.push(name);
+                return appCache;
+            },
             keys: async () => [],
             delete: async () => true
         },
@@ -1268,7 +1492,20 @@ async function testServiceWorker() {
     assert.equal(outcome.result, networkResponse);
     rejectPut = false;
 
-    // Asset non-navigate non in cache con rete assente: respondWith deve
+    // Le richieste non appartenenti alla shell non vengono intercettate né
+    // memorizzate, lasciando al browser la normale semantica di rete.
+    let dynamicIntercepted = false;
+    handlers.fetch({
+        request: {
+            method: 'GET',
+            mode: 'cors',
+            url: 'https://example.test/app/api/private'
+        },
+        respondWith() { dynamicIntercepted = true; }
+    });
+    assert.equal(dynamicIntercepted, false);
+
+    // Asset della shell non in cache con rete assente: respondWith deve
     // risolversi con un 504 esplicito, non rigettare (errore di rete opaco).
     let assetPromise;
     fetchImplementation = async () => { throw new Error('offline'); };
@@ -1276,7 +1513,7 @@ async function testServiceWorker() {
         request: {
             method: 'GET',
             mode: 'no-cors',
-            url: 'https://example.test/app/missing-asset.png'
+            url: 'https://example.test/app/icons/icon-192.png'
         },
         respondWith(value) { assetPromise = value; }
     });
@@ -1292,6 +1529,9 @@ async function testServiceWorker() {
         request === './golden-dice.html' ? fallback : undefined;
     outcome = await navigate('/app/unavailable', new Error('offline'));
     assert.equal(outcome.result, fallback);
+    assert.ok(openedCaches.every(name => name.startsWith('golden-dice-sha256-')));
+    assert.doesNotMatch(serviceWorkerSource, /caches\.match\(/);
+    assert.match(serviceWorkerSource, /APP_SHELL_URLS\.has\(requestUrl\.href\)/);
 }
 
 // M1 — i timer FX schedulati non devono appendere figli a un contenitore già
@@ -1392,7 +1632,8 @@ function testToastIsReplacedNotStacked() {
                 node.isConnected = false;
                 const index = body.indexOf(node);
                 if (index >= 0) body.splice(index, 1);
-            }
+            },
+            setAttribute(name, value) { node[name] = String(value); }
         };
         node.classList = { add: name => node.classes.push(name) };
         return node;
@@ -1400,6 +1641,9 @@ function testToastIsReplacedNotStacked() {
     const context = {
         document: {
             createElement: createToastNode,
+            getElementById: id => id === 'toastRegion'
+                ? { appendChild: node => body.push(node) }
+                : null,
             querySelectorAll: selector =>
                 selector === '.toast.toast-gone'
                     ? body.filter(node => node.classes.includes('toast-gone'))
@@ -1420,6 +1664,7 @@ function testToastIsReplacedNotStacked() {
     context.toast('favAdded');
     assert.equal(body.length, 2, 'the replaced toast stays in the DOM during its fade-out');
     assert.deepEqual(body[0].classes, ['toast-gone'], 'the replaced toast starts its quick fade-out');
+    assert.equal(body[0]['aria-hidden'], 'true', 'the fading toast leaves the accessibility tree');
     advance(180);
     assert.equal(body.length, 1, 'only one toast may be visible after the fade-out');
     assert.equal(body[0].textContent, 'favAdded', 'the newest message wins');
@@ -1472,6 +1717,7 @@ async function main() {
     testMultiDiceCollapse();
     testGraphicsRefresh();
     testReviewFixes();
+    testAuditFixes();
     testHapticPreference();
     testHapticToggleReducedMotion();
     testInstallSuccessNotification();

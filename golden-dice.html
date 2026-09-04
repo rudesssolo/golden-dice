@@ -52,6 +52,15 @@
             --gold-deep:      #3d2810;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        .visually-hidden {
+            position: absolute !important;
+            width: 1px; height: 1px;
+            padding: 0; margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
@@ -1119,6 +1128,11 @@
             transition: all 0.2s; outline: none; font-family: inherit;
         }
         .qty-btn:active { border-color: var(--gold); background: #3d2860; }
+        .qty-btn:focus-visible,
+        .overlay-tab:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
         .dice-multi-container {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
             align-content: center;
@@ -1488,6 +1502,8 @@
             color: var(--text);
             font: inherit;
         }
+        .spell-scale-controls .spell-term-choice { grid-column: 1 / -1; }
+        .spell-scale-controls .spell-term-choice[hidden] { display: none; }
         .preset-card:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
@@ -1839,8 +1855,8 @@
         <div class="dice-stage" id="diceStage">
             <div class="dice-display" id="diceDisplay" role="button" tabindex="0"
                  aria-label="Roll dice" data-i18n-aria-label="rollDiceAction">
-                <!-- Struttura a 3 layer identica a quella emessa da dieSVGInner() -->
-                <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
+                <!-- Struttura a 4 layer identica a quella emessa da dieSVGInner() -->
+                <svg class="die-svg" id="diceShape" viewBox="0 0 32 32"><g class="die-base"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-shade"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-rim"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g><g class="die-sweep"><polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/></g></svg>
                 <span class="dice-number" id="diceNumber">?</span>
             </div>
         </div>
@@ -1939,6 +1955,7 @@
                  pipeline di filtro (setupSpellSearch) e le card stesse
                  (renderSpellPresets) sono alimentate da SPELLS. -->
             <div class="preset-search-wrap">
+                <label class="visually-hidden" for="spellSearch" data-i18n="searchSpells">Search spell…</label>
                 <input type="search" id="spellSearch" class="preset-search"
                        data-i18n-placeholder="searchSpells"
                        placeholder="Search spell…"
@@ -1968,6 +1985,13 @@
                         <option value="8">+8</option>
                     </select>
                 </label>
+                <label id="flameStrikeUpcastControl" class="spell-term-choice" hidden>
+                    <span data-i18n="flameStrikeUpcastDamage">Flame Strike extra dice</span>
+                    <select id="flameStrikeUpcastType">
+                        <option value="fire" data-i18n="termFire">fire</option>
+                        <option value="radiant" data-i18n="termRadiant">radiant</option>
+                    </select>
+                </label>
             </div>
             <!-- Le sezioni (Trucchetti, 1°..9° Livello) e tutte le .preset-card
                  sono generate a runtime da renderSpellPresets() leggendo
@@ -1989,6 +2013,7 @@
                  via applyI18n(). Lo span #weaponSearchEmpty appare solo se il
                  filtro nasconde TUTTE le card. -->
             <div class="preset-search-wrap">
+                <label class="visually-hidden" for="weaponSearch" data-i18n="searchWeapons">Search weapon…</label>
                 <input type="search" id="weaponSearch" class="preset-search"
                        data-i18n-placeholder="searchWeapons"
                        placeholder="Search weapon…"
@@ -2004,19 +2029,20 @@
                     data-i18n-aria-label="closeDialog" aria-label="Close">✕</button>
             <h2 id="favoritesDialogTitle" data-i18n="favorites">⭐ Favorites</h2>
             <!-- Tab interni per separare spell/weapon preferiti. Default: spells
-                 se ce ne sono, altrimenti weapons, deciso da setFavTab() in
-                 renderFavoritesPanel(). -->
-            <div class="overlay-tabs" id="favTabs" role="tablist">
-                <button class="overlay-tab" role="tab" aria-selected="false"
+                 se ce ne sono, altrimenti weapons, deciso da setupFavTabs(). -->
+            <div class="overlay-tabs" id="favTabs" role="tablist" aria-labelledby="favoritesDialogTitle">
+                <button class="overlay-tab is-active" id="favTabSpells" role="tab"
+                        aria-selected="true" aria-controls="overlayFavoritesPanel" tabindex="0"
                         data-fav-tab="spells" data-i18n="favTabSpells">Spells</button>
-                <button class="overlay-tab" role="tab" aria-selected="false"
+                <button class="overlay-tab" id="favTabWeapons" role="tab"
+                        aria-selected="false" aria-controls="overlayFavoritesPanel" tabindex="-1"
                         data-fav-tab="weapons" data-i18n="favTabWeapons">Weapons</button>
             </div>
             <!-- Card preferite renderizzate da renderFavoritesPanel() leggendo
                  dai Set favorites.spells / favorites.weapons. La struttura è
                  identica alle card di magia/armi (incluso .p-fav) per coerenza
                  visiva e per sfruttare lo stesso event delegation .p-fav. -->
-            <div id="overlayFavoritesPanel" role="tabpanel"></div>
+            <div id="overlayFavoritesPanel" role="tabpanel" aria-labelledby="favTabSpells" tabindex="0"></div>
             <!-- Stato vuoto globale (nessun preferito). Appare solo se entrambi
                  i set sono vuoti. -->
             <div id="favoritesEmpty" class="preset-search-empty" data-i18n="favEmpty" style="display:none;">No favorites yet</div>
@@ -2127,6 +2153,7 @@
         <button id="updateNowBtn" type="button" onclick="applyAppUpdate()" data-i18n="updateNow">Update</button>
     </div>
 
+    <div id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
     <div class="particles-container" id="particles"></div>
 
     <script>
@@ -2152,6 +2179,14 @@
                 characterLevel: "Character level",
                 slotIncrease: "Upcast increase",
                 baseLevel: "Base level",
+                flameStrikeUpcastDamage: "Flame Strike extra dice",
+                termAcidImpact: "acid (impact)",
+                termAcidLater: "acid (next turn)",
+                termFireRay: "fire (ray {0})",
+                termBludgeoning: "bludgeoning",
+                termCold: "cold",
+                termFire: "fire",
+                termRadiant: "radiant",
                 twoHanded: "2H: {0}",
                 addFavorite: "Add {0} to favorites",
                 removeFavorite: "Remove {0} from favorites",
@@ -2282,6 +2317,14 @@
                 characterLevel: "Livello personaggio",
                 slotIncrease: "Incremento slot",
                 baseLevel: "Livello base",
+                flameStrikeUpcastDamage: "Dadi extra di Colpo Infuocato",
+                termAcidImpact: "acido (impatto)",
+                termAcidLater: "acido (turno successivo)",
+                termFireRay: "fuoco (raggio {0})",
+                termBludgeoning: "contundente",
+                termCold: "freddo",
+                termFire: "fuoco",
+                termRadiant: "radiante",
                 twoHanded: "2 mani: {0}",
                 addFavorite: "Aggiungi {0} ai preferiti",
                 removeFavorite: "Rimuovi {0} dai preferiti",
@@ -2413,7 +2456,7 @@
         //   icon         : emoji per la card
         //   sides/qty    : formula semplice (es. 8d6)
         //   terms        : formula composta opzionale (es. 2d8 + 4d6);
-        //                  ogni termine ha { qty, sides }
+        //                  ogni termine ha { qty, sides, labelKey, labelArgs? }
         //   mod          : modificatore esplicito (numero o null)
         //   useGlobalMod : true = usa il modificatore globale del personaggio;
         //                  false = mod congelato
@@ -2456,9 +2499,9 @@
             { id: 'shatter',           level: 2, icon: '💎',  sides: 8,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'shatter',   name: { it: 'Frantumare',             en: 'Shatter' } },
             { id: 'spiritualWeapon',   level: 2, icon: '👻',  sides: 8,  qty: 1, mod: null, useGlobalMod: true,  effect: 'spiritual', name: { it: 'Arma Spirituale',        en: 'Spiritual Weapon' } },
             // Nuovi 2° livello SRD 5.1:
-            { id: 'acidArrow',         level: 2, icon: '🟢',  terms: [{ qty: 4, sides: 4 }, { qty: 2, sides: 4 }], mod: 0, useGlobalMod: false, effect: 'acid', name: { it: 'Freccia Acida', en: 'Acid Arrow' } },
+            { id: 'acidArrow',         level: 2, icon: '🟢',  terms: [{ qty: 4, sides: 4, labelKey: 'termAcidImpact' }, { qty: 2, sides: 4, labelKey: 'termAcidLater' }], mod: 0, useGlobalMod: false, effect: 'acid', name: { it: 'Freccia Acida', en: 'Acid Arrow' } },
             { id: 'heatMetal',         level: 2, icon: '🔥',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Riscaldare Il Metallo',  en: 'Heat Metal' } },
-            { id: 'scorchingRay',      level: 2, icon: '☀️',  terms: [{ qty: 2, sides: 6 }, { qty: 2, sides: 6 }, { qty: 2, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Raggio Rovente', en: 'Scorching Ray' } },
+            { id: 'scorchingRay',      level: 2, icon: '☀️',  terms: [{ qty: 2, sides: 6, labelKey: 'termFireRay', labelArgs: [1] }, { qty: 2, sides: 6, labelKey: 'termFireRay', labelArgs: [2] }, { qty: 2, sides: 6, labelKey: 'termFireRay', labelArgs: [3] }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Raggio Rovente', en: 'Scorching Ray' } },
             // ---- 3° Livello ----
             // Già presenti:
             { id: 'fireball',          level: 3, icon: '🔥',  sides: 6,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'fireball',  name: { it: 'Palla Di Fuoco',         en: 'Fireball' } },
@@ -2469,7 +2512,7 @@
             // ---- 4° Livello ----
             { id: 'blight',            level: 4, icon: '🥀',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'necrotic',  name: { it: 'Deperimento',            en: 'Blight' } },
             { id: 'wallOfFire',        level: 4, icon: '🔥',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Muro Di Fuoco',          en: 'Wall of Fire' } },
-            { id: 'iceStorm',          level: 4, icon: '🧊',  terms: [{ qty: 2, sides: 8 }, { qty: 4, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'cold', name: { it: 'Tempesta Di Ghiaccio', en: 'Ice Storm' } },
+            { id: 'iceStorm',          level: 4, icon: '🧊',  terms: [{ qty: 2, sides: 8, labelKey: 'termBludgeoning' }, { qty: 4, sides: 6, labelKey: 'termCold' }], mod: 0, useGlobalMod: false, effect: 'cold', name: { it: 'Tempesta Di Ghiaccio', en: 'Ice Storm' } },
             { id: 'fireShield',        level: 4, icon: '🛡️',  sides: 8,  qty: 2, mod: 0,    useGlobalMod: false, effect: 'fire',      name: { it: 'Scudo Di Fuoco',         en: 'Fire Shield' } },
             { id: 'blackTentacles',    level: 4, icon: '🐙',  sides: 6,  qty: 3, mod: 0,    useGlobalMod: false, effect: 'melee-hit', name: { it: 'Tentacoli Neri',          en: 'Black Tentacles' } },
             // ---- 5° Livello ----
@@ -2477,7 +2520,7 @@
             { id: 'coneOfCold',        level: 5, icon: '❄️',  sides: 8,  qty: 8, mod: 0,    useGlobalMod: false, effect: 'cold',      name: { it: 'Cono Di Freddo',         en: 'Cone of Cold' } },
             // Nuovi 5° livello SRD 5.1:
             { id: 'cloudkill',         level: 5, icon: '☁️',  sides: 8,  qty: 5, mod: 0,    useGlobalMod: false, effect: 'poison',    name: { it: 'Nube Mortale',           en: 'Cloudkill' } },
-            { id: 'flameStrike',       level: 5, icon: '🔥',  terms: [{ qty: 4, sides: 6 }, { qty: 4, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Colpo Infuocato', en: 'Flame Strike' } },
+            { id: 'flameStrike',       level: 5, icon: '🔥',  terms: [{ qty: 4, sides: 6, labelKey: 'termFire' }, { qty: 4, sides: 6, labelKey: 'termRadiant' }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Colpo Infuocato', en: 'Flame Strike' } },
             { id: 'massCureWounds',    level: 5, icon: '💖',  sides: 8,  qty: 3, mod: null, useGlobalMod: true,  effect: 'heal',      name: { it: 'Cura Ferite Di Massa',   en: 'Mass Cure Wounds' } },
             // ---- 6° Livello ----
             { id: 'chainLightning',    level: 6, icon: '⚡',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'lightning', name: { it: 'Catena Di Fulmini',      en: 'Chain Lightning' } },
@@ -2494,7 +2537,7 @@
             { id: 'incendiaryCloud',   level: 8, icon: '☁️',  sides: 8,  qty: 10, mod: 0,   useGlobalMod: false, effect: 'fire',      name: { it: 'Nube Incendiaria',       en: 'Incendiary Cloud' } },
             { id: 'sunburst',          level: 8, icon: '☀️',  sides: 6,  qty: 12, mod: 0,   useGlobalMod: false, effect: 'radiant',   name: { it: 'Esplosione Solare',      en: 'Sunburst' } },
             // ---- 9° Livello ----
-            { id: 'meteorSwarm',       level: 9, icon: '☄️',  terms: [{ qty: 20, sides: 6 }, { qty: 20, sides: 6 }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Sciame Di Meteore', en: 'Meteor Swarm' } },
+            { id: 'meteorSwarm',       level: 9, icon: '☄️',  terms: [{ qty: 20, sides: 6, labelKey: 'termFire' }, { qty: 20, sides: 6, labelKey: 'termBludgeoning' }], mod: 0, useGlobalMod: false, effect: 'fire', name: { it: 'Sciame Di Meteore', en: 'Meteor Swarm' } },
             { id: 'weird',             level: 9, icon: '👻',  sides: 10, qty: 4,  mod: 0,   useGlobalMod: false, effect: 'psychic',   name: { it: 'Orrore',                 en: 'Weird' } }
         ];
 
@@ -2504,6 +2547,7 @@
         // sono intenzionalmente assenti.
         let currentCharacterLevel = 1;
         let currentSlotIncrease = 0;
+        let currentFlameStrikeUpcastType = 'fire';
         const SPELL_UPCAST = {
             magicMissile:    { qtyPerStep: 1, modPerStep: 1 },
             cureWounds:      { qtyPerStep: 1 },
@@ -2516,7 +2560,7 @@
             spiritualWeapon: { qtyPerStep: 1, step: 2 },
             acidArrow:       { adjustments: [{ termIndex: 0, qtyPerStep: 1 }, { termIndex: 1, qtyPerStep: 1 }] },
             heatMetal:       { qtyPerStep: 1 },
-            scorchingRay:    { appendTerm: { qty: 2, sides: 6 } },
+            scorchingRay:    { appendTerm: { qty: 2, sides: 6, labelKey: 'termFireRay' }, numberAppendedTerms: true },
             fireball:        { qtyPerStep: 1 },
             lightningBolt:   { qtyPerStep: 1 },
             spiritGuardians: { qtyPerStep: 1 },
@@ -2526,7 +2570,7 @@
             wallOfFire:      { qtyPerStep: 1 },
             coneOfCold:      { qtyPerStep: 1 },
             cloudkill:       { qtyPerStep: 1 },
-            flameStrike:     { termIndex: 0, qtyPerStep: 1 },
+            flameStrike:     { choiceTermIndexes: { fire: 0, radiant: 1 }, qtyPerStep: 1 },
             massCureWounds:  { qtyPerStep: 1 },
             circleOfDeath:   { qtyPerStep: 2 },
             wallOfIce:       { qtyPerStep: 2 },
@@ -2559,15 +2603,20 @@
             }
         }
 
+        function cloneDiceTerm(term) {
+            const cloned = { qty: term.qty, sides: term.sides };
+            if (term.labelKey) cloned.labelKey = term.labelKey;
+            if (Array.isArray(term.labelArgs)) cloned.labelArgs = term.labelArgs.slice();
+            return cloned;
+        }
+
         // Restituisce sempre una formula normalizzata come lista di termini.
         // Le formule semplici continuano a usare qty/sides; quelle miste
         // dichiarano terms (es. Ice Storm: 2d8 + 4d6).
         function getSpellTerms(spell) {
             let terms;
             if (Array.isArray(spell.terms) && spell.terms.length > 0) {
-                terms = spell.terms.map(function(term) {
-                    return { qty: term.qty, sides: term.sides };
-                });
+                terms = spell.terms.map(cloneDiceTerm);
             } else {
                 terms = [{ qty: spell.qty, sides: spell.sides }];
             }
@@ -2576,11 +2625,13 @@
                 const multiplier = getCantripMultiplier();
                 if (spell.separateCantripDice && multiplier > 1) {
                     return Array.from({ length: multiplier }, function() {
-                        return { qty: terms[0].qty, sides: terms[0].sides };
+                        return cloneDiceTerm(terms[0]);
                     });
                 }
                 return terms.map(function(term) {
-                    return { qty: term.qty * multiplier, sides: term.sides };
+                    const scaled = cloneDiceTerm(term);
+                    scaled.qty *= multiplier;
+                    return scaled;
                 });
             }
 
@@ -2589,12 +2640,19 @@
             if (!steps) return terms;
             if (rule.appendTerm) {
                 for (let i = 0; i < steps; i++) {
-                    terms.push({ qty: rule.appendTerm.qty, sides: rule.appendTerm.sides });
+                    const appended = cloneDiceTerm(rule.appendTerm);
+                    if (rule.numberAppendedTerms) appended.labelArgs = [terms.length + 1];
+                    terms.push(appended);
                 }
                 return terms;
             }
+            const chosenTermIndex = rule.choiceTermIndexes
+                ? rule.choiceTermIndexes[currentFlameStrikeUpcastType]
+                : undefined;
             const adjustments = rule.adjustments || [{
-                termIndex: rule.termIndex || 0,
+                termIndex: Number.isInteger(chosenTermIndex)
+                    ? chosenTermIndex
+                    : Number.isInteger(rule.termIndex) ? rule.termIndex : 0,
                 qtyPerStep: rule.qtyPerStep
             }];
             adjustments.forEach(function(adjustment) {
@@ -2635,6 +2693,11 @@
         function setupSpellScaling() {
             const characterSelect = document.getElementById('characterLevel');
             const slotSelect = document.getElementById('slotIncrease');
+            const flameStrikeChoice = document.getElementById('flameStrikeUpcastType');
+            const flameStrikeControl = document.getElementById('flameStrikeUpcastControl');
+            function updateFlameStrikeControl() {
+                if (flameStrikeControl) flameStrikeControl.hidden = currentSlotIncrease === 0;
+            }
             if (characterSelect) {
                 characterSelect.addEventListener('change', function() {
                     currentCharacterLevel = parseInt(characterSelect.value, 10) || 1;
@@ -2644,9 +2707,19 @@
             if (slotSelect) {
                 slotSelect.addEventListener('change', function() {
                     currentSlotIncrease = Math.max(0, Math.min(8, parseInt(slotSelect.value, 10) || 0));
+                    updateFlameStrikeControl();
                     refreshSpellFormulas();
                 });
             }
+            if (flameStrikeChoice) {
+                flameStrikeChoice.addEventListener('change', function() {
+                    currentFlameStrikeUpcastType = flameStrikeChoice.value === 'radiant'
+                        ? 'radiant'
+                        : 'fire';
+                    refreshSpellFormulas();
+                });
+            }
+            updateFlameStrikeControl();
         }
 
         // Costruisce una .preset-card via DOM API (niente innerHTML): ogni
@@ -2749,11 +2822,9 @@
                         icon: s.icon,
                         spellFormulaId: s.id,
                         formula: formatSpellFormula(s),
-                        // La chiusura della modale vive qui, nel gesto che ha
-                        // scelto la card, e non dentro rollSpellPreset: quella
-                        // funzione serve anche al reroll dal display, che non
-                        // deve chiudere nulla né alterare la history.
-                        onRoll: function() { closeActiveModal(); rollSpellPreset(s.id); }
+                        // La selezione verifica prima il lock del tiro e chiude
+                        // la modale solo quando il nuovo tiro può davvero partire.
+                        onRoll: function() { selectSpellPreset(s.id); }
                     }));
                 }
                 panel.appendChild(grid);
@@ -3107,15 +3178,25 @@
             }, true);
         }
 
-        // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
-        function setFavTab(kind) {
-            if (kind !== 'spells' && kind !== 'weapons') return;
+        function syncFavTabState(kind) {
             const tabs = document.querySelectorAll('#favTabs .overlay-tab');
             tabs.forEach(function(tab) {
                 const active = tab.getAttribute('data-fav-tab') === kind;
                 tab.classList.toggle('is-active', active);
                 tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                tab.setAttribute('tabindex', active ? '0' : '-1');
             });
+            const panel = document.getElementById('overlayFavoritesPanel');
+            const activeTab = document.querySelector('#favTabs .overlay-tab.is-active');
+            if (panel && activeTab && activeTab.id) {
+                panel.setAttribute('aria-labelledby', activeTab.id);
+            }
+        }
+
+        // setFavTab(kind) — attiva il tab 'spells' o 'weapons' e ri-renderizza.
+        function setFavTab(kind) {
+            if (kind !== 'spells' && kind !== 'weapons') return;
+            syncFavTabState(kind);
             renderFavoritesPanel();
         }
 
@@ -3134,12 +3215,7 @@
                 if (favorites.spells.size > 0)      activeTab = 'spells';
                 else if (favorites.weapons.size > 0) activeTab = 'weapons';
                 else activeTab = 'spells';
-                const tabs = document.querySelectorAll('#favTabs .overlay-tab');
-                tabs.forEach(function(tab) {
-                    const active = tab.getAttribute('data-fav-tab') === activeTab;
-                    tab.classList.toggle('is-active', active);
-                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
+                syncFavTabState(activeTab);
             }
             const isSpells = activeTab === 'spells';
             const favSet = isSpells ? favorites.spells : favorites.weapons;
@@ -3188,11 +3264,8 @@
                         icon: s.icon,
                         spellFormulaId: s.id,
                         formula: formatSpellFormula(s),
-                        // La chiusura della modale vive qui, nel gesto che ha
-                        // scelto la card, e non dentro rollSpellPreset: quella
-                        // funzione serve anche al reroll dal display, che non
-                        // deve chiudere nulla né alterare la history.
-                        onRoll: function() { closeActiveModal(); rollSpellPreset(s.id); }
+                        // Stesso flusso atomico delle card nel pannello Magia.
+                        onRoll: function() { selectSpellPreset(s.id); }
                     }));
                 } else {
                     grid.appendChild(buildWeaponPresetCard(s));
@@ -3206,12 +3279,28 @@
             else updateFavoriteUI();
         }
 
-        // setupFavTabs() — listener click sui tab interni Preferiti.
+        // setupFavTabs() — click + pattern tastiera ARIA per i tab Preferiti.
         function setupFavTabs() {
             const tabs = document.querySelectorAll('#favTabs .overlay-tab');
-            tabs.forEach(function(tab) {
+            const initialTab = favorites.spells.size > 0
+                ? 'spells'
+                : favorites.weapons.size > 0 ? 'weapons' : 'spells';
+            syncFavTabState(initialTab);
+            tabs.forEach(function(tab, index) {
                 tab.addEventListener('click', function() {
                     setFavTab(tab.getAttribute('data-fav-tab'));
+                });
+                tab.addEventListener('keydown', function(event) {
+                    let nextIndex;
+                    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+                    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+                    else if (event.key === 'Home') nextIndex = 0;
+                    else if (event.key === 'End') nextIndex = tabs.length - 1;
+                    else return;
+                    event.preventDefault();
+                    const nextTab = tabs[nextIndex];
+                    setFavTab(nextTab.getAttribute('data-fav-tab'));
+                    nextTab.focus();
                 });
             });
         }
@@ -4064,8 +4153,9 @@
         }
         function clearFxContainer() {
             const displayEl = document.getElementById('diceDisplay');
-            const fx = displayEl.querySelector('.fx-container');
-            if (fx) fx.remove();
+            displayEl.querySelectorAll('.fx-container').forEach(function(fx) {
+                fx.remove();
+            });
         }
 
         // Timing delle animazioni di tiro (in ms), centralizzati per evitare
@@ -4498,10 +4588,15 @@
             }, tickMs);
         }
 
+        function formatDiceTerm(term) {
+            const formula = term.qty + 'd' + term.sides;
+            if (!term.labelKey) return formula;
+            const args = Array.isArray(term.labelArgs) ? term.labelArgs : [];
+            return formula + ' ' + t(term.labelKey, ...args);
+        }
+
         function formatDiceTerms(terms) {
-            return terms
-                .map(function(term) { return term.qty + 'd' + term.sides; })
-                .join(' + ');
+            return terms.map(formatDiceTerm).join(' + ');
         }
 
         // Tira formule con più termini mantenendo separati i gruppi meccanici:
@@ -4513,9 +4608,7 @@
             // incantesimo" e riversala in lastRoll a fine animazione.
             const spellOrigin = pendingSpellId;
             pendingSpellId = '';
-            const normalized = terms.map(function(term) {
-                return { qty: term.qty, sides: term.sides };
-            });
+            const normalized = terms.map(cloneDiceTerm);
             if (normalized.length < 2 ||
                 normalized.some(function(term) {
                     return !Number.isInteger(term.qty) || term.qty < 1 ||
@@ -4546,7 +4639,7 @@
                     const die = document.createElement('div');
                     die.className = 'dice-multi-die rolling';
                     die.innerHTML = dieSVG(term.sides) + '<span class="multi-num">?</span>';
-                    die.setAttribute('aria-label', term.qty + 'd' + term.sides);
+                    die.setAttribute('aria-label', formatDiceTerm(term));
                     container.appendChild(die);
                     visualUnits.push({
                         el: die,
@@ -4606,8 +4699,9 @@
                 }
 
                 const details = normalized.map(function(term, index) {
-                    if (compact) return term.qty + 'd' + term.sides + '=' + subtotals[index];
-                    return term.qty + 'd' + term.sides + ': [' + groupedResults[index].join(',') + ']';
+                    const termLabel = formatDiceTerm(term);
+                    if (compact) return termLabel + '=' + subtotals[index];
+                    return termLabel + ': [' + groupedResults[index].join(',') + ']';
                 }).join(' + ');
 
                 setTimeout(function() {
@@ -4761,11 +4855,12 @@
                             vibrateCrit(false);
                         }
 
-                        let lbl = `${modeLabel} [${r1},${r2}] → ${picked}`;
+                        const pairDetails = `${modeLabel} [${r1},${r2}]`;
+                        let lbl = `${pairDetails} → ${picked}`;
                         if (mod !== 0) lbl += ` ${formatSignedModifier(mod)} = ${total}`;
                         label.textContent = lbl;
                         spawnParticles(20, picked, winnerEl);
-                        addHistory(-20, picked, mod, total, `[${r1},${r2}]`);
+                        addHistory(-20, picked, mod, total, pairDetails);
                         // Vantaggio/svantaggio usano sempre il mod globale
                         // corrente, quindi modIsGlobal=true: la ripetizione
                         // riprende getModifier() al momento del reroll.
@@ -4858,6 +4953,7 @@
         let activeToast = null;
         function showToast(msg, type) {
             if (activeToast && activeToast.isConnected) {
+                activeToast.setAttribute('aria-hidden', 'true');
                 activeToast.classList.add('toast-gone');
                 // Un burst ravvicinato può lasciare in DOM più nodi in
                 // fade-out (uno per sostituzione): si tiene solo il più
@@ -4873,7 +4969,11 @@
             // type: 'crit' (bordo verde), 'fumble' (bordo rosso), undefined.
             toast.className = 'toast' + (type ? ' ' + type : '');
             toast.textContent = msg;
-            document.body.appendChild(toast);
+            // La regione live esiste dal caricamento della pagina: inserire qui
+            // il messaggio garantisce che anche gli aggiornamenti solo visivi
+            // vengano annunciati dalle tecnologie assistive.
+            const toastRegion = document.getElementById('toastRegion');
+            (toastRegion || document.body).appendChild(toast);
             activeToast = toast;
             // A 2s l'animazione toastOut (0.3s a partire da 1.5s) è ormai
             // conclusa e il nodo è invisibile: rimozione secca. remove() su
@@ -5545,14 +5645,19 @@
             else openModal(overlayId);
         }
 
+        function selectSpellPreset(spellId) {
+            if (isRolling) return;
+            closeActiveModal();
+            rollSpellPreset(spellId);
+        }
+
         function rollSpellPreset(spellId) {
             const spell = SPELLS.find(function(entry) { return entry.id === spellId; });
             if (!spell || isRolling) return;
             // Niente closeActiveModal() qui: questa funzione serve anche al
             // "ripeti" dal display (rerollOrInitial), che non deve chiudere
-            // modali né toccare la cronologia del browser. La chiusura vive
-            // nei gestori click delle card, dove l'utente ha davvero scelto
-            // qualcosa dalla modale.
+            // modali né toccare la cronologia del browser. selectSpellPreset()
+            // gestisce invece la selezione esplicita da una card.
             const terms = getSpellTerms(spell);
             const modOverride = spell.useGlobalMod
                 ? undefined

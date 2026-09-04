@@ -2,8 +2,20 @@
 # https://golden-dice-9d4cfe.gitlab.io/
 image: alpine:latest
 
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  image: node:22-alpine
+  script:
+    - node tests/run-tests.js
+
 pages:
   stage: deploy
+  needs:
+    - test
   script:
     - mkdir -p public
     - cp golden-dice.html index.html manifest.webmanifest service-worker.js public/
