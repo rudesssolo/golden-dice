@@ -12,7 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-    <title>🎲 Golden Dice</title>
+    <title>Golden Dice</title>
     <!-- Font self-hosted (nessun CDN): i woff2 latin vivono in ./fonts e sono
          nella cache del service worker, così la tipografia funziona anche
          offline dopo la prima visita. -->
@@ -3398,10 +3398,10 @@
             document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
                 el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
             });
-            // Aggiorna il titolo della pagina (tab del browser). L'emoji 🎲
-            // vive qui e non nella chiave i18n perché appTitle alimenta anche
-            // l'<h1> tramite buildAppTitleHTML(), che deve restare solo testo.
-            document.title = '🎲 ' + t('appTitle');
+            // Aggiorna il titolo della pagina (tab del browser): solo testo,
+            // l'emoji 🎲 è stata rimossa su richiesta (appTitle alimenta anche
+            // l'<h1> tramite buildAppTitleHTML(), che resta solo testo).
+            document.title = t('appTitle');
             // Aggiorna l'attributo lang del <html>
             document.documentElement.setAttribute('lang', currentLang);
             // Evidenzia la lingua attiva nel pannello impostazioni
