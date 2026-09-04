@@ -1007,11 +1007,14 @@ function testReviewFixes() {
     assert.match(html, /Math\.min\(refSides, Math\.round\(sum \/ maxSum \* refSides\)\)/);
 
     // Follow-up review — cronologia come lista semantica (ul/li, screen
-    // reader annunciano "lista, N voci") e icone delle quantità limitate a
-    // 4 dadi per non far wrappare la riga di emoji nella card.
+    // reader annunciano "lista, N voci") e icone delle quantità: un solo
+    // dado con badge ×N (la riga di emoji cappata a 4 non comunicava la
+    // quantità reale da ×5 in su, e senza cap andava a capo).
     assert.match(html, /<ul class="history-list" id="historyList">/);
     assert.match(html, /document\.createElement\('li'\)/);
-    assert.match(html, /'🎲'\.repeat\(Math\.min\(quantity, 4\)\)/);
+    assert.doesNotMatch(html, /'🎲'\.repeat/);
+    assert.match(html, /badge\.textContent = '×' \+ quantity;/);
+    assert.match(html, /\.qty-badge\s*\{/);
 
     // Follow-up review — Escape con testo nel campo di ricerca svuota la
     // query prima di chiudere la modale (comportamento type="search").
