@@ -22,7 +22,7 @@
 - **Advantage / Disadvantage**: two D20s, keep the higher or the lower
 - **📜 History**: the last 30 rolls stay visible (most recent first)
 - **✨ Spell presets**: Fire Bolt, Ray of Frost, Acid Splash, Magic Missile, Fireball, Lightning Bolt…
-- **📈 Spell scaling**: cantrip scaling by character level and higher-slot damage formulas
+- **📈 Spell casting**: per-spell slot selection with a formula preview and session memory; cantrips use their base formula
 - **👐 Versatile weapons**: choose the standard or two-handed damage die
 - **⭐ Favorites**: star any spell or weapon card to add it to the Favorites panel, with 2 tabs (Spells / Weapons) and localStorage persistence
 - **🎨 Visual effects**: distinct animations for fire, ice, acid, force, lightning, critical hits and fumbles
@@ -84,6 +84,21 @@ accessibility regressions, and service-worker caching. When an application-shell
 asset changes, update the revision embedded in `service-worker.js`; the suite
 will fail until it matches the current asset digest.
 
+The optional browser suite covers real keyboard focus, modal history, long
+results, spell casting and PWA updates across two tabs. It requires
+`playwright-core` and Chromium installed separately; it adds no app dependencies:
+
+```bash
+PLAYWRIGHT_MODULE=/path/to/playwright-core \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium \
+node tests/run-browser-tests.js
+```
+
+Omit `PLAYWRIGHT_MODULE` if Node can already resolve `playwright-core`. Browser
+launch arguments can be supplied as a JSON array in `PLAYWRIGHT_CHROMIUM_ARGS`.
+The suite serves a temporary local site, simulates updates in memory and prints
+the temporary directory containing its screenshots.
+
 ---
 
 ## 📂 Repository structure
@@ -95,6 +110,7 @@ golden-dice/
 ├── manifest.webmanifest   ← installed app name, colors and icons
 ├── service-worker.js      ← PWA offline cache
 ├── tests/run-tests.js     ← zero-dependency regression suite
+├── tests/run-browser-tests.js ← optional Chromium integration suite
 ├── icons/                 ← Android and Apple icons
 ├── README.md              ← this file (English)
 ├── README.it.md           ← Italian version

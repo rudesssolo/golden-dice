@@ -549,6 +549,7 @@ function testPresetRendering() {
         { id: 'club', icon: '🪵' },
         { id: 'spear', icon: '🔱' }
     ];
+    let favoriteSyncs = 0;
     const favoriteContext = {
         document: {
             createElement: tagName => new FakeElement(tagName),
@@ -575,7 +576,7 @@ function testPresetRendering() {
         buildPresetCard: config => ({ config }),
         buildWeaponPresetCard: weapon => ({ weapon }),
         applyI18n() {},
-        updateFavoriteUI() {}
+        updateFavoriteUI() { favoriteSyncs += 1; }
     };
     vm.createContext(favoriteContext);
     const favoritesSource = section(
@@ -590,6 +591,68 @@ function testPresetRendering() {
     activeTab = 'weapons';
     favoriteContext.renderFavorites();
     assert.equal(favoritesPanel.children[0].children.length, favoriteWeapons.length);
+    favoriteContext.favorites.weapons.clear();
+    favoriteContext.renderFavorites();
+    assert.equal(favoritesPanel.children.length, 0);
+    assert.equal(favoritesEmpty.textContent, 'favEmptyWeapons');
+    assert.equal(favoriteSyncs, 1, 'emptying a tab must also synchronize catalog stars');
+}
+
+function testModalCloseNavigation() {
+    const handlers = {};
+    const overlays = new Map();
+    let focused = null;
+    let backCalls = 0;
+    const trigger = { focus() { focused = this; } };
+    for (const id of ['overlayMagia', 'overlayArmi', 'overlayFavorites', 'overlayQty', 'overlaySettings']) {
+        const classes = new Set();
+        overlays.set(id, {
+            id,
+            classList: {
+                add: name => classes.add(name),
+                remove: name => classes.delete(name),
+                contains: name => classes.has(name)
+            },
+            setAttribute() {},
+            querySelectorAll: () => [],
+            querySelector: () => null
+        });
+    }
+    const history = {
+        state: null,
+        pushState(state) { this.state = state; },
+        replaceState(state) { this.state = state; },
+        back() { backCalls += 1; }
+    };
+    const context = {
+        history,
+        document: {
+            activeElement: trigger,
+            getElementById: id => overlays.get(id),
+            querySelector: () => [...overlays.values()].find(el => el.classList.contains('open')) || null,
+            contains: () => true
+        },
+        window: {
+            location: { href: 'https://example.test/golden-dice.html' },
+            addEventListener(type, callback) { handlers[type] = callback; }
+        },
+        closeSpellCastConfigurator() {},
+        setTimeout: callback => callback(),
+        renderFavoritesPanel() {},
+        presetSearchAppliers: new Map()
+    };
+    vm.createContext(context);
+    vm.runInContext(section(html, 'const MODAL_OVERLAY_IDS = [', 'function toggleSettings()'), context);
+    vm.runInContext("openModal('overlayMagia'); closeModal('overlayMagia'); closeActiveModal();", context);
+    assert.equal(backCalls, 1, 'two close requests before popstate must consume only one history entry');
+    vm.runInContext("openModal('overlayArmi');", context);
+    assert.equal(history.state.goldenDiceModal, 'overlayMagia', 'a pending Back must not overwrite another modal state');
+    history.state = null;
+    handlers.popstate({ state: null });
+    assert.equal(overlays.get('overlayMagia').classList.contains('open'), false);
+    assert.equal(focused, trigger);
+    vm.runInContext("openModal('overlayArmi'); closeActiveModal();", context);
+    assert.equal(backCalls, 2, 'popstate must release the close lock');
 }
 
 function testRerollProvenance() {
@@ -1471,6 +1534,16 @@ async function testInstallStateAndSecurity() {
 
     await context.install();
     assert.deepEqual(alerts, ['secureInstallRequired']);
+    context.window.isSecureContext = true;
+    context.window.location.protocol = 'file:';
+    await context.install();
+    assert.equal(alerts.at(-1), 'secureInstallRequired', 'secure file URLs cannot install a PWA');
+    context.window.location.protocol = 'https:';
+    await context.install();
+    assert.equal(alerts.at(-1), 'browserInstallInstructions');
+    context.window.location.protocol = 'http:';
+    await context.install();
+    assert.equal(alerts.at(-1), 'browserInstallInstructions', 'secure localhost must remain supported');
     listeners.appinstalled();
     assert.equal(context.installedThisSession, true);
     assert.equal(installButton.disabled, true);
@@ -1488,6 +1561,7 @@ function testPwaUpdateConsent() {
     let reloads = 0;
     let postedMessage = null;
     const context = {
+        isPwaContext: () => true,
         navigator: {
             serviceWorker: {
                 controller: null,
@@ -1523,6 +1597,41 @@ function testPwaUpdateConsent() {
     serviceWorkerEvents.controllerchange();
     serviceWorkerEvents.controllerchange();
     assert.equal(reloads, 1);
+
+    // A second tab receives controllerchange BEFORE consenting to reload.
+    const secondTabEvents = {};
+    let secondTabReloads = 0;
+    let unnecessaryMessages = 0;
+    const activatedElsewhere = {
+        state: 'activating',
+        postMessage() { unnecessaryMessages += 1; }
+    };
+    const secondContext = {
+        ...context,
+        navigator: {
+            serviceWorker: {
+                controller: activatedElsewhere,
+                addEventListener(type, handler) { secondTabEvents[type] = handler; }
+            }
+        },
+        window: {
+            ...context.window,
+            location: { reload() { secondTabReloads += 1; } }
+        }
+    };
+    vm.createContext(secondContext);
+    vm.runInContext(`${source}
+        this.applyUpdate = applyAppUpdate;
+        this.setWaitingWorker = worker => { waitingServiceWorker = worker; };`, secondContext);
+    secondContext.setWaitingWorker(activatedElsewhere);
+    secondTabEvents.controllerchange();
+    assert.equal(secondTabReloads, 0, 'another tab must not reload this page without consent');
+    secondContext.applyUpdate();
+    assert.equal(secondTabReloads, 1, 'consent must reload even after controllerchange already happened');
+    assert.equal(unnecessaryMessages, 0);
+    secondContext.applyUpdate();
+    secondTabEvents.controllerchange();
+    assert.equal(secondTabReloads, 1, 'repeated consent or controller events must not reload twice');
 }
 
 async function testServiceWorker() {
@@ -1836,6 +1945,7 @@ async function main() {
     testSpellCastConfigurator();
     testWeaponsAndTotals();
     testPresetRendering();
+    testModalCloseNavigation();
     testRerollProvenance();
     testSpellRerollUsesFrozenCast();
     testQuantityControls();

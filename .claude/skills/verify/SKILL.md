@@ -8,6 +8,17 @@ description: Verifica end-to-end di golden-dice.html con Playwright headless (sc
 App single-file, si apre via `file://` — nessuna build. La verifica si fa con
 playwright-core e un binario Chromium headless disponibile nell'ambiente.
 
+## Suite automatizzata
+
+`node tests/run-browser-tests.js` esegue le regressioni browser, inclusi focus,
+cronologia delle modali, formule lunghe e aggiornamenti PWA fra due schede.
+Impostare `PLAYWRIGHT_MODULE` al percorso di un'installazione esterna di
+`playwright-core` se Node non la risolve, e `PLAYWRIGHT_CHROMIUM_EXECUTABLE` al
+binario disponibile. `PLAYWRIGHT_CHROMIUM_ARGS` accetta un array JSON di argomenti
+di lancio specifici dell'ambiente. La suite stampa la directory temporanea degli
+screenshot; controllarli insieme all'esito delle asserzioni. Il server dei test
+simula una nuova versione della PWA in memoria, senza cambiare i file dell'app.
+
 ## Setup (una volta per ambiente)
 
 Il Chromium di Playwright può essere in

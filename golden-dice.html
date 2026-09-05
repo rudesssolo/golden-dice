@@ -206,7 +206,8 @@
             height: 52px;
             padding: 5px 4px 3px;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
+            align-items: safe center;
             justify-content: center;
             overflow-x: hidden;
             overflow-y: auto;
@@ -1546,7 +1547,7 @@
             text-transform: uppercase;
         }
         .spell-cast-preview strong {
-            color: var(--gold-light);
+            color: var(--gold);
             font-size: 0.72rem;
             line-height: 1.35;
         }
@@ -1566,7 +1567,7 @@
         .spell-cast-actions .spell-cast-roll {
             border-color: rgba(240,192,64,0.55);
             background: rgba(240,192,64,0.16);
-            color: var(--gold-light);
+            color: var(--gold);
         }
         .spell-cast-actions button:active { transform: scale(0.96); }
         .preset-card:focus-visible {
@@ -3502,6 +3503,7 @@
                     empty.textContent = t(emptyKey);
                     empty.setAttribute('data-i18n', emptyKey);
                 }
+                updateFavoriteUI();
                 return;
             }
             if (empty) empty.style.display = 'none';
@@ -3808,6 +3810,11 @@
                    window.navigator.standalone === true;
         }
 
+        function isPwaContext() {
+            return window.isSecureContext &&
+                   ['http:', 'https:'].includes(window.location.protocol);
+        }
+
         function updateInstallUI() {
             const btn = document.getElementById('installAppBtn');
             if (!btn) return;
@@ -3836,7 +3843,7 @@
                 showToast(t('appInstalledDesc'));
                 return;
             }
-            if (!window.isSecureContext) {
+            if (!isPwaContext()) {
                 alert(t('secureInstallRequired'));
                 return;
             }
@@ -3906,6 +3913,7 @@
             'overlayQty', 'overlaySettings'
         ];
         const MODAL_HISTORY_KEY = 'goldenDiceModal';
+        let modalClosePending = false;
         // overlayId -> elemento che ha aperto la modale. La mappa sopravvive a
         // Back/Forward: riaperta la finestra con Forward, la chiusura successiva
         // può comunque riportare il focus al trigger originale.
@@ -3969,7 +3977,7 @@
         }
 
         function openModal(overlayId) {
-            if (!isModalOverlayId(overlayId)) return;
+            if (modalClosePending || !isModalOverlayId(overlayId)) return;
             const current = document.querySelector('.preset-overlay.open');
             if (current && current.id === overlayId) return;
             if (current) modalTriggers.delete(current.id);
@@ -3999,11 +4007,14 @@
 
         function closeModal(overlayId) {
             const overlay = document.getElementById(overlayId);
-            if (!overlay || !overlay.classList.contains('open')) return;
+            if (modalClosePending || !overlay || !overlay.classList.contains('open')) return;
             closeSpellCastConfigurator(false);
             // Se la finestra ha creato la voce corrente, torniamo indietro:
             // popstate rimuove la classe .open senza far uscire dall'app.
             if (history.state && history.state[MODAL_HISTORY_KEY] === overlayId) {
+                // Back è asincrono: anche un doppio tap deve consumare una
+                // sola voce. Il lock vale fino al relativo popstate.
+                modalClosePending = true;
                 history.back();
             } else {
                 overlay.classList.remove('open');
@@ -4019,6 +4030,7 @@
         }
 
         window.addEventListener('popstate', function(e) {
+            modalClosePending = false;
             const closing = document.querySelector('.preset-overlay.open');
             hideAllModals();
             const overlayId = e.state && e.state[MODAL_HISTORY_KEY];
@@ -4689,6 +4701,35 @@
             diceShape.innerHTML = dieSVGInner(sides);
         }
 
+        function setRollLabel(text) {
+            // Il risultato appartiene al tiro: un refresh dei testi statici
+            // non deve sostituirlo con l'invito iniziale a scegliere un dado.
+            label.removeAttribute('data-i18n');
+            label.textContent = text;
+            label.scrollTop = 0;
+        }
+
+        function hideRollDisplay() {
+            const hadFocus = document.activeElement === display;
+            let focusMoved = false;
+            function trackFocus(event) {
+                if (event.target !== display) focusMoved = true;
+            }
+            if (hadFocus) document.addEventListener('focusin', trackFocus);
+            display.style.display = 'none';
+            return function restoreDisplay() {
+                display.style.display = '';
+                if (!hadFocus) return;
+                document.removeEventListener('focusin', trackFocus);
+                // Ripristina il focus solo se l'utente non ha scelto un altro
+                // controllo durante l'animazione, né aperto una modale.
+                if (!focusMoved && document.activeElement === document.body &&
+                    !document.querySelector('.preset-overlay.open')) {
+                    display.focus({ preventScroll: true });
+                }
+            };
+        }
+
         function rollDice(sides, qtyOverride, modOverride, effect) {
             if (isRolling) return;
             // Consuma subito il contesto dell'eventuale preset spell. La copia
@@ -4717,7 +4758,7 @@
                 // Applica subito la classe result-* (se c'è un effetto) così il
                 // dado è già in metallo tinto durante lo "shuffle", non solo alla fine.
                 if (effect) display.classList.add('result-' + effect);
-                label.textContent = t('rolling');
+                setRollLabel(t('rolling'));
                 let iterations = 0;
                 const maxIterations = motionIterations(ROLL_TICKS);
                 const interval = setInterval(() => {
@@ -4744,7 +4785,7 @@
                         if (mod !== 0) lbl += ' = ' + total;
                         else lbl += ' = ' + roll;
                         const spellLabel = formatSpellRollLabel(spellCast);
-                        label.textContent = spellLabel ? spellLabel + ' — ' + lbl : lbl;
+                        setRollLabel(spellLabel ? spellLabel + ' — ' + lbl : lbl);
                         spawnParticles(sides, roll);
                         addHistory(sides, roll, mod, total, undefined, spellLabel);
                         lastRoll = spellCast
@@ -4762,7 +4803,7 @@
             // Multi-dice rolling
 
             // Hide main display
-            display.style.display = 'none';
+            const restoreDisplay = hideRollDisplay();
             clearResultClasses(display);
             // Build container
             const container = document.createElement('div');
@@ -4782,7 +4823,7 @@
                 numEls.push(die.querySelector('.multi-num'));
             }
             display.parentNode.insertBefore(container, display.nextSibling);
-            label.textContent = t('rollingMulti', qty, sides);
+            setRollLabel(t('rollingMulti', qty, sides));
 
             let iterations = 0;
             const results = [];
@@ -4808,7 +4849,7 @@
                     // graficamente nel totale senza cambiare layout di colpo.
                     setTimeout(() => {
                         collapseMultiDice(container, diceEls, function() {
-                            display.style.display = '';
+                            restoreDisplay();
                             updateDiceShape(sides);
                             diceNumber.textContent = total;
                             void display.offsetWidth;
@@ -4822,7 +4863,7 @@
                             else if (mod < 0) lbl += ` ${mod} = ${total}`;
                             else lbl += ` = ${sum}`;
                             const spellLabel = formatSpellRollLabel(spellCast);
-                            label.textContent = spellLabel ? spellLabel + ' — ' + lbl : lbl;
+                            setRollLabel(spellLabel ? spellLabel + ' — ' + lbl : lbl);
 
                             // Totale rimappato su 1..sides in proporzione al
                             // massimale (sum/(qty*sides)): il numero di ✨ riflette
@@ -4893,7 +4934,7 @@
             // subtotale: Meteor Swarm resta leggibile e non crea 40 nodi animati.
             const compact = totalDice > 20;
 
-            display.style.display = 'none';
+            const restoreDisplay = hideRollDisplay();
             clearResultClasses(display);
             const container = document.createElement('div');
             container.className = 'dice-multi-container' + (effect ? ' result-' + effect : '');
@@ -4919,7 +4960,7 @@
             });
 
             display.parentNode.insertBefore(container, display.nextSibling);
-            label.textContent = t('rollingFormula', formatDiceTerms(normalized));
+            setRollLabel(t('rollingFormula', formatDiceTerms(normalized)));
 
             let iterations = 0;
             const iv = setInterval(function() {
@@ -4976,7 +5017,7 @@
                         container,
                         visualUnits.map(function(unit) { return unit.el; }),
                         function() {
-                            display.style.display = '';
+                            restoreDisplay();
                             const uniqueSides = new Set(normalized.map(function(term) { return term.sides; }));
                             updateDiceShape(uniqueSides.size === 1 ? normalized[0].sides : 20);
                             diceNumber.textContent = total;
@@ -4993,9 +5034,9 @@
                             else if (mod < 0) resultLabel += ' ' + mod;
                             resultLabel += ' = ' + total;
                             const spellLabel = formatSpellRollLabel(spellCast);
-                            label.textContent = spellLabel
+                            setRollLabel(spellLabel
                                 ? spellLabel + ' — ' + resultLabel
-                                : resultLabel;
+                                : resultLabel);
                             // Rimappatura proporzionale al massimale (come nel
                             // multi-dado di rollDice), non la media dei valori.
                             const maxSum = normalized.reduce(function(acc, term) {
@@ -5054,7 +5095,7 @@
             const modeLabel = t(isAdvantage ? 'advantageLabel' : 'disadvantageLabel');
 
             // Create split dice container
-            display.style.display = 'none';
+            const restoreDisplay = hideRollDisplay();
             const container = document.createElement('div');
             // Aggiunge result-* al container (se c'è un effect) così i singoli
             // .dice-split-half figli ereditano il metallo tinto dell'incantesimo/arma
@@ -5066,7 +5107,7 @@
             container.appendChild(die2);
             display.parentNode.insertBefore(container, display.nextSibling);
 
-            label.textContent = t('rollingMode', modeLabel);
+            setRollLabel(t('rollingMode', modeLabel));
 
             let i = 0;
             const iv = setInterval(() => {
@@ -5135,7 +5176,7 @@
                         const pairDetails = `${modeLabel} [${r1},${r2}]`;
                         let lbl = `${pairDetails} → ${picked}`;
                         if (mod !== 0) lbl += ` ${formatSignedModifier(mod)} = ${total}`;
-                        label.textContent = lbl;
+                        setRollLabel(lbl);
                         spawnParticles(20, picked, winnerEl);
                         addHistory(-20, picked, mod, total, pairDetails);
                         // Vantaggio/svantaggio usano sempre il mod globale
@@ -5149,7 +5190,7 @@
                             diceNumber.textContent = mod !== 0 ? total : picked;
                             clearResultClasses(display);
                             adjustFontSize(diceNumber, mod !== 0 ? total : picked);
-                            display.style.display = '';
+                            restoreDisplay();
                             void display.offsetWidth;
                             display.classList.add('adv-result');
                             if (picked === 20) display.classList.add('crit-success');
@@ -6245,11 +6286,24 @@
             });
         }
 
+        function reloadForAppUpdate() {
+            if (!updateReloadRequested || updateReloadStarted) return;
+            updateReloadStarted = true;
+            window.location.reload();
+        }
+
         function applyAppUpdate() {
-            if (!waitingServiceWorker) return;
+            if (!waitingServiceWorker || updateReloadRequested) return;
             const button = document.getElementById('updateNowBtn');
             if (button) button.disabled = true;
             updateReloadRequested = true;
+            // Un'altra scheda può avere già attivato questo worker. Il suo
+            // controllerchange è passato: ora il consenso richiede il reload.
+            if (waitingServiceWorker === navigator.serviceWorker.controller ||
+                waitingServiceWorker.state === 'activated') {
+                reloadForAppUpdate();
+                return;
+            }
             try {
                 waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
             } catch (error) {
@@ -6263,14 +6317,12 @@
         // visita. I browser lo consentono solo in un contesto sicuro
         // (HTTPS oppure localhost), quindi l'apertura diretta file:// continua
         // a funzionare come prima ma non può offrire installazione/aggiornamenti.
-        if ('serviceWorker' in navigator && window.isSecureContext) {
+        if ('serviceWorker' in navigator && isPwaContext()) {
             navigator.serviceWorker.addEventListener('controllerchange', function() {
                 // clients.claim() può generare controllerchange anche alla
                 // prima installazione: ricarichiamo solo dopo il consenso
                 // esplicito dell'utente tramite applyAppUpdate().
-                if (!updateReloadRequested || updateReloadStarted) return;
-                updateReloadStarted = true;
-                window.location.reload();
+                reloadForAppUpdate();
             });
 
             window.addEventListener('load', function() {

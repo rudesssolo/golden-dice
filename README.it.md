@@ -22,7 +22,7 @@
 - **Vantaggio / Svantaggio**: due D20, viene preso il migliore o il peggiore
 - **📜 Cronologia**: gli ultimi 30 tiri restano visibili (in ordine di tempo)
 - **✨ Preset Magia**: Dardo di Fuoco, Raggio di Gelo, Fiotto Acido, Dardo Incantato, Palla di Fuoco, Fulmine…
-- **📈 Scaling incantesimi**: trucchetti per livello del personaggio e formule per slot superiori
+- **📈 Lancio incantesimi**: scelta dello slot per incantesimo con anteprima della formula e memoria di sessione; i trucchetti usano la formula base
 - **👐 Armi versatili**: scelta tra dado standard e dado a due mani
 - **⭐ Preferiti**: tocca ☆ su una card di incantesimo o arma per aggiungerla al pannello Preferiti (tab Incantesimi/Armi), persistenza in localStorage
 - **🎨 Effetti visivi**: animazioni diverse per fuoco, ghiaccio, acido, forza, fulmine, colpi critici e fallimenti
@@ -84,6 +84,21 @@ preset renderizzate, sull’accessibilità e sulla cache del service worker. Qua
 cambia un asset della shell applicativa, aggiorna la revisione incorporata in
 `service-worker.js`: la suite fallirà finché non corrisponderà al digest corrente.
 
+La suite browser opzionale verifica focus da tastiera, cronologia delle modali,
+risultati lunghi, lancio incantesimi e aggiornamenti PWA con due schede. Richiede
+`playwright-core` e Chromium installati separatamente; non aggiunge dipendenze all’app:
+
+```bash
+PLAYWRIGHT_MODULE=/percorso/di/playwright-core \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/percorso/di/chromium \
+node tests/run-browser-tests.js
+```
+
+Ometti `PLAYWRIGHT_MODULE` se Node può già risolvere `playwright-core`. Puoi passare
+argomenti al browser come array JSON in `PLAYWRIGHT_CHROMIUM_ARGS`. La suite avvia
+un sito locale temporaneo, simula gli aggiornamenti in memoria e stampa la
+directory temporanea che contiene gli screenshot.
+
 ---
 
 ## 📂 Struttura del repository
@@ -95,6 +110,7 @@ golden-dice/
 ├── manifest.webmanifest   ← nome, colori e icone dell'app installata
 ├── service-worker.js      ← cache offline della PWA
 ├── tests/run-tests.js     ← suite di regressione senza dipendenze
+├── tests/run-browser-tests.js ← suite opzionale di integrazione Chromium
 ├── icons/                 ← icone Android e Apple
 ├── README.md              ← versione inglese di questo file
 ├── README.it.md           ← questo file
