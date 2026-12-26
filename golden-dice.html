@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Golden Dice: an installable D&amp;D dice roller that works offline.">
-    <meta name="theme-color" content="#120720">
+    <meta name="theme-color" content="#0b0514">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,22 +34,41 @@
             src: url('./fonts/cinzel-latin.woff2') format('woff2');
         }
         :root {
-            --bg: #120720;
-            --surface: #2d1b4e;
+            /* Palette "Astrolabio d'Ossidiana & Ottone" — 4 livelli di elevazione */
+            --bg: #0b0514;
+            --bg-deep: #06020b;
+            --surface-1: rgba(27, 15, 48, 0.82);
+            --surface-2: #241342;
+            --surface-3: rgba(25, 13, 45, 0.96);
+            --surface: #23133f;
             --gold: #f0c040;
-            --gold-dark: #c49a20;
-            --text: #e8d5f5;
-            --text-dim: #a090b8;
+            --gold-bright: #ffe58f;
+            --gold-dark: #b98a18;
+            --brass-line: rgba(242, 196, 77, 0.24);
+            --brass-strong: rgba(242, 196, 77, 0.58);
+            --border-subtle: rgba(232, 213, 245, 0.09);
+            --text: #f0e4fb;
+            --text-dim: #a998c4;
             --d4: #ff5fa8;
-            --d6: #3498db;
-            --d8: #2ecc71;
-            --d10: #f39c12;
-            --d12: #9b59b6;
-            --d20: #e74c3c;
-            --d100: #1abc9c;
+            --d6: #4aa8f0;
+            --d8: #38d684;
+            --d10: #f5a623;
+            --d12: #b270e8;
+            --d20: #ef5b4f;
+            --d100: #28d0b4;
             /* Metallo dorato: bordo e tono profondo (colore dei numeri) */
             --gold-edge:      #8b6914;
             --gold-deep:      #3d2810;
+            /* Accento dinamico dello stage (aggiornato da setStageAccent) */
+            --stage-accent: #f0c040;
+            --stage-accent-rgb: 240, 192, 64;
+            --stage-aura-opacity: 0.22;
+            /* Scala e raggi */
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 22px;
+            --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 242, 200, 0.10);
+            --shadow-elev: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 242, 200, 0.14);
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         .visually-hidden {
@@ -62,23 +81,101 @@
             border: 0;
         }
         body {
+            position: relative;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
             background-image:
-                radial-gradient(ellipse at 50% 0%, rgba(100,40,150,0.22) 0%, transparent 60%),
-                radial-gradient(ellipse at 20% 80%, rgba(40,15,80,0.28) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 70%, rgba(80,20,60,0.18) 0%, transparent 50%);
+                radial-gradient(ellipse 90% 52% at 50% -8%, rgba(122, 48, 186, 0.30) 0%, transparent 62%),
+                radial-gradient(ellipse 65% 55% at 12% 88%, rgba(56, 20, 108, 0.36) 0%, transparent 58%),
+                radial-gradient(ellipse 65% 50% at 88% 78%, rgba(98, 28, 76, 0.24) 0%, transparent 55%),
+                linear-gradient(180deg, #130824 0%, #0b0514 48%, #07030e 100%);
             min-height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
             color: var(--text);
             overflow-x: hidden;
+            padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
             -webkit-tap-highlight-color: transparent;
             user-select: none;
             -webkit-user-select: none;
         }
-        header { text-align: center; padding: 24px 16px 8px; }
+        /* Micro-grana velluto offline (SVG noise) + alone atmosferico reattivo */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.032;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+        }
+        .ambient-aura {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 72% 42% at 50% 24%, rgba(var(--stage-accent-rgb), var(--stage-aura-opacity)) 0%, transparent 66%),
+                radial-gradient(circle at 50% 24%, rgba(var(--stage-accent-rgb), 0.10) 0%, transparent 45%);
+            transition: background 0.55s ease, opacity 0.55s ease;
+        }
+        body[data-outcome="crit"] .ambient-aura {
+            background:
+                radial-gradient(ellipse 85% 52% at 50% 22%, rgba(255, 218, 92, 0.36) 0%, transparent 68%),
+                radial-gradient(circle at 50% 50%, transparent 48%, rgba(255, 198, 60, 0.16) 100%);
+        }
+        body[data-outcome="fumble"] .ambient-aura {
+            background:
+                radial-gradient(ellipse 80% 50% at 50% 22%, rgba(220, 42, 42, 0.30) 0%, transparent 68%),
+                radial-gradient(circle at 50% 50%, transparent 44%, rgba(165, 16, 24, 0.24) 100%);
+        }
+        header, .app-shell { position: relative; z-index: 1; }
+        .app-shell {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 12px;
+        }
+        .app-main {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header {
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+            padding: calc(18px + env(safe-area-inset-top, 0px)) 56px 6px;
+        }
+        .header-ornament {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 2px;
+            opacity: 0.65;
+            pointer-events: none;
+        }
+        .header-ornament::before,
+        .header-ornament::after {
+            content: '';
+            height: 1px;
+            width: 42px;
+            background: linear-gradient(90deg, transparent, rgba(242, 196, 77, 0.72), transparent);
+        }
+        .header-ornament span {
+            display: block;
+            width: 5px;
+            height: 5px;
+            transform: rotate(45deg);
+            background: var(--gold);
+            box-shadow: 0 0 8px rgba(242, 196, 77, 0.7);
+        }
         /* Titolo "Golden Dice" in stile DnD medievale, "massiccio" e luccicante.
            - Font: MedievalSharp (self-hosted, ./fonts) con fallback Cinzel + Georgia/serif
            - Sintetizzazione bold (font-weight: 600 + -webkit-text-stroke) per
@@ -98,72 +195,45 @@
             overflow: visible;
             isolation: isolate;
             font-family: 'MedievalSharp', 'Cinzel', Georgia, serif;
-            font-size: 2.7rem; font-weight: 700; letter-spacing: 5px;
-            margin-bottom: 2px;
+            font-size: clamp(2.15rem, 8.8vw, 2.75rem);
+            font-weight: 700;
+            letter-spacing: 4px;
+            line-height: 1.08;
+            margin-bottom: 0;
+            cursor: pointer;
         }
         .title-text {
             display: inline-block;
-            /* Ombra leggera per staccare dallo sfondo + alone dorato caldo
-               (niente più ombra nera pesante che spegneva le lettere). */
-            text-shadow: 0 0 5px rgba(0, 0, 0, 0.3),
-                         0 0 14px rgba(255, 215, 0, 0.45);
-            -webkit-text-stroke: 0.6px #b8860b;
-            /* Base dorata più profonda + banda bianca larga: il contrasto tra
-               le due è quello che rende visibile il riflesso mentre scorre
-               (una banda stretta o troppo simile alla base risulta impercettibile). */
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.48),
+                         0 0 14px rgba(255, 215, 0, 0.34);
+            -webkit-text-stroke: 0.45px #a8790a;
             background: linear-gradient(
                 100deg,
-                #c8930f   0%,
-                #c8930f  28%,
-                #fff3c2  42%,
+                #c99316   0%,
+                #d8a728  28%,
+                #fff3c2  44%,
                 #ffffff  50%,
-                #fff3c2  58%,
-                #c8930f  72%,
-                #c8930f 100%
+                #fff3c2  56%,
+                #d8a728  72%,
+                #c99316 100%
             );
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
             color: transparent;
-            filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.6));
+            filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.42));
             background-size: 300% auto;
-            animation: titleShine 3.6s ease-in-out infinite,
-                       titleGlow 3s ease-in-out infinite alternate;
+            animation: titleShine 5.2s ease-in-out infinite;
         }
-        /* Con background-size:300%, la finestra visibile scorre lungo l'intero
-           gradient (0%-100% degli stop) esattamente una volta mentre
-           background-position passa da 100% a 0%: il riflesso entra da un
-           lato, passa per il picco (centrato a metà corsa) ed esce dall'altro.
-           0% e 100% sono entrambi in una zona piatta dello stesso colore
-           #f0c040, quindi la pausa e il riavvio del loop sono impercettibili
-           (nessuno "scatto" di colore). Un solo passaggio netto ogni 3.6s,
-           poi pausa: legge come un lampo di luce periodico, non uno
-           scorrimento continuo. */
         @keyframes titleShine {
             0%   { background-position: 100% 0; }
-            38%  { background-position:   0% 0; }
+            28%  { background-position:   0% 0; }
             100% { background-position:   0% 0; }
         }
-        @keyframes titleGlow {
-            0%   { filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.5)); }
-            100% { filter: drop-shadow(0 0 24px rgba(255, 230, 128, 0.9)); }
-        }
-        /* Accento sulle lettere d / n / D: alone leggermente più caldo della
-           media, in fase con la pulsazione globale titleGlow (3s alternate).
-           text-shadow (non filter) per non interferire con il gradient-clip
-           del titolo. pointer-events:none per non disturbare le scintille al
-           tap gestite da initTitleTapBurst() sul <h1>. */
         .title-text .title-accent {
             display: inline-block;
             position: relative;
             pointer-events: none;
-            animation: titleAccentGlow 3s ease-in-out infinite alternate;
-        }
-        @keyframes titleAccentGlow {
-            0%   { text-shadow: 0 0 3px rgba(255, 215,   0, 0.55),
-                              0 0 6px rgba(255, 215,   0, 0.30); }
-            100% { text-shadow: 0 0 6px rgba(255, 240, 160, 0.95),
-                              0 0 14px rgba(255, 230, 128, 0.70); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -178,14 +248,35 @@
             .particle, .fx-container { display: none !important; }
         }
         header .subtitle { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
-        /* Stage e label hanno dimensioni invarianti: sostituire il dado grande
-           con una griglia, una coppia adv/dis o una formula non modifica mai
-           il flusso della pagina e quindi non sposta i controlli sottostanti. */
+        /* Stage "Astrolabio Arcano" e label risultato con dimensioni invarianti */
         .result-area {
-            width: min(360px, 90vw);
+            box-sizing: content-box;
+            position: relative;
+            width: min(358px, calc(100% - 18px));
             height: 212px;
-            margin: 12px auto;
+            margin: 8px auto 12px;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 8px 8px;
+            border-radius: 28px;
+            background:
+                radial-gradient(circle at 50% 42%, rgba(var(--stage-accent-rgb), 0.14) 0%, rgba(20, 10, 38, 0.42) 56%, rgba(10, 4, 20, 0.56) 100%);
+            border: 1px solid rgba(var(--stage-accent-rgb), 0.24);
+            box-shadow:
+                0 16px 40px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 240, 198, 0.14),
+                inset 0 0 38px rgba(var(--stage-accent-rgb), 0.08);
+            transition: border-color 0.45s ease, box-shadow 0.45s ease;
+        }
+        body[data-rolling="true"] .result-area {
+            border-color: rgba(var(--stage-accent-rgb), 0.52);
+            box-shadow:
+                0 18px 46px rgba(0, 0, 0, 0.58),
+                inset 0 1px 0 rgba(255, 240, 198, 0.22),
+                inset 0 0 54px rgba(var(--stage-accent-rgb), 0.18);
         }
         .dice-stage {
             position: relative;
@@ -193,18 +284,76 @@
             height: 160px;
             isolation: isolate;
         }
+        /* Quadrante astronomico SVG dietro il dado */
+        .astrolabe-ring {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 168px;
+            height: 168px;
+            margin: -84px 0 0 -84px;
+            pointer-events: none;
+            z-index: 0;
+            color: var(--stage-accent);
+            opacity: 0.46;
+            transition: color 0.45s ease, opacity 0.35s ease, transform 0.35s ease;
+        }
+        .astrolabe-outer {
+            transform-origin: 100px 100px;
+            animation: astrolabeSpin 56s linear infinite;
+        }
+        .astrolabe-inner {
+            transform-origin: 100px 100px;
+            animation: astrolabeSpinReverse 84s linear infinite;
+        }
+        body[data-rolling="true"] .astrolabe-ring {
+            opacity: 0.85;
+            transform: scale(0.95);
+        }
+        body[data-rolling="true"] .astrolabe-outer {
+            animation-duration: 2.2s;
+        }
+        @keyframes astrolabeSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes astrolabeSpinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        /* Ombra di contatto e luce riflessa sotto il dado */
+        .stage-pedestal {
+            position: absolute;
+            left: 50%;
+            bottom: 4px;
+            width: 112px;
+            height: 22px;
+            margin-left: -56px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(var(--stage-accent-rgb), 0.34) 0%, rgba(0, 0, 0, 0.55) 55%, transparent 78%);
+            filter: blur(5px);
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.45s ease, transform 0.25s ease;
+        }
+        body[data-rolling="true"] .stage-pedestal {
+            transform: scaleX(0.86);
+        }
         .dice-display {
             position: absolute; inset: 0;
             width: 160px; height: 160px; margin: auto;
             display: flex; align-items: center; justify-content: center;
-            transition: transform 0.1s;
-            cursor: pointer; /* ripeti ultimo tiro (o D20 all'apertura) */
+            transition: transform 0.14s ease;
+            cursor: pointer;
+            z-index: 1;
         }
         .dice-label {
+            position: relative;
+            z-index: 2;
             box-sizing: border-box;
             width: 100%;
             height: 52px;
-            padding: 5px 4px 3px;
+            padding: 5px 12px 4px;
             display: flex;
             align-items: flex-start;
             align-items: safe center;
@@ -213,13 +362,21 @@
             overflow-y: auto;
             overscroll-behavior: contain;
             scrollbar-width: none;
-            font-size: 0.85rem;
-            line-height: 1.25;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.25px;
+            line-height: 1.28;
+            color: var(--text);
             overflow-wrap: anywhere;
+            border-radius: 14px;
+            background: rgba(11, 5, 22, 0.56);
+            border: 1px solid rgba(255, 236, 185, 0.08);
+            -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
         }
         .dice-label::-webkit-scrollbar { display: none; }
-        .dice-display:active { transform: scale(0.96); }
-        .dice-display:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
+        .dice-display:active { transform: scale(0.95); }
+        .dice-display:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 20px; }
         /* --- SVG del dado: struttura condivisa (display singolo, multi, split) ---
            Ogni dado è composto da quattro layer, emessi da dieSVGInner() nel JS:
            .die-base  = forma metallica (gradient oro, o metallo tinto per effetto)
@@ -275,10 +432,13 @@
         .d100-shape .die-base :is(polygon, rect, circle) { fill: url(#goldGrad-d100); }
         .dice-number {
             position: relative; z-index: 1;
-            font-size: 4rem; font-weight: 900;
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
+            font-size: 4rem; font-weight: 700;
             color: var(--effect-deep, var(--gold-deep));
             /* Effetto "inciso": filo di luce sotto, ombra morbida sopra */
-            text-shadow: 0 1px 0 rgba(255,240,190,0.30), 0 2px 4px rgba(0,0,0,0.55);
+            text-shadow: 0 1px 0 rgba(255,246,210,0.42), 0 2px 5px rgba(0,0,0,0.52);
+            line-height: 1;
         }
         .dice-display.rolling { animation: shake 0.15s infinite; }
         .dice-display.result {
@@ -303,7 +463,7 @@
         }
         .dice-split-container {
             display: flex; gap: 12px; justify-content: center; align-items: center;
-            position: absolute; inset: 0;
+            position: absolute; inset: 0; z-index: 1;
             width: 160px; height: 160px; margin: auto;
         }
         .dice-split-half {
@@ -313,9 +473,11 @@
         }
         .dice-split-half .split-num {
             position: relative; z-index: 1;
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
             color: var(--effect-deep, var(--gold-deep));
-            font-size: 1.4rem; font-weight: 900;
-            text-shadow: 0 1px 0 rgba(255,240,190,0.30), 0 1px 3px rgba(0,0,0,0.5);
+            font-size: 1.4rem; font-weight: 700;
+            text-shadow: 0 1px 0 rgba(255,246,210,0.38), 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-split-half.rolling { animation: shake 0.15s infinite; }
         /* Il dado tenuto cresce con uno "stamp" deciso: la conferma. */
@@ -544,25 +706,72 @@
             box-shadow: 0 0 10px var(--p-glow);
         }
         .dice-grid {
-            display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
-            width: min(360px, 90vw); margin: 8px auto; padding: 0 8px;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 10px;
+            width: min(376px, 100%);
+            margin: 10px auto 0;
+        }
+        /* Riga superiore: 4 dadi (D4, D6, D8, D10) · Riga inferiore: 3 dadi centrati (D12, D20, D100) */
+        .dice-grid .dice-btn.d4,
+        .dice-grid .dice-btn.d6,
+        .dice-grid .dice-btn.d8,
+        .dice-grid .dice-btn.d10 { grid-column: span 3; }
+        .dice-grid .dice-btn.d12,
+        .dice-grid .dice-btn.d20,
+        .dice-grid .dice-btn.d100 { grid-column: span 4; aspect-ratio: 1.24; }
+        /* Dock separato per Magia & Armi: 2 pannelli "Grimorio / Armeria" a tutta larghezza */
+        .dice-grid .dice-btn.magia,
+        .dice-grid .dice-btn.armi {
+            grid-column: span 6;
+            aspect-ratio: auto;
+            min-height: 54px;
+            flex-direction: row;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 16px;
         }
         .dice-btn {
-            aspect-ratio:1; border-radius:20px;
-            border:2px solid rgba(255,255,255,0.08); background:var(--surface);
-            cursor:pointer; display:flex; flex-direction:column;
-            align-items:center; justify-content:center; gap:4px;
-            transition: all 0.2s; position:relative; overflow:hidden;
-            -webkit-tap-highlight-color:transparent;
+            aspect-ratio: 0.98;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 236, 185, 0.14);
+            background: linear-gradient(180deg, rgba(44, 24, 78, 0.92) 0%, rgba(23, 12, 43, 0.96) 100%);
+            box-shadow: var(--shadow-card);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.22s, background 0.2s;
+            position: relative;
+            overflow: hidden;
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Micro-barra cromatica per identificare i dadi per colore (--die-tint) */
+        .dice-btn::before {
+            content: '';
+            position: absolute;
+            left: 24%;
+            right: 24%;
+            bottom: 0;
+            height: 2.5px;
+            border-radius: 3px 3px 0 0;
+            background: var(--die-tint, transparent);
+            opacity: 0.72;
+            transition: opacity 0.2s, left 0.2s, right 0.2s;
         }
         .dice-btn::after {
-            content:''; position:absolute; inset:0;
-            background: radial-gradient(circle at center, rgba(255,255,255,0.05) 0%, transparent 70%);
-            opacity:0; transition: opacity 0.2s;
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 25%, rgba(255, 236, 185, 0.11) 0%, transparent 68%);
+            opacity: 0; transition: opacity 0.2s;
+            pointer-events: none;
         }
-        .dice-btn:active { transform: scale(0.92); border-color: var(--gold); }
-        .dice-btn:active::after { opacity:1; }
-        .dice-btn .icon { width: 36px; height: 36px; overflow: visible; }
+        .dice-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .dice-btn:active { transform: scale(0.93); border-color: var(--die-tint, var(--gold)); }
+        .dice-btn:active::after { opacity: 1; }
+        .dice-btn .icon { width: 38px; height: 38px; overflow: visible; position: relative; z-index: 1; }
         /* Alla pressione la faccia del dado "molleggia" (rimpicciolisce e
            rimbalza) invece del semplice tilt: feedback più fisico. */
         .dice-btn:active .icon { animation: dieTap 0.32s ease-out; }
@@ -572,7 +781,25 @@
             70%  { transform: scale(1.12) rotate(3deg); }
             100% { transform: scale(1) rotate(0); }
         }
-        .dice-btn .name { font-size:0.8rem; font-weight:700; color:var(--text-dim); letter-spacing:1px; }
+        .dice-btn .name {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 1.4px;
+            opacity: 0.92;
+            position: relative;
+            z-index: 1;
+        }
+        .dice-btn.d4   { --die-tint: var(--d4); }
+        .dice-btn.d6   { --die-tint: var(--d6); }
+        .dice-btn.d8   { --die-tint: var(--d8); }
+        .dice-btn.d10  { --die-tint: var(--d10); }
+        .dice-btn.d12  { --die-tint: var(--d12); }
+        .dice-btn.d20  { --die-tint: var(--d20); }
+        .dice-btn.d100 { --die-tint: var(--d100); }
+        .dice-btn.d20 .name { color: var(--gold-bright); }
+        .dice-btn.d20 { border-color: rgba(242, 196, 77, 0.32); }
         /* Le facce della griglia sono generate da initDiceButtonFaces() con gli
            stessi layer del display (base/shade/facets/rim; sweep escluso per
            mantenere la griglia calma). Stroke e ombra più leggeri a 36px. */
@@ -583,13 +810,13 @@
         .dice-btn .icon .die-sweep { display: none; }
         /* Identità cromatica per tipo di dado: alla pressione il bordo del
            bottone lampeggia nella tinta propria del dado. */
-        .dice-btn.d4:active  { border-color: var(--d4); }
-        .dice-btn.d6:active  { border-color: var(--d6); }
-        .dice-btn.d8:active  { border-color: var(--d8); }
-        .dice-btn.d10:active { border-color: var(--d10); }
-        .dice-btn.d12:active { border-color: var(--d12); }
-        .dice-btn.d20:active { border-color: var(--d20); }
-        .dice-btn.d100:active{ border-color: var(--d100); }
+        .dice-btn.d4:active  { border-color: var(--d4); box-shadow: 0 0 16px rgba(255,95,168,0.38); }
+        .dice-btn.d6:active  { border-color: var(--d6); box-shadow: 0 0 16px rgba(74,168,240,0.38); }
+        .dice-btn.d8:active  { border-color: var(--d8); box-shadow: 0 0 16px rgba(56,214,132,0.38); }
+        .dice-btn.d10:active { border-color: var(--d10); box-shadow: 0 0 16px rgba(245,166,35,0.38); }
+        .dice-btn.d12:active { border-color: var(--d12); box-shadow: 0 0 16px rgba(178,112,232,0.38); }
+        .dice-btn.d20:active { border-color: var(--d20); box-shadow: 0 0 16px rgba(239,91,79,0.42); }
+        .dice-btn.d100:active{ border-color: var(--d100); box-shadow: 0 0 16px rgba(40,208,180,0.38); }
         .fx-container {
             position: absolute;
             inset: 0;
@@ -1044,68 +1271,158 @@
             filter: drop-shadow(0 0 4px rgba(255,215,0,0.95))
                     drop-shadow(0 0 10px rgba(255,240,180,0.7));
         }
-        /* Spazi verticali simmetrici sopra/sotto .quick-roll rispetto alle
-           righe adiacenti (.modifier-area sopra, .history sotto).
-           .history ha margin-top:10px, quindi per avere 10px di spazio
-           sotto quick-roll serve margin-bottom:0 (lo spazio totale sotto
-           è 0 + 10 di history = 10). Per avere 10px sopra, margin-top:10
-           (uguale al sotto). Risultato: vantaggio/svantaggio centrati
-           verticalmente tra la riga Mod e la history. */
-        .quick-roll { width:min(360px,90vw); margin:10px auto 0; display:flex; gap:8px; padding:0 8px; }
+        .quick-roll {
+            width: min(376px, 100%);
+            margin: 10px auto 0;
+            display: flex;
+            gap: 10px;
+        }
         .quick-btn {
-            flex:1; padding:12px 8px; border-radius:14px;
-            border:2px solid rgba(255,255,255,0.1); background:var(--surface);
-            color:var(--text); font-size:0.85rem; font-weight:700;
-            cursor:pointer; transition:all 0.2s; letter-spacing:1px;
+            flex: 1;
+            min-height: 44px;
+            padding: 10px 10px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 236, 185, 0.14);
+            background: linear-gradient(180deg, rgba(39, 22, 68, 0.90), rgba(22, 11, 41, 0.96));
+            box-shadow: var(--shadow-card);
+            color: var(--text);
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.16s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
         }
-        .quick-btn:active { transform:scale(0.94); border-color:var(--gold); background:#3d2860; }
-        .quick-btn.advantage { border-left:3px solid #44ff44; }
-        .quick-btn.disadvantage { border-left:3px solid #ff4444; }
+        .quick-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .quick-btn:active { transform: scale(0.95); border-color: var(--gold); }
+        .quick-btn.advantage {
+            border-color: rgba(68, 230, 136, 0.32);
+            background:
+                radial-gradient(ellipse 60% 100% at 10% 50%, rgba(68, 230, 136, 0.12), transparent 72%),
+                linear-gradient(180deg, rgba(39, 22, 68, 0.92), rgba(22, 11, 41, 0.96));
+        }
+        .quick-btn.disadvantage {
+            border-color: rgba(255, 90, 82, 0.32);
+            background:
+                radial-gradient(ellipse 60% 100% at 10% 50%, rgba(255, 90, 82, 0.12), transparent 72%),
+                linear-gradient(180deg, rgba(39, 22, 68, 0.92), rgba(22, 11, 41, 0.96));
+        }
+        .quick-btn .quick-dot {
+            width: 7px; height: 7px; border-radius: 50%; flex: none;
+        }
+        .quick-btn.advantage .quick-dot { background: #44e688; box-shadow: 0 0 8px rgba(68, 230, 136, 0.7); }
+        .quick-btn.disadvantage .quick-dot { background: #ff5a52; box-shadow: 0 0 8px rgba(255, 90, 82, 0.7); }
         .history {
-            width:min(340px,90vw); margin:10px auto 20px; padding:8px 12px;
-            background:var(--surface); border-radius:16px;
-            border:1px solid rgba(255,255,255,0.06); max-height:200px; overflow-y:auto;
+            width: min(376px, 100%);
+            margin: 14px auto 8px;
+            padding: 12px 12px 14px;
+            background: var(--surface-1);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 236, 185, 0.11);
+            box-shadow: var(--shadow-card);
+            max-height: 224px;
+            overflow-y: auto;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
-        .history h3 { font-size:0.75rem; text-transform:uppercase; letter-spacing:2px; color:var(--text-dim); margin-bottom:6px; text-align:center; }
-        .history-list { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; list-style:none; }
+        .history h3 {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gold-bright);
+            margin-bottom: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            list-style: none;
+        }
         .history-item {
-            background: rgba(255,255,255,0.05); padding: 4px 10px;
-            border-radius: 20px; font-size: 0.8rem; font-weight: 700;
-            display: flex; align-items: center; gap: 4px;
-            animation: fadeIn 0.3s ease-out;
+            --hist-accent: rgba(240, 192, 64, 0.4);
+            position: relative;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 6px 11px 6px 14px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.25;
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            overflow: hidden;
+            animation: fadeIn 0.28s ease-out;
         }
+        .history-item::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--hist-accent);
+        }
+        .history-item.is-crit {
+            --hist-accent: #44ff88;
+            background: rgba(68, 255, 136, 0.10);
+            border-color: rgba(68, 255, 136, 0.35);
+            color: #d6ffe3;
+            box-shadow: 0 0 12px rgba(68, 255, 136, 0.14);
+        }
+        .history-item.is-fumble {
+            --hist-accent: #ff5555;
+            background: rgba(255, 85, 85, 0.11);
+            border-color: rgba(255, 85, 85, 0.35);
+            color: #ffd8d8;
+            box-shadow: 0 0 12px rgba(255, 85, 85, 0.12);
+        }
+        .history-item.is-advantage { --hist-accent: #44e688; }
+        .history-item.is-disadvantage { --hist-accent: #ff5a52; }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(8px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .modifier-area {
-            width: min(360px, 90vw); margin: 0 auto;
+            width: min(376px, 100%);
+            margin: 0 auto;
             display: grid;
-            /* 3 colonne: ×1 (1fr) | gruppo mod (auto) | ⭐ (1fr).
-               Le colonne 1fr si espandono per riempire lo spazio, quella
-               centrale auto si adatta al contenuto (± input ±).
-               Risultato: ×1 parte dal bordo sinistro e ⭐ arriva al bordo
-               destro della riga Mod, allineati con Vantaggio e Svantaggio
-               (stesso width/padding di .quick-roll). Su viewport stretti
-               il grid va a capo se serve, mantenendo il gruppo mod
-               adiacente. */
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
             column-gap: 8px;
-            padding: 0 8px;
+            padding: 6px;
+            border-radius: 18px;
+            background: var(--surface-1);
+            border: 1px solid rgba(255, 236, 185, 0.11);
+            box-shadow: var(--shadow-card);
         }
-        .modifier-area label { font-size:0.8rem; color:var(--text-dim); letter-spacing:1px; }
+        .modifier-area label { font-size: 0.8rem; color: var(--text-dim); letter-spacing: 1px; }
         .modifier-area input {
-            width: 55px; text-align: center;
-            font-size: 1.1rem; font-weight: 700; padding: 6px;
-            border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
-            background: var(--surface); color: var(--gold); outline: none;
+            width: 54px;
+            height: 40px;
+            text-align: center;
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
+            font-size: 1.08rem;
+            font-weight: 700;
+            padding: 4px 6px;
+            border-radius: 11px;
+            border: 1px solid rgba(242, 196, 77, 0.25);
+            background: rgba(10, 5, 20, 0.62);
+            color: var(--gold-bright);
+            outline: none;
         }
-        /* L'input del modificatore è readonly e mostra il + davanti ai
-           positivi. cursor:default evita il cursore "I" che suggerirebbe
-           editabilità, e user-select:none impedisce di selezionare/copiare
-           il valore. -webkit-appearance:none azzera lo stile grigio che
-           alcuni browser applicano automaticamente agli input readonly. */
         .modifier-area input[readonly] {
             cursor: default;
             user-select: none;
@@ -1115,20 +1432,24 @@
         }
         .modifier-area input:focus { border-color: var(--gold); }
         .qty-btn {
-            /* Nel grid .modifier-area, ×1 occupa la 1ª colonna (1fr) e si
-               espande per riempire la metà sinistra della riga. Togliamo
-               la larghezza fissa di 55px e mettiamo width:100% + box-sizing
-               per riempire la cella. text-align:center mantiene il testo
-               "×N" centrato nel bottone allargato. */
             width: 100%;
+            height: 40px;
             box-sizing: border-box;
             text-align: center;
-            font-size: 1.1rem; font-weight: 700; padding: 6px;
-            border-radius: 10px; border: 2px solid rgba(255,255,255,0.15);
-            background: var(--surface); color: var(--gold); cursor: pointer;
-            transition: all 0.2s; outline: none; font-family: inherit;
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 12px;
+            border: 1px solid rgba(242, 196, 77, 0.24);
+            background: linear-gradient(180deg, rgba(46, 26, 80, 0.88), rgba(26, 13, 47, 0.94));
+            color: var(--gold-bright);
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.2s, background 0.2s;
+            outline: none;
         }
-        .qty-btn:active { border-color: var(--gold); background: #3d2860; }
+        .qty-btn:active { transform: scale(0.95); border-color: var(--gold); background: #3d2860; }
         .qty-btn:focus-visible,
         .overlay-tab:focus-visible {
             outline: 2px solid var(--gold);
@@ -1137,7 +1458,7 @@
         .dice-multi-container {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
             align-content: center;
-            position: absolute; inset: 0;
+            position: absolute; inset: 0; z-index: 1;
             width: 100%; height: 160px;
             gap: 6px; margin: auto;
             max-width: 340px;
@@ -1150,9 +1471,11 @@
         }
         .dice-multi-die .multi-num {
             position: relative; z-index: 1;
-            font-size: 1.1rem; font-weight: 900;
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
+            font-size: 1.05rem; font-weight: 700;
             color: var(--effect-deep, var(--gold-deep));
-            text-shadow: 0 1px 0 rgba(255,240,190,0.30), 0 1px 3px rgba(0,0,0,0.5);
+            text-shadow: 0 1px 0 rgba(255,246,210,0.36), 0 1px 3px rgba(0,0,0,0.5);
         }
         .dice-multi-die.rolling { animation: shake 0.15s infinite; }
         /* Atterraggio a cascata: al termine dello shuffle ogni dado "tocca"
@@ -1269,44 +1592,61 @@
            ora diretti in .modifier-area come .mod-step. Manteniamo entrambi
            i selettori per coprire entrambi i casi (e futuri riusi di .mod-btns). */
         .mod-btns button, .mod-step {
-            width: 32px; height: 32px; border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.2);
-            background: var(--surface); color: var(--text);
-            font-size: 1.2rem; cursor: pointer; padding: 0;
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 1px solid rgba(242, 196, 77, 0.26);
+            background: linear-gradient(180deg, rgba(46, 26, 80, 0.92), rgba(26, 13, 47, 0.96));
+            color: var(--text);
+            font-size: 1.2rem; font-weight: 600; cursor: pointer; padding: 0;
             display: flex; align-items: center; justify-content: center;
+            transition: transform 0.14s, border-color 0.18s, background 0.18s;
         }
-        .mod-btns button:active, .mod-step:active { background: var(--gold-dark); color: #fff; }
-        /* Bottone Preferiti inline nella riga Mod. Nel grid .modifier-area
-           occupa la 3ª colonna (1fr) e si espande per riempire la metà
-           destra della riga (allineata con Svantaggio). Stile cornice
-           identico a .qty-btn (2px solid rgba(255,255,255,0.15),
-           border-radius 10px, sfondo surface, colore gold) per coerenza
-           con la riga Mod. width:100% + box-sizing riempiono la cella.
-           Stesse regole di dimensionamento di .qty-btn (font-size 1.1rem,
-           font-weight 700, padding 6px) SENZA height fissa: l'altezza
-           viene calcolata dal contenuto + padding + border in box-sizing
-           border-box, esattamente come ×1. */
+        .mod-btns button:focus-visible, .mod-step:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .mod-btns button:active, .mod-step:active { transform: scale(0.92); background: var(--gold-dark); color: #fff; }
         .mod-fav-btn {
             width: 100%;
+            height: 40px;
             box-sizing: border-box;
             text-align: center;
-            font-size: 1.1rem; font-weight: 700; padding: 6px;
-            border-radius: 10px;
-            border: 2px solid rgba(255,255,255,0.15);
-            background: var(--surface); color: var(--gold);
-            cursor: pointer; transition: all 0.15s;
+            font-size: 1rem; font-weight: 700; padding: 4px 8px;
+            border-radius: 12px;
+            border: 1px solid rgba(242, 196, 77, 0.24);
+            background: linear-gradient(180deg, rgba(46, 26, 80, 0.88), rgba(26, 13, 47, 0.94));
+            color: var(--gold-bright);
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.2s, background 0.2s;
             font-family: inherit;
-            display: flex; align-items: center; justify-content: center;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
         }
-        /* Hover/active uniformati a .qty-btn/.mod-step per coerenza con
-           gli altri bottoni del .modifier-area (no scale, no transform,
-           solo cambio colore bordo/sfondo). */
+        .mod-fav-btn svg { width: 17px; height: 17px; display: block; flex: none; }
+        .fav-count {
+            font-family: 'Cinzel', Georgia, serif;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--gold-bright);
+            opacity: 0.9;
+        }
+        .fav-count[hidden] { display: none; }
         .mod-fav-btn:hover { border-color: var(--gold); }
-        .mod-fav-btn:active { border-color: var(--gold); background: #3d2860; color: #fff; }
+        .mod-fav-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .mod-fav-btn:active { transform: scale(0.95); border-color: var(--gold); background: #3d2860; color: #fff; }
         .toast {
-            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-            background: #333; color: #fff; padding: 8px 20px;
-            border-radius: 20px; font-weight: 700; font-size: 0.9rem;
+            position: fixed;
+            top: calc(18px + env(safe-area-inset-top, 0px));
+            left: 50%; transform: translateX(-50%);
+            width: max-content;
+            max-width: calc(100vw - 32px);
+            text-align: center;
+            background: rgba(25, 13, 44, 0.94);
+            color: var(--text);
+            border: 1px solid rgba(242, 196, 77, 0.35);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 9px 20px;
+            border-radius: 999px;
+            font-family: 'Cinzel', Georgia, serif;
+            font-weight: 700; font-size: 0.86rem; letter-spacing: 0.6px;
             z-index: 400; pointer-events: none;
             animation: toastIn 0.3s ease-out, toastOut 0.3s 1.5s ease-in forwards;
             transition: opacity 0.18s ease-in;
@@ -1341,55 +1681,91 @@
         .history::-webkit-scrollbar { width: 4px; }
         .history::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
         .history-header {
-            display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 7px;
+            border-bottom: 1px solid rgba(255, 236, 185, 0.08);
         }
         .history-header h3 { margin-bottom: 0; }
+        .ui-ico { width: 15px; height: 15px; display: block; flex: none; }
         .clear-history-btn {
-            padding: 4px 10px; border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: transparent; color: var(--text-dim);
-            font-size: 0.7rem; cursor: pointer;
-            transition: all 0.2s; letter-spacing: 1px;
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 5px 10px; border-radius: 10px;
+            border: 1px solid rgba(255, 236, 185, 0.14);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-dim);
+            font-size: 0.72rem; font-weight: 600; cursor: pointer;
+            transition: border-color 0.18s, color 0.18s, background 0.18s, transform 0.14s;
+            letter-spacing: 0.5px;
         }
-        .clear-history-btn:active { transform: scale(0.92); }
-        .dice-btn.magia .icon { color: #b388ff; font-size: 1.8rem; line-height: 1; }
-        .dice-btn.magia { border-color: rgba(179, 136, 255, 0.35); }
-        .dice-btn.magia:active { border-color: #b388ff; box-shadow: 0 0 18px rgba(179, 136, 255, 0.5); }
-        .dice-btn.armi .icon { color: #ff8a65; font-size: 1.8rem; line-height: 1; }
-        .dice-btn.armi { border-color: rgba(255, 138, 101, 0.35); }
-        .dice-btn.armi:active { border-color: #ff8a65; box-shadow: 0 0 18px rgba(255, 138, 101, 0.5); }
+        .clear-history-btn:active { transform: scale(0.94); }
+        .clear-history-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .dice-btn.magia {
+            --die-tint: #b388ff;
+            border-color: rgba(179, 136, 255, 0.38);
+            background: linear-gradient(145deg, rgba(66, 30, 122, 0.92), rgba(28, 12, 54, 0.96));
+        }
+        .dice-btn.magia .icon { width: 22px; height: 22px; color: #d3b8ff; }
+        .dice-btn.magia:active { border-color: #b388ff; box-shadow: 0 0 20px rgba(179, 136, 255, 0.45); }
+        .dice-btn.armi {
+            --die-tint: #ff8a65;
+            border-color: rgba(255, 138, 101, 0.36);
+            background: linear-gradient(145deg, rgba(78, 32, 42, 0.92), rgba(34, 13, 28, 0.96));
+        }
+        .dice-btn.armi .icon { width: 22px; height: 22px; color: #ffb096; }
+        .dice-btn.armi:active { border-color: #ff8a65; box-shadow: 0 0 20px rgba(255, 138, 101, 0.45); }
         .preset-overlay {
             position: fixed; inset: 0; z-index: 300;
-            background: rgba(0,0,0,0.75);
+            background: rgba(5, 2, 12, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             display: none; align-items: center; justify-content: center;
             padding: 16px;
             animation: overlayFade 0.2s ease-out;
         }
         .preset-overlay.open { display: flex; }
         .preset-panel {
-            width: min(400px, 95vw); max-height: 85vh;
-            background: var(--surface);
-            border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 20px;
-            padding: 20px 16px 16px;
+            width: min(440px, 95vw); max-height: 85vh;
+            background: linear-gradient(175deg, rgba(35, 19, 64, 0.98), rgba(16, 8, 32, 0.99));
+            border: 1px solid rgba(242, 196, 77, 0.28);
+            box-shadow: var(--shadow-elev), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+            border-radius: 24px;
+            padding: 20px 16px calc(18px + env(safe-area-inset-bottom, 0px));
             overflow-y: auto;
-            animation: panelPop 0.25s cubic-bezier(0.175,0.885,0.32,1.275);
+            animation: panelPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             position: relative;
         }
+        .preset-panel::-webkit-scrollbar { width: 5px; }
+        .preset-panel::-webkit-scrollbar-thumb { background: rgba(242, 196, 77, 0.22); border-radius: 99px; }
         .preset-panel h2 {
-            font-size: 0.85rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
-            color: var(--text-dim); text-align: center; margin-bottom: 14px;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.92rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+            color: var(--gold-bright); text-align: center; margin-bottom: 14px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
         }
         .preset-close {
-            position: absolute; top: 12px; right: 14px;
-            background: none; border: none; color: var(--text-dim);
-            font-size: 1.4rem; cursor: pointer; line-height: 1;
-            padding: 4px;
+            position: absolute; top: 12px; right: 12px;
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 236, 185, 0.14);
+            color: var(--text-dim);
+            font-size: 1rem; cursor: pointer; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            transition: color 0.18s, border-color 0.18s, background 0.18s;
         }
-        .preset-close:hover { color: var(--text); }
+        .preset-close:hover { color: var(--gold-bright); border-color: rgba(242, 196, 77, 0.45); background: rgba(242, 196, 77, 0.08); }
+        .preset-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
         .preset-section-label {
-            font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
-            color: var(--text-dim); margin: 8px 0 6px; text-align: center;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.68rem; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+            color: var(--text-dim); margin: 12px 0 8px; text-align: center;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .preset-section-label::before,
+        .preset-section-label::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(242, 196, 77, 0.25), transparent);
         }
         /* Campo di ricerca incantesimi (overlay Magia). Stile coerente con
            il pannello (superficie scura, bordo sottile) per non saltare
@@ -1400,20 +1776,20 @@
         }
         .preset-search {
             width: 100%;
-            padding: 8px 12px;
+            padding: 9px 13px;
             border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.12);
-            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(240, 192, 64, 0.22);
+            background: rgba(8, 3, 18, 0.62);
             color: var(--text);
             font-family: inherit;
             font-size: 0.85rem;
             outline: none;
-            transition: border-color 0.2s, background 0.2s;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
             -webkit-appearance: none;
             appearance: none;
         }
         .preset-search::placeholder { color: var(--text-dim); opacity: 1; }
-        .preset-search:focus { border-color: var(--gold); background: rgba(0,0,0,0.4); }
+        .preset-search:focus { border-color: var(--gold); background: rgba(8, 3, 18, 0.82); box-shadow: 0 0 0 3px rgba(240, 192, 64, 0.14); }
         /* Stato vuoto (nessun incantesimo corrisponde al filtro). Visibile
            solo quando il filtro nasconde tutte le card. Stile dim come
            le altre label di sezione, ma non uppercase per leggibilità. */
@@ -1433,12 +1809,30 @@
             display: flex;
             flex-direction: column;
             min-width: 0;
-            padding: 10px 6px; border-radius: 14px;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(255,255,255,0.04);
+            padding: 11px 6px 8px; border-radius: 15px;
+            border: 1px solid rgba(255, 236, 185, 0.10);
+            border-top: 2px solid var(--card-accent, rgba(255, 236, 185, 0.12));
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
             color: inherit; font: inherit;
-            cursor: pointer; text-align: center; transition: all 0.2s;
+            cursor: pointer; text-align: center;
+            transition: transform 0.16s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            overflow: hidden;
         }
+        .preset-card[data-effect="fire"], .preset-card[data-effect="fireball"] { --card-accent: rgba(255, 118, 36, 0.72); }
+        .preset-card[data-effect="cold"]      { --card-accent: rgba(102, 204, 255, 0.72); }
+        .preset-card[data-effect="acid"]      { --card-accent: rgba(102, 255, 51, 0.66); }
+        .preset-card[data-effect="poison"]    { --card-accent: rgba(124, 255, 42, 0.62); }
+        .preset-card[data-effect="force"]     { --card-accent: rgba(179, 136, 255, 0.74); }
+        .preset-card[data-effect="eldritch"]  { --card-accent: rgba(157, 78, 221, 0.76); }
+        .preset-card[data-effect="heal"]      { --card-accent: rgba(255, 88, 122, 0.72); }
+        .preset-card[data-effect="thunder"]   { --card-accent: rgba(64, 224, 208, 0.72); }
+        .preset-card[data-effect="lightning"] { --card-accent: rgba(255, 238, 68, 0.76); }
+        .preset-card[data-effect="guiding"], .preset-card[data-effect="radiant"] { --card-accent: rgba(255, 210, 72, 0.78); }
+        .preset-card[data-effect="inflict"], .preset-card[data-effect="necrotic"] { --card-accent: rgba(152, 74, 178, 0.72); }
+        .preset-card[data-effect="psychic"]   { --card-accent: rgba(255, 58, 160, 0.72); }
+        .preset-card[data-effect="shatter"]   { --card-accent: rgba(255, 82, 220, 0.68); }
+        .preset-card[data-effect="spiritual"] { --card-accent: rgba(126, 200, 227, 0.72); }
+        .preset-card[data-preset-kind="weapon"] { --card-accent: rgba(212, 163, 115, 0.48); }
         .preset-roll {
             display: block;
             width: 100%;
@@ -1462,14 +1856,14 @@
             display: block;
             width: 100%;
             margin: 6px 0 -3px;
-            padding: 5px 2px 3px;
+            padding: 6px 2px 3px;
             border: 0;
             border-top: 1px solid rgba(240,192,64,0.35);
             border-radius: 0 0 8px 8px;
-            background: linear-gradient(to bottom, transparent, rgba(240,192,64,0.1));
-            color: var(--gold);
+            background: linear-gradient(to bottom, transparent, rgba(240,192,64,0.12));
+            color: var(--gold-bright);
             font-family: inherit;
-            font-size: 0.58rem;
+            font-size: 0.64rem;
             font-weight: 700;
             line-height: 1.25;
             white-space: normal;
@@ -1580,27 +1974,18 @@
         .preset-card .p-icon.icon-lg { font-size: 1.9rem; }
         /* Quantità: un solo dado, la quantità è tutta nell'etichetta ×N. */
         .preset-card .p-icon.qty-icon { font-size: 1.7rem; margin-bottom: 4px; }
-        .preset-card .p-name { font-size: 0.7rem; font-weight: 700; color: var(--text); display: block; }
-        .preset-card .p-formula { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; }
-        /* Tipo di danno (perforante / contundente / tagliente): terza riga
-           molto leggera sotto la formula. Stesso tono dim della formula, ma
-           font-size più piccolo per non appesantire la card. */
-        .preset-card .p-damage { font-size: 0.55rem; font-weight: 600; color: var(--text-dim); display: block; margin-top: 1px; font-style: italic; }
-        /* Stella preferiti in alto a destra sulla card. position:absolute
-           richiede position:relative sulla card (vedi .preset-card sopra).
-           z-index:2 per stare sopra .p-icon che è block-level. type="button"
-           + stopPropagation prevengono il trigger del rollPreset della card
-           parente. La card stessa acquisisce .is-fav per un bordo dorato
-           leggero, segnale visivo "è nei preferiti" anche se la stella è
-           fuori viewport. */
+        .preset-card .p-name { font-size: 0.74rem; font-weight: 700; color: var(--text); display: block; line-height: 1.2; }
+        .preset-card .p-formula { font-size: 0.66rem; font-weight: 600; color: var(--gold-bright); opacity: 0.85; display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .preset-card .p-damage { font-size: 0.61rem; font-weight: 500; color: var(--text-dim); display: block; margin-top: 2px; font-style: italic; }
         .preset-card .p-fav {
-            position: absolute; top: 4px; right: 6px;
-            width: 22px; height: 22px; padding: 0;
+            position: absolute; top: 1px; right: 2px;
+            width: 28px; height: 28px; padding: 0;
             background: transparent; border: none;
             color: var(--text-dim); cursor: pointer;
-            font-size: 16px; line-height: 1;
-            opacity: 0.55; transition: all 0.15s;
+            font-size: 15px; line-height: 1;
+            opacity: 0.58; transition: opacity 0.15s, transform 0.15s, color 0.15s;
             z-index: 2;
+            display: flex; align-items: center; justify-content: center;
         }
         .preset-card .p-fav:hover { opacity: 1; transform: scale(1.15); }
         .preset-card .p-fav.is-fav { color: var(--gold); opacity: 1; }
@@ -1659,19 +2044,24 @@
 
         /* Icona impostazioni (⚙️) nell'header */
         .settings-icon {
-            position: fixed; top: 14px; right: 14px; z-index: 50;
+            position: fixed;
+            top: calc(14px + env(safe-area-inset-top, 0px));
+            right: calc(14px + env(safe-area-inset-right, 0px));
+            z-index: 50;
             width: 40px; height: 40px; padding: 0;
-            background: rgba(45, 27, 78, 0.85);
-            border: 1px solid rgba(240, 192, 64, 0.4);
+            background: rgba(31, 17, 56, 0.86);
+            border: 1px solid rgba(242, 196, 77, 0.36);
             border-radius: 50%;
-            color: var(--gold);
+            color: var(--gold-bright);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
             cursor: pointer; user-select: none;
             display: flex; align-items: center; justify-content: center;
-            transition: all 0.2s;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            transition: transform 0.18s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
-        .settings-icon svg { width: 22px; height: 22px; display: block; }
+        .settings-icon svg { width: 20px; height: 20px; display: block; }
+        .settings-icon:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
         .settings-icon:active { transform: scale(0.92); border-color: var(--gold); background: rgba(61, 40, 96, 0.95); }
         /* L'icona impostazioni è position:fixed (non è nel flusso del header),
            quindi l'header non ha bisogno di padding-right dedicato: il titolo
@@ -1681,8 +2071,9 @@
         /* Sezioni del pannello impostazioni */
         .settings-section { margin-top: 6px; }
         .settings-label {
-            font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
-            color: var(--text-dim); margin: 8px 0 8px; text-align: center;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 0.68rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+            color: var(--text-dim); margin: 12px 0 8px; text-align: center;
         }
         .lang-options {
             display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
@@ -1807,6 +2198,130 @@
         }
         @media (prefers-reduced-motion: reduce) {
             .update-notice { animation: none; }
+            .astrolabe-outer, .astrolabe-inner { animation: none !important; }
+        }
+        /* Hover raffinato solo per dispositivi con puntatore preciso (desktop/tablet) */
+        @media (hover: hover) {
+            .dice-btn:hover {
+                transform: translateY(-2px);
+                border-color: var(--die-tint, var(--brass-strong));
+                box-shadow: 0 12px 26px rgba(0, 0, 0, 0.44), 0 0 16px rgba(242, 196, 77, 0.14), inset 0 1px 0 rgba(255, 242, 200, 0.18);
+            }
+            .dice-btn:hover::before { opacity: 1; left: 14%; right: 14%; }
+            .dice-btn:hover::after { opacity: 1; }
+            .quick-btn:hover,
+            .qty-btn:hover,
+            .mod-step:hover,
+            .clear-history-btn:hover,
+            .lang-option:hover:not([disabled]) {
+                border-color: rgba(242, 196, 77, 0.55);
+                color: var(--gold-bright);
+            }
+            .preset-card:hover {
+                transform: translateY(-2px);
+                border-color: rgba(242, 196, 77, 0.36);
+                background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+                box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+            }
+            .settings-icon:hover {
+                border-color: var(--gold-bright);
+                transform: rotate(22deg);
+                box-shadow: 0 6px 22px rgba(242, 196, 77, 0.25);
+            }
+        }
+        /* Bottom-sheet ergonomico su smartphone stretti */
+        @media (max-width: 560px) {
+            .preset-overlay {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .preset-panel {
+                width: 100%;
+                max-width: 100%;
+                max-height: 86dvh;
+                border-radius: 26px 26px 0 0;
+                border-bottom: 0;
+                border-left: 0;
+                border-right: 0;
+                padding-top: 26px;
+                animation: sheetSlideUp 0.26s cubic-bezier(0.22, 0.9, 0.3, 1);
+            }
+            .preset-panel::before {
+                content: '';
+                position: absolute;
+                top: 9px;
+                left: 50%;
+                width: 40px;
+                height: 4px;
+                margin-left: -20px;
+                border-radius: 99px;
+                background: rgba(255, 236, 185, 0.28);
+            }
+        }
+        @keyframes sheetSlideUp {
+            from { transform: translateY(36px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        /* Layout panoramico a 2 colonne su tablet e desktop */
+        @media (min-width: 920px) {
+            body {
+                justify-content: center;
+                padding-bottom: 28px;
+            }
+            header {
+                max-width: 900px;
+                padding-top: 20px;
+                padding-bottom: 12px;
+            }
+            .app-shell {
+                max-width: 900px;
+                display: grid;
+                grid-template-columns: 400px 1fr;
+                gap: 28px;
+                align-items: stretch;
+                padding: 0 24px;
+            }
+            .app-main {
+                width: 100%;
+            }
+            .result-area,
+            .modifier-area,
+            .quick-roll,
+            .dice-grid {
+                width: 100%;
+            }
+            .result-area {
+                box-sizing: border-box;
+                height: 232px;
+            }
+            .history {
+                width: 100%;
+                margin: 8px 0 0;
+                min-height: 0;
+                max-height: none;
+                display: flex;
+                flex-direction: column;
+                padding: 16px;
+            }
+            .history-list {
+                flex: 1 1 0;
+                min-height: 0;
+                flex-direction: column;
+                flex-wrap: nowrap;
+                align-items: stretch;
+                justify-content: flex-start;
+                gap: 8px;
+                overflow-y: auto;
+                padding-right: 4px;
+            }
+            .history-item {
+                width: 100%;
+                justify-content: space-between;
+                padding: 8px 12px 8px 15px;
+                font-size: 0.82rem;
+            }
+            .history-list::-webkit-scrollbar { width: 4px; }
+            .history-list::-webkit-scrollbar-thumb { background: rgba(242, 196, 77, 0.2); border-radius: 99px; }
         }
     </style>
 </head>
@@ -1912,13 +2427,35 @@
         </defs>
     </svg>
 
+    <div class="ambient-aura" aria-hidden="true"></div>
+
     <header>
         <h1><span class="title-text" data-i18n="appTitle">Gol<span class="title-accent">d</span>e<span class="title-accent">n</span> <span class="title-accent">D</span>ice</span></h1>
+        <div class="header-ornament" aria-hidden="true"><span></span></div>
         <button class="settings-icon" onclick="toggleSettings()" aria-label="Settings" data-i18n-aria-label="settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
     </header>
 
+    <div class="app-shell">
+    <main class="app-main">
+
     <div class="result-area">
         <div class="dice-stage" id="diceStage">
+            <svg class="astrolabe-ring" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+                <g class="astrolabe-outer" stroke="currentColor">
+                    <circle cx="100" cy="100" r="94" stroke-width="0.7" stroke-opacity="0.32" stroke-dasharray="2 6"/>
+                    <circle cx="100" cy="100" r="88" stroke-width="1" stroke-opacity="0.45"/>
+                    <path d="M100 4V16M100 184V196M4 100H16M184 100H196" stroke-width="1.3" stroke-opacity="0.7" stroke-linecap="round"/>
+                    <path d="M32 32 39 39M161 161 168 168M168 32 161 39M39 161 32 168" stroke-width="1" stroke-opacity="0.45" stroke-linecap="round"/>
+                </g>
+                <g class="astrolabe-inner" stroke="currentColor">
+                    <circle cx="100" cy="100" r="74" stroke-width="0.8" stroke-opacity="0.28"/>
+                    <polygon points="100,19 103,24 100,29 97,24" fill="currentColor" fill-opacity="0.65" stroke="none"/>
+                    <polygon points="100,171 103,176 100,181 97,176" fill="currentColor" fill-opacity="0.65" stroke="none"/>
+                    <polygon points="19,100 24,97 29,100 24,103" fill="currentColor" fill-opacity="0.65" stroke="none"/>
+                    <polygon points="171,100 176,97 181,100 176,103" fill="currentColor" fill-opacity="0.65" stroke="none"/>
+                </g>
+            </svg>
+            <div class="stage-pedestal" aria-hidden="true"></div>
             <div class="dice-display" id="diceDisplay" role="button" tabindex="0"
                  aria-label="Roll dice" data-i18n-aria-label="rollDiceAction">
                 <!-- Struttura a 4 layer identica a quella emessa da dieSVGInner() -->
@@ -1931,45 +2468,27 @@
     </div>
 
     <div class="modifier-area">
-        <!-- Ordine figli (sinistra → destra): qty, gruppo mod (± input ±), favorites.
-             Il parent .modifier-area è un grid 3 colonne (1fr auto 1fr), quindi
-             qty occupa la 1ª colonna (metà sinistra), il wrapper .mod-group la
-             2ª colonna (centrale, auto), favorites la 3ª colonna (metà destra).
-             I bordi esterni di qty e favorites sono allineati con i bordi di
-             Vantaggio e Svantaggio (stesso width/padding di .quick-roll). -->
         <button type="button" id="qtyBtn" class="qty-btn" onclick="toggleQty()"
                 aria-label="Dice quantity: 1">×1</button>
-        <!-- Wrapper del gruppo mod: contiene i bottoni −, l'input e il +.
-             Usato come singola cella del grid (colonna centrale, auto).
-             Internamente è un flex con gap 6 (più stretto del gap esterno
-             8 per stare compatto). -->
         <div class="mod-group">
-            <!-- Bottone − per decrementare il mod. -->
             <button class="mod-step" onclick="changeMod(-1)"
                     aria-label="Decrease modifier" data-i18n-aria-label="decreaseModifier">−</button>
-            <!-- Input read-only: il mod è modificabile SOLO tramite i bottoni ±.
-                 type=text (non number) permette di mostrare il + davanti ai
-                 positivi (es. "+5", "-3", "0"). parseInt in changeMod/getModifier
-                 gestisce correttamente il segno + iniziale. Nessun onchange:
-                 l'attributo readonly impedisce all'utente di generare
-                 l'evento, e changeMod() formatta già il valore ad ogni click. -->
             <input type="text" id="modifier" value="0" readonly
                    inputmode="none"
                    aria-label="Current modifier" data-i18n-aria-label="currentModifier">
             <button class="mod-step" onclick="changeMod(1)"
                     aria-label="Increase modifier" data-i18n-aria-label="increaseModifier">+</button>
         </div>
-        <!-- Bottone Preferiti inline sulla stessa riga del Mod. Apre
-             overlayFavorites tramite togglePresets. -->
         <button class="mod-fav-btn" onclick="togglePresets('favorites')"
                 aria-label="Preferiti" data-i18n-aria-label="favorites">
-            <span class="icon">⭐</span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.29l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            <span class="fav-count" id="favCountBadge" hidden>0</span>
         </button>
     </div>
 
     <div class="quick-roll">
-        <button class="quick-btn advantage" onclick="rollAdvantage()" data-i18n="advantage">Vantaggio</button>
-        <button class="quick-btn disadvantage" onclick="rollDisadvantage()" data-i18n="disadvantage">Svantaggio</button>
+        <button class="quick-btn advantage" onclick="rollAdvantage()"><span class="quick-dot" aria-hidden="true"></span><span data-i18n="advantage">Vantaggio</span></button>
+        <button class="quick-btn disadvantage" onclick="rollDisadvantage()"><span class="quick-dot" aria-hidden="true"></span><span data-i18n="disadvantage">Svantaggio</span></button>
     </div>
 
     <div class="dice-grid">
@@ -1986,7 +2505,7 @@
             <span class="name">D8</span>
         </button>
         <button class="dice-btn d10" onclick="rollDice(10)">
-            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,2 30,16 16,30 2,16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <svg class="icon" viewBox="0 0 32 32"><polygon points="16,1.5 29,12.5 16,30.5 3,12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             <span class="name">D10</span>
         </button>
         <button class="dice-btn d12" onclick="rollDice(12)">
@@ -2002,13 +2521,33 @@
             <span class="name">D100</span>
         </button>
         <button class="dice-btn magia" onclick="togglePresets('magia')">
-            <span class="icon">✨</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 14.3 9.2 21 11.5 14.3 13.8 12 20.5 9.7 13.8 3 11.5 9.7 9.2Z"/><path d="M19 4.5v2.2M17.9 5.6h2.2M5 17.5v2M4 18.5h2"/></svg>
             <span class="name" data-i18n="spells">Magia</span>
         </button>
         <button class="dice-btn armi" onclick="togglePresets('armi')">
-            <span class="icon">⚔️</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 20.5 3.5 20.5 9.5 8 22 4 18Z"/><path d="M4.5 13.5 10.5 19.5"/><path d="M3.5 3.5 9.5 3.5 12.5 6.5M20.5 20.5 17.5 17.5M14 14l6-6" opacity="0.55"/></svg>
             <span class="name" data-i18n="weapons">Armi</span>
         </button>
+    </div>
+
+    </main>
+
+    <div class="history" id="history">
+        <div class="history-header">
+            <h3>
+                <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+                <span data-i18n="history">History</span>
+            </h3>
+            <button class="clear-history-btn" onclick="clearHistory()">
+                <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M7 6l1 14h8l1-14"/></svg>
+                <span data-i18n="clear">Clear</span>
+            </button>
+        </div>
+        <ul class="history-list" id="historyList">
+            <li class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">No rolls yet</li>
+        </ul>
+    </div>
+
     </div>
 
     <div class="preset-overlay" id="overlayMagia" aria-hidden="true">
@@ -2204,16 +2743,6 @@
         </div>
     </div>
 
-    <div class="history" id="history">
-        <div class="history-header">
-            <h3 data-i18n="history">📜 Cronologia</h3>
-            <button class="clear-history-btn" onclick="clearHistory()" data-i18n="clear">🗑️ Svuota</button>
-        </div>
-        <ul class="history-list" id="historyList">
-            <li class="history-empty" style="color:var(--text-dim);font-size:0.8rem;" data-i18n="noRolls">Nessun tiro ancora</li>
-        </ul>
-    </div>
-
     <div class="update-notice" id="updateNotice" role="status" aria-live="polite" hidden>
         <span data-i18n="updateAvailable">A new version is available.</span>
         <button id="updateNowBtn" type="button" onclick="applyAppUpdate()" data-i18n="updateNow">Update</button>
@@ -2263,8 +2792,8 @@
                 addFavorite: "Add {0} to favorites",
                 removeFavorite: "Remove {0} from favorites",
                 language: "Language",
-                history: "📜 History",
-                clear: "🗑️ Clear",
+                history: "History",
+                clear: "Clear",
                 noRolls: "No rolls yet",
                 historyCleared: "🗑️ History cleared",
                 sectionCantrips: "Cantrips",
@@ -2407,8 +2936,8 @@
                 addFavorite: "Aggiungi {0} ai preferiti",
                 removeFavorite: "Rimuovi {0} dai preferiti",
                 language: "Lingua",
-                history: "📜 Cronologia",
-                clear: "🗑️ Svuota",
+                history: "Cronologia",
+                clear: "Svuota",
                 noRolls: "Nessun tiro ancora",
                 historyCleared: "🗑️ Cronologia svuotata",
                 sectionCantrips: "Trucchetti",
@@ -2983,6 +3512,7 @@
             card.className = 'preset-card';
             card.dataset.presetKind = config.kind;
             card.dataset.presetId = config.id;
+            if (config.effect) card.dataset.effect = config.effect;
 
             const favButton = document.createElement('button');
             favButton.type = 'button';
@@ -3073,6 +3603,7 @@
                         id: s.id,
                         iconClass: 'p-icon',
                         icon: s.icon,
+                        effect: s.effect,
                         spellFormulaId: s.id,
                         spellConfigurable: hasSpellDiceUpcast(s),
                         formula: formatSpellCardFormula(s),
@@ -3378,6 +3909,12 @@
                 }
                 card.classList.toggle('is-fav', isFav);
             }
+            const badge = document.getElementById && document.getElementById('favCountBadge');
+            if (badge && typeof favorites !== 'undefined') {
+                const count = favorites.spells.size + favorites.weapons.size;
+                badge.textContent = String(count);
+                badge.hidden = count === 0;
+            }
         }
 
         // setupFavClickHandler() — un singolo listener globale (event
@@ -3518,6 +4055,7 @@
                         id: s.id,
                         iconClass: 'p-icon',
                         icon: s.icon,
+                        effect: s.effect,
                         spellFormulaId: s.id,
                         spellConfigurable: hasSpellDiceUpcast(s),
                         formula: formatSpellCardFormula(s),
@@ -4098,7 +4636,7 @@
             4:   '<polygon points="16,1 31,25 1,25"/>',
             6:   '<rect x="5" y="5" width="22" height="22" rx="3"/>',
             8:   '<polygon points="16,1 28,16 16,31 4,16"/>',
-            10:  '<polygon points="16,2 30,16 16,30 2,16"/>',
+            10:  '<polygon points="16,1.5 29,12.5 16,30.5 3,12.5"/>',
             12:  '<polygon points="16,2 29.5,11 24.5,28 7.5,28 2.5,11"/>',
             20:  '<polygon points="16,3 28,9 28,23 16,29 4,23 4,9"/>',
             100: '<circle cx="16" cy="16" r="13"/>'
@@ -4404,7 +4942,7 @@
                 // Il D100 mantiene il "%" inciso sulla moneta
                 if (sides === 100) {
                     icon.insertAdjacentHTML('beforeend',
-                        '<text x="16" y="21.5" text-anchor="middle" font-size="13" font-weight="900" fill="#3d2810">%</text>');
+                        '<text x="16" y="21" text-anchor="middle" font-size="13" font-weight="700" font-family="Cinzel,Georgia,serif" fill="#3d2810">%</text>');
                 }
             });
         }
@@ -4423,6 +4961,28 @@
             }
             el.classList.remove(...RESULT_CLASSES);
         }
+        // Aggiorna l'aura atmosferica dello sfondo e dello stage Astrolabio
+        // senza toccare gli spawner di particelle/effetti già esistenti.
+        let pendingHistoryMeta = null;
+        function hexToRgbTuple(hex) {
+            const n = parseInt(hex.slice(1), 16);
+            return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+        }
+        function setStageAccent(effect, outcome) {
+            const root = document.documentElement;
+            const entry = effect && EFFECTS[effect];
+            const color = entry ? entry.color : '#f0c040';
+            root.style.setProperty('--stage-accent', color);
+            root.style.setProperty('--stage-accent-rgb', hexToRgbTuple(color));
+            root.style.setProperty('--stage-aura-opacity', entry ? '0.32' : '0.22');
+            if (outcome) document.body.dataset.outcome = outcome;
+            else delete document.body.dataset.outcome;
+        }
+        function setRollingState(active) {
+            if (active) document.body.dataset.rolling = 'true';
+            else delete document.body.dataset.rolling;
+        }
+
         function clearFxContainer() {
             const displayEl = document.getElementById('diceDisplay');
             displayEl.querySelectorAll('.fx-container').forEach(function(fx) {
@@ -4737,6 +5297,8 @@
             const spellCast = pendingSpellCast;
             pendingSpellCast = null;
             isRolling = true;
+            setRollingState(true);
+            setStageAccent(effect, '');
             clearFxContainer();
             const mod = modOverride !== undefined ? modOverride : getModifier();
             const qty = qtyOverride !== undefined ? qtyOverride : currentQty;
@@ -4777,8 +5339,10 @@
                         if (effect) showMultiResult(display);
                         else display.classList.add('result');
                         if (effect) { display.classList.add('result-' + effect); spawnEffectParticles(effect); startEffectSequence(effect); }
-                        if (sides === 20 && roll === 20) { display.classList.add('crit-success'); showToast(t('crit20'), 'crit'); spawnCritBurst(); vibrateCrit(true); }
-                        if (sides === 20 && roll === 1) { display.classList.add('crit'); showToast(t('fumble1'), 'fumble'); spawnFumbleShroud(); vibrateCrit(false); }
+                        let rollOutcome = '';
+                        if (sides === 20 && roll === 20) { rollOutcome = 'crit'; display.classList.add('crit-success'); showToast(t('crit20'), 'crit'); spawnCritBurst(); vibrateCrit(true); }
+                        if (sides === 20 && roll === 1) { rollOutcome = 'fumble'; display.classList.add('crit'); showToast(t('fumble1'), 'fumble'); spawnFumbleShroud(); vibrateCrit(false); }
+                        setStageAccent(effect, rollOutcome);
                         let lbl = 'd' + sides;
                         if (mod > 0) lbl += ' +' + mod;
                         if (mod < 0) lbl += ' ' + mod;
@@ -4787,6 +5351,7 @@
                         const spellLabel = formatSpellRollLabel(spellCast);
                         setRollLabel(spellLabel ? spellLabel + ' — ' + lbl : lbl);
                         spawnParticles(sides, roll);
+                        pendingHistoryMeta = { outcome: rollOutcome, effect: effect || '' };
                         addHistory(sides, roll, mod, total, undefined, spellLabel);
                         lastRoll = spellCast
                             ? makeSpellLastRoll(spellCast, effect)
@@ -4794,6 +5359,7 @@
                                 modIsGlobal: modOverride === undefined,
                                 qtyIsGlobal: qtyOverride === undefined,
                                 effect: effect || '' };
+                        setRollingState(false);
                         isRolling = false;
                     }
                 }, tickMs);
@@ -4871,6 +5437,7 @@
                             // il caso speciale nat20/1 poteva scattare (o mancare)
                             // in modo scorretto rispetto al tiro con dado unico.
                             spawnParticles(sides, Math.max(1, Math.min(sides, Math.round(sum / (qty * sides) * sides))), display);
+                            pendingHistoryMeta = { outcome: '', effect: effect || '' };
                             addHistory(
                                 -sides,
                                 sum,
@@ -4889,6 +5456,7 @@
                                     modIsGlobal: modOverride === undefined,
                                     qtyIsGlobal: qtyOverride === undefined,
                                     effect: effect || '' };
+                            setRollingState(false);
                             isRolling = false;
                         });
                     }, motionDuration(MULTI_RESULT_HOLD_MS));
@@ -4924,6 +5492,8 @@
                 })) return;
 
             isRolling = true;
+            setRollingState(true);
+            setStageAccent(effect, '');
             clearFxContainer();
             vibrateRoll();
             const mod = modOverride !== undefined ? modOverride : getModifier();
@@ -5044,6 +5614,7 @@
                             }, 0);
                             const refSides = normalized[0].sides;
                             spawnParticles(refSides, Math.max(1, Math.min(refSides, Math.round(sum / maxSum * refSides))), display);
+                            pendingHistoryMeta = { outcome: '', effect: effect || '' };
                             addHistory(
                                 -normalized[0].sides,
                                 sum,
@@ -5061,6 +5632,7 @@
                                     modIsGlobal: modOverride === undefined,
                                     effect: effect || ''
                                 };
+                            setRollingState(false);
                             isRolling = false;
                         }
                     );
@@ -5082,6 +5654,8 @@
         function rollD20Pair(mode, effect) {
             if (isRolling) return;
             isRolling = true;
+            setRollingState(true);
+            setStageAccent(effect, '');
             clearFxContainer();
             // Shuffle più breve (12 tick @60ms): pattern di vibrazione del
             // trotto proporzionale, non quello da 14 tick dei tiri normali.
@@ -5173,11 +5747,14 @@
                             vibrateCrit(false);
                         }
 
+                        const pairOutcome = picked === 20 ? 'crit' : picked === 1 ? 'fumble' : '';
+                        setStageAccent(effect, pairOutcome);
                         const pairDetails = `${modeLabel} [${r1},${r2}]`;
                         let lbl = `${pairDetails} → ${picked}`;
                         if (mod !== 0) lbl += ` ${formatSignedModifier(mod)} = ${total}`;
                         setRollLabel(lbl);
                         spawnParticles(20, picked, winnerEl);
+                        pendingHistoryMeta = { outcome: pairOutcome, mode: isAdvantage ? 'advantage' : 'disadvantage', effect: effect || '' };
                         addHistory(-20, picked, mod, total, pairDetails);
                         // Vantaggio/svantaggio usano sempre il mod globale
                         // corrente, quindi modIsGlobal=true: la ripetizione
@@ -5196,6 +5773,7 @@
                             if (picked === 20) display.classList.add('crit-success');
                             if (picked === 1) display.classList.add('crit');
                             container.remove();
+                            setRollingState(false);
                             isRolling = false;
                         }, motionDuration(ADV_COLLAPSE_DELAY_MS));
                     }, motionDuration(REVEAL_DELAY_MS));
@@ -5207,8 +5785,19 @@
         function rollDisadvantage() { rollD20Pair('disadvantage'); }
 
         function addHistory(sides, roll, mod, total, extra, originLabel) {
+            const meta = pendingHistoryMeta;
+            pendingHistoryMeta = null;
             const item = document.createElement('li');
             item.className = 'history-item';
+            if (meta) {
+                if (meta.outcome === 'crit') item.classList.add('is-crit');
+                else if (meta.outcome === 'fumble') item.classList.add('is-fumble');
+                else if (meta.mode === 'advantage') item.classList.add('is-advantage');
+                else if (meta.mode === 'disadvantage') item.classList.add('is-disadvantage');
+                if (meta.effect && EFFECTS[meta.effect] && !meta.outcome) {
+                    item.style.setProperty('--hist-accent', EFFECTS[meta.effect].color);
+                }
+            }
             let text;
             if (sides < 0) { text = (extra || '') + ' → ' + roll; }
             else { text = 'd' + sides + ': ' + roll; }
